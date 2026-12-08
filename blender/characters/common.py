@@ -23,6 +23,7 @@ class Character:
         self.avatar_radius = 0.07  # head-and-shoulders crop radius (m) around the head bone tail
         self.avatar_offset = (0.0, 0.0, 0.0)
         self.camera_dir = (0.0, -1.0, 0.1)
+        self.points = {}           # name -> (bone, rest position): IK targets (nose, ears, knees...)
 
     # parts -------------------------------------------------------------
     def part(self, ob, bone):

@@ -49,7 +49,7 @@ def build(coll):
         p, n = hs.ray((s * 0.022, -0.2, 0.229), (0, 1, 0))
         n = (n + Vector((0, -0.7, 0))).normalized()
         ch.eye(side, p + n * 0.0008, n, 0.0172, squash=1.2, iris_frac=0.9, sclera=face, sclera_depth=0.35)
-        bpts = [Vector((s * 0.01, 0, 0.2545)), Vector((s * 0.023, 0, 0.2605)), Vector((s * 0.038, 0, 0.2555))]
+        bpts = [Vector((s * 0.01, 0, 0.2585)), Vector((s * 0.023, 0, 0.2615)), Vector((s * 0.038, 0, 0.2545))]
         bpts = [hs.ray(Vector((q.x, -0.2, q.z)), (0, 1, 0), lift=0.0018)[0] for q in bpts]
         ch.part(Pt.brow(coll, "monkey_brow.%s" % side, bpts, 0.0034, color=ch.color("brow", "monkey.brow")), "head")
         # big round ears: brown rim + peach dish
@@ -188,6 +188,34 @@ def build(coll):
     ch.attach_all()
 
     ch.poses["stand"] = {}
+    # Кулак — ребро — ладонь: both forearms on the table, the child's right hand works (mirrored later)
+    table = {"torso": {"fwd": 6}, "head": {"fwd": 10},
+             "upper_arm.L": {"fwd": 30, "out": 6}, "forearm.L": {"fwd": 62, "out": -8}, "hand.L": {"twist": 90, "fwd": -8}}
+    work = {"upper_arm.R": {"fwd": 34, "out": 8}, "forearm.R": {"fwd": 60, "out": -10}}
+    curl = {"finger%d.R" % k: {"out": -125} for k in range(4)}
+    ch.poses["table"] = table
+    ch.poses["fist_R"] = dict(work, **{"hand.R": {"twist": 90, "fwd": -18}}, **curl, **{"thumb.R": {"out": -45, "fwd": 20}})
+    ch.poses["edge_R"] = dict(work, **{"hand.R": {"twist": 0, "fwd": -22}})
+    ch.poses["palm_R"] = dict(work, **{"hand.R": {"twist": 90, "fwd": -30}}, **{"finger%d.R" % k: {"out": 8 * (k - 1.5)} for k in range(4)},
+                              **{"thumb.R": {"out": 30}})
+    # Ухо — нос (child frame): A = left paw on the nose tip, right paw on the LEFT ear (across the face)
+    nose_L = {"upper_arm.L": {"fwd": 70, "out": -26}, "forearm.L": {"fwd": 118, "out": -36}, "hand.L": {"fwd": 18},
+              "upper_arm.R": {"fwd": 96, "out": -58}, "forearm.R": {"fwd": 96, "out": -46}, "hand.R": {"out": -20},
+              "head": {"fwd": -4}, "torso": {"twist": 4}}
+    # IK targets: the paw tip goes to the nose tip / to the opposite ear (child frame: A = left paw on the nose)
+    ch.points["nose"] = ("head", tuple(np_ + Vector((0, -0.006, 0.0))))
+    ch.points["ear.L"] = ("head", tuple(hs.snap((0.05, -0.012, 0.226))[0] + Vector((0.004, -0.012, 0.0))))
+    ch.points["ear.R"] = ("head", tuple(hs.snap((-0.05, -0.012, 0.226))[0] + Vector((-0.004, -0.012, 0.0))))
+    nose_L = {"upper_arm.L": {"fwd": 60, "out": 10}, "forearm.L": {"fwd": 80}, "hand.L": {"fwd": 10},
+              "upper_arm.R": {"fwd": 80, "out": 25}, "forearm.R": {"fwd": 70}, "hand.R": {"fwd": 15},
+              "head": {"fwd": -3}, "torso": {"twist": 4}}
+    ch.poses["nose_L"] = nose_L
+    ch.poses["nose_L_ik"] = {"hand.L": {"to": "nose", "chain": 3}, "hand.R": {"to": "ear.L", "chain": 3}}
+    from lib.rig import mirror_pose as _mp
+    ch.poses["nose_R"] = _mp(nose_L)
+    ch.poses["nose_R_ik"] = {"hand.R": {"to": "nose", "chain": 3}, "hand.L": {"to": "ear.R", "chain": 3}}
+    ch.poses["switch"] = {"upper_arm.L": {"fwd": 40, "out": -8}, "upper_arm.R": {"fwd": 40, "out": -8},
+                          "forearm.L": {"fwd": 60}, "forearm.R": {"fwd": 60}, "head": {"fwd": 3}}
     ch.poses["still"] = {
         "root": {"twist": 20},
         "head": {"twist": 16, "out": -9, "fwd": -10},

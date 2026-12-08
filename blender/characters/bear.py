@@ -54,7 +54,7 @@ def build(coll):
         n = (n + Vector((0, -0.8, 0))).normalized()
         ch.eye(side, p - n * 0.0022, n, 0.0178, squash=1.12, iris_frac=0.93, gaze=(0.0, 0.0), sclera="#f1e4cf",
                sclera_depth=0.42)
-        bpts = hs.path([(s * 0.014, -0.07, 0.3175), (s * 0.028, -0.07, 0.3185), (s * 0.044, -0.06, 0.3095)], lift=0.0016)
+        bpts = hs.path([(s * 0.014, -0.07, 0.3205), (s * 0.028, -0.07, 0.3205), (s * 0.044, -0.06, 0.3105)], lift=0.0016)
         ch.part(Pt.brow(coll, "bear_brow.%s" % side, bpts, 0.0052, color=ch.color("brow", "bear.brow")), "head")
         # ears: round felt discs with a slightly darker inner cup
         ep, en = hs.snap((s * 0.06, 0.008, 0.333))

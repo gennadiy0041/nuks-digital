@@ -38,6 +38,9 @@ def mirror_pose(pose):
     """Mirror a pose through the YZ plane (child's right <-> coach's left)."""
     out = {}
     for bname, spec in pose.items():
+        if bname.startswith("__"):
+            out[bname] = spec
+            continue
         mspec = dict(spec)
         s = side_of(bname)
         if s == 0:
@@ -156,6 +159,53 @@ class Rig:
             sc = spec.get("scale", 1.0)
             pb.scale = (sc, sc, sc) if isinstance(sc, (int, float)) else tuple(sc)
         bpy.context.view_layer.update()
+
+    def point(self, ch_points, name):
+        """World position of a named character point (bone, rest position) in the current pose."""
+        bone, p = ch_points[name]
+        b = self.obj.data.bones[bone]
+        pb = self.obj.pose.bones[bone]
+        m = self.obj.matrix_world @ pb.matrix @ b.matrix_local.inverted() @ self.obj.matrix_world.inverted()
+        return m @ Vector(p)
+
+    def solve_ik(self, ik, ch_points):
+        """ik: {tip_bone: {"to": point name | [x,y,z], "chain": 2, "offset": [x,y,z]}}. The current pose is the
+        starting guess; Blender's IK solver moves the chain so the tip bone's tail reaches the target and the
+        result is written back as plain rotations (so it keys and mirrors like any FK pose)."""
+        import bpy
+        vl = bpy.context.view_layer
+        made = []
+        for tip, spec in ik.items():
+            to = spec["to"]
+            target = self.point(ch_points, to) if isinstance(to, str) else Vector(to)
+            target = target + Vector(spec.get("offset", (0, 0, 0)))
+            e = bpy.data.objects.new("ik_target", None)
+            bpy.context.scene.collection.objects.link(e)
+            e.location = target
+            pb = self.obj.pose.bones[tip]
+            c = pb.constraints.new('IK')
+            c.target = e
+            c.chain_count = spec.get("chain", 2)
+            c.use_tail = True
+            c.use_stretch = False
+            made.append((pb, c, e, spec.get("chain", 2)))
+        vl.update()
+        chains = []
+        for pb, c, e, n in made:
+            chain = []
+            b = pb
+            for _ in range(n):
+                chain.append(b)
+                b = b.parent
+            chains.append([(x, x.matrix.copy()) for x in reversed(chain)])
+        for pb, c, e, n in made:
+            pb.constraints.remove(c)
+            bpy.data.objects.remove(e)
+        vl.update()
+        for chain in chains:
+            for x, mat in chain:
+                x.matrix = mat
+                vl.update()
 
     def key(self, frame, bones=None):
         for pb in self.obj.pose.bones:

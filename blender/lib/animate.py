@@ -53,6 +53,9 @@ def resolve(spec, ch):
     for i, k in enumerate(keys):
         if "same_as" in k:
             pose = poses[k["same_as"]]
+            out.append((1 + round(k["t"] * fps), pose))
+            poses.append(pose)
+            continue
         else:
             pose = k.get("pose", {})
             if isinstance(pose, str):
@@ -63,11 +66,29 @@ def resolve(spec, ch):
             for b, sp in pose.items():
                 if "loc_h" in sp:
                     sp["loc"] = [v * ch.height for v in sp.pop("loc_h")]
+            ik = k.get("ik") or (ch.poses.get(k["pose"] + "_ik") if isinstance(k.get("pose"), str) else None)
+            if ik:
+                ik = {b: dict(v) for b, v in ik.items()}
             if spec.get("mirrored"):
                 pose = mirror_pose(pose)
+                if ik:
+                    from .rig import mirror_name
+                    ik = {mirror_name(b): dict(v, to=mirror_name(v["to"]) if isinstance(v["to"], str) else [-v["to"][0], v["to"][1], v["to"][2]])
+                          for b, v in ik.items()}
+            if ik:
+                pose = dict(pose)
+                pose["__ik__"] = ik
         poses.append(pose)
         out.append((1 + round(k["t"] * fps), pose))
     return out
+
+
+def pose_apply(ch, pose):
+    """Apply a resolved pose, then solve its IK targets (if any)."""
+    ik = pose.get("__ik__")
+    ch.rig.apply({b: v for b, v in pose.items() if b != "__ik__"})
+    if ik:
+        ch.rig.solve_ik(ik, ch.points)
 
 
 def key_blinks(ch, spec, fps):
@@ -113,7 +134,7 @@ def bake_keys(ch, keyed, spec):
     osc_bones = {o["bone"] for o in spec.get("osc", [])}
     bones = [pb.name for pb in rig.obj.pose.bones if pb.name not in osc_bones]
     for frame, pose in keyed:
-        rig.apply(pose)
+        pose_apply(ch, pose)
         rig.key(frame, bones=bones)
     act = rig.obj.animation_data.action
     key_osc(ch, spec, keyed)
@@ -134,7 +155,7 @@ def shadow_follow(ch, shadow, keyed, radius):
     rig = ch.rig
     mat = shadow.data.materials[0]
     for frame, pose in keyed:
-        rig.apply(pose)
+        pose_apply(ch, pose)
         p = rig.obj.matrix_world @ rig.obj.pose.bones["root"].head
         hop = max(0.0, p.z)
         k = max(0.45, 1.0 - hop / (ch.height * 0.45))
@@ -144,13 +165,17 @@ def shadow_follow(ch, shadow, keyed, radius):
         shadow.keyframe_insert("scale", frame=frame)
 
 
-def motion_points(ch, coll, keyed):
+def motion_points(ch, coll, keyed, frame_z=None):
     pts = []
     for frame, pose in keyed:
-        ch.rig.apply(pose)
+        pose_apply(ch, pose)
         pts.append(studio.visible_points(list(coll.all_objects)))
     import numpy as np
-    return np.concatenate(pts)
+    p = np.concatenate(pts)
+    if frame_z:
+        lo, hi = frame_z[0] * ch.height, frame_z[1] * ch.height * 1.3
+        p = p[(p[:, 2] >= lo) & (p[:, 2] <= hi)]
+    return p
 
 
 def card_points(ch, coll):
@@ -233,44 +258,47 @@ def add_props(spec, ch, coll):
 
 
 def run(args):
+    """Render one or more animations of one coach in a single Blender session.
+    The scene is built once (EEVEE compiles its shaders once, ~2 min); between animations only the
+    action, the shadow keys and the props are cleared — no scene reset (that crashes Blender)."""
     import characters
     if len(args.names) < 2:
         raise SystemExit("usage: anim <coach> <anim_id> [<anim_id> ...]")
     name = args.names[0]
     anims = args.names[1:]
-    if len(anims) > 1:
-        # one Blender process per animation (scene resets inside one session can crash Blender)
-        import sys
-        argv = sys.argv[sys.argv.index("--") + 1:]
-        rest = [a for a in argv[1:] if a not in anims and a != name]
-        for a in anims:
-            cmd = [bpy.app.binary_path, "-b", "-P", os.path.join(HERE, "build.py"), "--", "anim", name, a] + rest
-            log("spawn", name, a)
-            subprocess.run(cmd, check=True)
-        return
+    t_all = time.time()
+    sc = core.reset()
+    fuzz.DENSITY_SCALE = 0.4
+    studio.build('anim')
+    cam = studio.camera(lens=85.0)
+    coll = core.collection(name)
+    ch = characters.load(name).build(coll)
+    studio.eevee_anim(sc, res=args.res or 720, samples=args.samples or 32)
+    shadow = studio.blob_shadow(radius=0.5 * ch.height)
     for anim_id in anims:
         t0 = time.time()
-        sc = core.reset()
-        fuzz.DENSITY_SCALE = 0.4
-        studio.build('anim')
-        cam = studio.camera(lens=85.0)
-        coll = core.collection(name)
-        ch = characters.load(name).build(coll)
         spec = load_spec(anim_id, name)
         fps = spec.get("fps", 24)
+        sc.render.fps = fps
+        # clean the previous animation
+        if ch.rig.obj.animation_data:
+            ch.rig.obj.animation_data_clear()
+        if shadow.animation_data:
+            shadow.animation_data_clear()
+        for ob in [o for o in bpy.data.objects if o.name.startswith("prop_")]:
+            bpy.data.objects.remove(ob)
+        ch.rig.apply({})
         keyed = resolve(spec, ch)
         last = keyed[-1][0]
         # framing: idle/happy share the 'card' framing; exercises fit their whole motion (props excluded)
         if spec.get("framing", "card") == "card":
             pts = card_points(ch, coll)
         else:
-            pts = motion_points(ch, coll, keyed)
+            pts = motion_points(ch, coll, keyed, spec.get("frame_z"))
         add_props(spec, ch, coll)
         studio.frame(cam, pts, direction=spec.get("camera_dir", (0.0, -1.0, 0.12)), fill=spec.get("fill", 0.9))
-        shadow = studio.blob_shadow(radius=spec.get("shadow_r", 0.5) * ch.height)
         bake_keys(ch, keyed, spec)
         shadow_follow(ch, shadow, keyed, spec.get("shadow_r", 0.5) * ch.height)
-        studio.eevee_anim(sc, res=args.res or 720, samples=args.samples or 32, fps=fps)
         sc.frame_start = 1
         sc.frame_end = last
         if args.frames:
@@ -285,7 +313,7 @@ def run(args):
         sc.render.use_file_extension = True
         log("render %s/%s frames %d-%d" % (name, anim_id, sc.frame_start, sc.frame_end))
         bpy.ops.render.render(animation=True)
-        log("rendered in %.0fs" % (time.time() - t0))
+        log("rendered %s/%s in %.0fs" % (name, anim_id, time.time() - t0))
         if args.save_blend:
             bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "tmp", "%s_%s.blend" % (name, anim_id)))
         if not args.no_encode and not args.frames:
@@ -296,3 +324,37 @@ def run(args):
             with open(base + ".json", "w", encoding="utf-8") as fh:
                 json.dump(meta, fh, ensure_ascii=False, indent=1)
             log("encoded", base)
+    log("all done in %.0fs" % (time.time() - t_all))
+
+
+def posecheck(args):
+    """Quick look at every key pose of an animation: Cycles 360 px per key + contact sheet (no EEVEE compile)."""
+    import characters
+    name, anim_id = args.names[0], args.names[1]
+    sc = core.reset()
+    fuzz.DENSITY_SCALE = 0.25
+    studio.build('anim')
+    cam = studio.camera(lens=85.0)
+    coll = core.collection(name)
+    ch = characters.load(name).build(coll)
+    spec = load_spec(anim_id, name)
+    keyed = resolve(spec, ch)
+    if spec.get("framing", "card") == "card":
+        pts = card_points(ch, coll)
+    else:
+        pts = motion_points(ch, coll, keyed, spec.get("frame_z"))
+    add_props(spec, ch, coll)
+    studio.frame(cam, pts, direction=spec.get("camera_dir", (0.0, -1.0, 0.12)), fill=spec.get("fill", 0.9))
+    studio.cycles_still(sc, res=args.res or 360, samples=args.samples or 24, transparent=False)
+    bgn = next(n for n in sc.world.node_tree.nodes if n.type == "BACKGROUND")
+    bgn.inputs["Color"].default_value = core.lin("#FFF6EA")
+    out_dir = os.path.join(OUT, "tmp", "poses", name + "_" + anim_id)
+    os.makedirs(out_dir, exist_ok=True)
+    paths = []
+    for i, (frame, pose) in enumerate(keyed):
+        pose_apply(ch, pose)
+        sc.render.filepath = os.path.join(out_dir, "k%02d_f%03d.png" % (i, frame))
+        bpy.ops.render.render(write_still=True)
+        paths.append(sc.render.filepath)
+    log("poses written to", out_dir)
+    subprocess.run(["py", "-3.13", os.path.join(HERE, "tools", "sheet.py"), out_dir], check=True)

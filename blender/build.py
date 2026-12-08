@@ -146,7 +146,7 @@ def gpu(args):
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser(prog="build.py")
-    ap.add_argument("cmd", choices=["gpu", "still", "anim", "blend"])
+    ap.add_argument("cmd", choices=["gpu", "still", "anim", "blend", "poses"])
     ap.add_argument("names", nargs="*")
     ap.add_argument("--preview", action="store_true")
     ap.add_argument("--samples", type=int, default=0)
@@ -161,6 +161,9 @@ def main():
     if args.cmd == "anim":
         from lib import animate
         return animate.run(args)
+    if args.cmd == "poses":
+        from lib import animate
+        return animate.posecheck(args)
     names = characters.ALL if (not args.names or args.names == ["all"]) else args.names
     if len(names) > 1:
         # one Blender process per coach: resetting the scene inside one session can crash Blender

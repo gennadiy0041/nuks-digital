@@ -509,7 +509,7 @@ def shell(name, plate="#5f9a8a", groove="#7a5a3a"):
     return mat
 
 
-def shadow_blob(name="blob_shadow", color="#6b4a33", strength=0.42):
+def shadow_blob(name="blob_shadow", color="#6b4a33", strength=0.62):
     """Soft contact shadow for EEVEE animations (radial gradient on a floor plane, UV centred)."""
     if name in _cache:
         return _cache[name]

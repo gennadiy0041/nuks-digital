@@ -1,0 +1,25 @@
+{
+  "id": "NX-CRS-03",
+  "exerciseId": "NX-CRS-03",
+  "title": "Ухо — нос: левой рукой взяться за кончик носа, правой — за левое ухо; по сигналу поменять",
+  "coach": "monkey",
+  "duration": 4.0,
+  "fps": 24,
+  "loop": true,
+  "mirrored": true,
+  "base": "stand",
+  "framing": "motion",
+  "fill": 0.86,
+  "camera_dir": [0.0, -1.0, 0.1],
+  "_note": "Позы для тела ребёнка: A — левая рука на носу, правая на левом ухе; B — наоборот. Скрипт зеркалит.",
+  "keys": [
+    {"t": 0.0, "pose": "nose_L"},
+    {"t": 1.1, "pose": "nose_L"},
+    {"t": 1.45, "pose": "switch"},
+    {"t": 1.85, "pose": "nose_R"},
+    {"t": 3.1, "pose": "nose_R"},
+    {"t": 3.45, "pose": "switch"},
+    {"t": 4.0, "same_as": 0}
+  ],
+  "blinks": [0.6, 2.5]
+}

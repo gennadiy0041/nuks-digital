@@ -47,7 +47,7 @@ def build(coll):
         p, n = hs.ray((s * 0.022, -0.2, 0.246), (0, 1, 0))
         n = (n + Vector((0, -0.4, 0.1))).normalized()
         ch.eye(side, p - n * 0.001, n, 0.02, squash=0.95, iris_frac=0.72, sclera="#f2e6d4")
-        bpts = [hs.ray((s * x, -0.2, z), (0, 1, 0), lift=0.0015)[0] for x, z in ((0.008, 0.2605), (0.022, 0.2665), (0.037, 0.2615))]
+        bpts = [hs.ray((s * x, -0.2, z), (0, 1, 0), lift=0.0015)[0] for x, z in ((0.008, 0.2635), (0.022, 0.2665), (0.037, 0.2595))]
         ch.part(Pt.brow(coll, "fox_brow.%s" % side, bpts, 0.004, color=ch.color("brow", "fox.brow")), "head")
         # cheek fluff: pointed cream tufts sticking out sideways
         for k, (dz, ln, ang) in enumerate(((0.004, 0.036, -6), (-0.008, 0.03, -24), (-0.018, 0.024, -40))):
@@ -163,10 +163,10 @@ def build(coll):
 
     ch.poses["stand"] = {}
     # standing on the hind legs (Канатоходец): hips lifted, legs straight, paws out, tail swung behind
-    rope = {"root": {"loc_h": [0, 0, 0.11]}, "head": {"fwd": 8},
-            "tail1": {"rz": -35, "up": -10}, "tail2": {"rz": -70}, "tail3": {"rz": -60}}
+    rope = {"root": {"loc_h": [0, 0, 0.11]}, "head": {"fwd": 10},
+            "tail1": {"rz": 58, "up": 12}, "tail2": {"rz": 88, "up": 6}, "tail3": {"rz": 84, "up": 12}}
     for side in ("L", "R"):
-        rope["thigh." + side] = {"fwd": -50}
+        rope["thigh." + side] = {"fwd": -50, "out": -9}
         rope["shin." + side] = {"fwd": 113}
         rope["foot." + side] = {"up": -63}
         rope["upper_arm." + side] = {"out": 82}

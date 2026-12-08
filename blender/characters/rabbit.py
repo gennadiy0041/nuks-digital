@@ -57,7 +57,7 @@ def build(coll):
         p, n = hs.ray((s * 0.017, -0.2, 0.208), (0, 1, 0))
         n = (n + Vector((s * 0.15, -0.5, 0))).normalized()
         ch.eye(side, p - n * 0.0012, n, 0.0158, squash=1.12, iris_frac=0.8, sclera="#efe3cf")
-        bpts = [hs.ray((s * x, -0.2, z), (0, 1, 0), lift=0.0014)[0] for x, z in ((0.008, 0.2235), (0.018, 0.2275), (0.029, 0.2235))]
+        bpts = [hs.ray((s * x, -0.2, z), (0, 1, 0), lift=0.0014)[0] for x, z in ((0.008, 0.2258), (0.018, 0.2278), (0.029, 0.2222))]
         ch.part(Pt.brow(coll, "rabbit_brow.%s" % side, bpts, 0.0036, color=ch.color("brow", "rabbit.brow")), "head")
     # ears: two segments each (base, tip), pink inside
     ears = {}
@@ -189,6 +189,11 @@ def build(coll):
     rig.build()
     ch.attach_all()
 
+    ch.poses["stand"] = {}
+    ch.poses["freeze"] = {"root": {"loc_h": [0, 0, 0.02]}, "torso": {"out": -9, "twist": -8}, "head": {"out": 12, "fwd": -8},
+                          "upper_arm.R": {"out": 150, "fwd": 20}, "forearm.R": {"out": -25},
+                          "upper_arm.L": {"fwd": 62, "out": -26}, "forearm.L": {"fwd": 112},
+                          "ear.L": {"out": 18}, "ear.R": {"out": -14}, "ear_tip.L": {"out": 40}}
     ch.poses["still"] = {
         "root": {"twist": 22},
         "head": {"twist": 12, "out": -8, "fwd": -12},

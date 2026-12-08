@@ -91,7 +91,7 @@ def build(coll):
     M.assign(shell, M.shell("turtle.shell", ch.color("shell", "turtle.shell"), ch.color("groove", "turtle.groove")))
     fuzz.add(shell, ch.color("shell", "turtle.shell"), density=220000.0, length=0.001, seed=2, name="turtle_shell")
     ch.part(shell, "body")
-    body = C.blob("turtle_body", (0.07, 0.088, 0.045), loc=(0.0, 0.014, 0.075), coll=coll)
+    body = C.blob("turtle_body", (0.062, 0.08, 0.036), loc=(0.0, 0.014, 0.08), coll=coll)
     ch.felt(body, "body", "leg", **SKIN)
     plastron = C.blob("turtle_plastron", (0.066, 0.086, 0.018), loc=(0.0, 0.014, 0.05), coll=coll, lumps=0.0006, seed=3)
     ch.felt(plastron, "body", "plastron", fuzz_density=400000.0, fuzz_len=0.0012)
@@ -123,7 +123,7 @@ def build(coll):
         p, n = hs.ray((s * 0.021, -0.3, 0.16), (0, 1, 0))
         n = (n + Vector((0, -0.5, 0.05))).normalized()
         ch.eye(side, p - n * 0.0016, n, 0.0205, squash=1.12, iris_frac=0.74, sclera="#f0e2c8")
-        bpts = [hs.ray((s * x, -0.3, z), (0, 1, 0), lift=0.0015)[0] for x, z in ((0.008, 0.1745), (0.019, 0.1785), (0.03, 0.1755))]
+        bpts = [hs.ray((s * x, -0.3, z), (0, 1, 0), lift=0.0015)[0] for x, z in ((0.008, 0.1785), (0.019, 0.1795), (0.03, 0.1735))]
         ch.part(Pt.brow(coll, "turtle_brow.%s" % side, bpts, 0.0042, color=ch.color("brow", "turtle.brow")), "head")
 
     # ---------------------------------------------------------------- legs with pale toe pads
@@ -166,6 +166,14 @@ def build(coll):
     rig.build()
     ch.attach_all()
 
+    ch.poses["stand"] = {}
+    ch.poses["sit"] = {"root": {"loc": [0.0, 0.03, 0.028]}, "body": {"fwd": -62},
+                       "neck": {"fwd": 58}, "head": {"fwd": 8},
+                       "upper_arm.L": {"fwd": 46, "out": -34}, "upper_arm.R": {"fwd": 46, "out": -34},
+                       "forearm.L": {"fwd": 72}, "forearm.R": {"fwd": 72},
+                       "thigh.L": {"fwd": 26, "out": 10}, "thigh.R": {"fwd": 26, "out": 10},
+                       "shin.L": {"fwd": -8}, "shin.R": {"fwd": -8},
+                       "eye.L": {"scale": [1.0, 0.55, 1.0]}, "eye.R": {"scale": [1.0, 0.55, 1.0]}}
     ch.poses["still"] = {
         "root": {"twist": 74},
         "neck": {"up": 10},

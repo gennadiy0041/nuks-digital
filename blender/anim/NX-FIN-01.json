@@ -1,0 +1,89 @@
+{
+ "id": "NX-FIN-01",
+ "exerciseId": "NX-FIN-01",
+ "title": "Кулак — ребро — ладонь: серия положений кисти на столе",
+ "coach": "monkey",
+ "duration": 4.8,
+ "fps": 24,
+ "loop": true,
+ "mirrored": true,
+ "base": "table",
+ "framing": "motion",
+ "fill": 0.9,
+ "camera_dir": [
+  0.2,
+  -1.0,
+  0.45
+ ],
+ "props": [
+  {
+   "type": "table",
+   "height": 0.29,
+   "width": 0.17,
+   "depth": 0.09,
+   "y": -0.07
+  }
+ ],
+ "_note": "Позы — для правой руки ребёнка (скрипт зеркалит: у обезьянки работает левая лапа, на экране справа). Кулак → ребро → ладонь, два цикла.",
+ "keys": [
+  {
+   "t": 0.0,
+   "pose": "fist_R"
+  },
+  {
+   "t": 0.45,
+   "pose": "fist_R"
+  },
+  {
+   "t": 0.8,
+   "pose": "edge_R"
+  },
+  {
+   "t": 1.25,
+   "pose": "edge_R"
+  },
+  {
+   "t": 1.6,
+   "pose": "palm_R"
+  },
+  {
+   "t": 2.05,
+   "pose": "palm_R"
+  },
+  {
+   "t": 2.4,
+   "pose": "fist_R"
+  },
+  {
+   "t": 2.85,
+   "pose": "fist_R"
+  },
+  {
+   "t": 3.2,
+   "pose": "edge_R"
+  },
+  {
+   "t": 3.65,
+   "pose": "edge_R"
+  },
+  {
+   "t": 4.0,
+   "pose": "palm_R"
+  },
+  {
+   "t": 4.45,
+   "pose": "palm_R"
+  },
+  {
+   "t": 4.8,
+   "same_as": 0
+  }
+ ],
+ "blinks": [
+  2.2
+ ],
+ "frame_z": [
+  0.2,
+  0.62
+ ]
+}

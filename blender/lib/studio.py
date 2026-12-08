@@ -91,6 +91,9 @@ def blob_shadow(parent_rig=None, radius=0.12, coll=None, bone="root"):
     """EEVEE contact shadow: soft dark ellipse on the floor that follows the root bone."""
     bm = bmesh.new()
     bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=1.0)
+    for v in bm.verts:            # make sure the quad spans -1..1 (the gradient fades to 0 at radius 1)
+        v.co.x = 1.0 if v.co.x > 0 else -1.0
+        v.co.y = 1.0 if v.co.y > 0 else -1.0
     ob = obj_from_bm("ContactShadow", bm, coll or collection("Studio"), smooth=False)
     ob.scale = (radius, radius * 0.8, 1.0)
     ob.location = (0, 0, 0.0004)

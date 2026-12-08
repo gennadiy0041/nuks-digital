@@ -1,28 +1,165 @@
 {
-  "id": "NX-MOT-02",
-  "exerciseId": "NX-MOT-02",
-  "title": "Канатоходец: руки в стороны, шаг по линии пятка к носку",
-  "coach": "fox",
-  "duration": 2.4,
-  "fps": 24,
-  "loop": true,
-  "mirrored": true,
-  "base": "rope",
-  "framing": "motion",
-  "fill": 0.88,
-  "camera_dir": [0.35, -1.0, 0.22],
-  "_note": "Лиса встаёт на задние лапы, лапки в стороны; шаги на месте по линии (линия «едет» назад, как беговая дорожка). Позы — для тела ребёнка, скрипт зеркалит.",
-  "props": [{"type": "tape", "length": 0.9, "width": 0.014, "y": 0.0, "color": "#f2d58c", "marks": 0.045, "speed": 0.0375}],
-  "keys": [
-    {"t": 0.0, "pose": {"thigh.L": {"fwd": -30}, "thigh.R": {"fwd": -68}, "shin.R": {"fwd": 122}, "foot.R": {"up": -50},
-                        "torso": {"out": 1.5}, "upper_arm.L": {"out": 84}, "upper_arm.R": {"out": 78}}},
-    {"t": 0.6, "pose": {"thigh.L": {"fwd": -48}, "thigh.R": {"fwd": -22}, "shin.R": {"fwd": 70}, "foot.R": {"up": -40},
-                        "root": {"loc_h": [0, 0, 0.115]}, "torso": {"out": -1.5}, "upper_arm.L": {"out": 80}, "upper_arm.R": {"out": 86}}},
-    {"t": 1.2, "pose": {"thigh.R": {"fwd": -30}, "thigh.L": {"fwd": -68}, "shin.L": {"fwd": 122}, "foot.L": {"up": -50},
-                        "torso": {"out": -1.5}, "upper_arm.R": {"out": 84}, "upper_arm.L": {"out": 78}}},
-    {"t": 1.8, "pose": {"thigh.R": {"fwd": -48}, "thigh.L": {"fwd": -22}, "shin.L": {"fwd": 70}, "foot.L": {"up": -40},
-                        "root": {"loc_h": [0, 0, 0.115]}, "torso": {"out": 1.5}, "upper_arm.R": {"out": 80}, "upper_arm.L": {"out": 86}}},
-    {"t": 2.4, "same_as": 0}
-  ],
-  "blinks": [1.0]
+ "id": "NX-MOT-02",
+ "exerciseId": "NX-MOT-02",
+ "title": "Канатоходец: руки в стороны, шаг по линии пятка к носку",
+ "coach": "fox",
+ "duration": 2.4,
+ "fps": 24,
+ "loop": true,
+ "mirrored": true,
+ "base": "rope",
+ "framing": "motion",
+ "fill": 0.88,
+ "camera_dir": [
+  0.35,
+  -1.0,
+  0.22
+ ],
+ "_note": "Лиса встаёт на задние лапы, лапки в стороны; шаги на месте по линии (линия «едет» назад, как беговая дорожка). Позы — для тела ребёнка, скрипт зеркалит.",
+ "props": [
+  {
+   "type": "tape",
+   "length": 0.9,
+   "width": 0.014,
+   "y": 0.0,
+   "color": "#f2d58c",
+   "marks": 0.045,
+   "speed": 0.0375
+  }
+ ],
+ "keys": [
+  {
+   "t": 0.0,
+   "pose": {
+    "thigh.L": {
+     "fwd": -20.0,
+     "out": -9
+    },
+    "thigh.R": {
+     "fwd": -77.0,
+     "out": -9
+    },
+    "shin.R": {
+     "fwd": 122
+    },
+    "foot.R": {
+     "up": -50
+    },
+    "torso": {
+     "out": 1.5
+    },
+    "upper_arm.L": {
+     "out": 84
+    },
+    "upper_arm.R": {
+     "out": 78
+    }
+   }
+  },
+  {
+   "t": 0.6,
+   "pose": {
+    "thigh.L": {
+     "fwd": -47.0,
+     "out": -9
+    },
+    "thigh.R": {
+     "fwd": -8.0,
+     "out": -9
+    },
+    "shin.R": {
+     "fwd": 70
+    },
+    "foot.R": {
+     "up": -40
+    },
+    "root": {
+     "loc_h": [
+      0,
+      0,
+      0.115
+     ]
+    },
+    "torso": {
+     "out": -1.5
+    },
+    "upper_arm.L": {
+     "out": 80
+    },
+    "upper_arm.R": {
+     "out": 86
+    }
+   }
+  },
+  {
+   "t": 1.2,
+   "pose": {
+    "thigh.R": {
+     "fwd": -20.0,
+     "out": -9
+    },
+    "thigh.L": {
+     "fwd": -77.0,
+     "out": -9
+    },
+    "shin.L": {
+     "fwd": 122
+    },
+    "foot.L": {
+     "up": -50
+    },
+    "torso": {
+     "out": -1.5
+    },
+    "upper_arm.R": {
+     "out": 84
+    },
+    "upper_arm.L": {
+     "out": 78
+    }
+   }
+  },
+  {
+   "t": 1.8,
+   "pose": {
+    "thigh.R": {
+     "fwd": -47.0,
+     "out": -9
+    },
+    "thigh.L": {
+     "fwd": -8.0,
+     "out": -9
+    },
+    "shin.L": {
+     "fwd": 70
+    },
+    "foot.L": {
+     "up": -40
+    },
+    "root": {
+     "loc_h": [
+      0,
+      0,
+      0.115
+     ]
+    },
+    "torso": {
+     "out": 1.5
+    },
+    "upper_arm.R": {
+     "out": 80
+    },
+    "upper_arm.L": {
+     "out": 86
+    }
+   }
+  },
+  {
+   "t": 2.4,
+   "same_as": 0
+  }
+ ],
+ "blinks": [
+  1.0
+ ]
 }

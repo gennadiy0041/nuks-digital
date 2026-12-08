@@ -75,7 +75,7 @@ def build(coll):
         p, n = hs.ray((s * 0.019, -0.3, 0.191), (0, 1, 0))
         n = (n + Vector((s * 0.1, -0.5, 0))).normalized()
         ch.eye(side, p - n * 0.001, n, 0.0158, squash=1.18, iris_frac=0.78, sclera="#f2e6d2")
-        bpts = [hs.ray((s * x, -0.3, z), (0, 1, 0), lift=0.0014)[0] for x, z in ((0.009, 0.2035), (0.019, 0.2075), (0.03, 0.2045))]
+        bpts = [hs.ray((s * x, -0.3, z), (0, 1, 0), lift=0.0014)[0] for x, z in ((0.009, 0.2065), (0.019, 0.2082), (0.03, 0.2035))]
         ch.part(Pt.brow(coll, "hedgehog_brow.%s" % side, bpts, 0.0036, color=ch.color("brow", "hedgehog.brow")), "head")
         ep, en = hs.snap((s * 0.042, 0.002, 0.19))
         ear = C.blob("hedgehog_ear.%s" % side, (0.012, 0.012, 0.005), coll=coll)

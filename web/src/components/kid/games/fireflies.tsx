@@ -12,6 +12,8 @@ import { voice } from "@/lib/voice";
 import { cn } from "@/lib/utils";
 import { KidCoachStage } from "../kid-coach-stage";
 import { FireflyArt } from "../kid-icons";
+import { useFocusOnMount } from "../use-kid-focus";
+import { GameListenButton } from "./game-listen";
 import { GameResult } from "./game-result";
 
 type Phase = "intro" | "watch" | "input" | "feedback" | "sending" | "result";
@@ -25,6 +27,8 @@ function localStars(maxChain: number, starsAt: [number, number]): number {
  * Светлячки загораются по одному (~0,7 с, пауза ~0,4 с — реже 1 раза в секунду), ребёнок повторяет касаниями.
  * Удача — цепочка растёт (с 2); промах — «Попробуем ещё раз!» на той же длине.
  * Конец: 2 промаха подряд на одной длине, цепочка 7 или 10 попыток. На сервер — {maxChain, attempts}.
+ * Правило и подсказки по ходу («Смотри», «Твоя очередь!», «Попробуем ещё раз!», «Здорово!») озвучиваются:
+ * ребёнок 4–5 лет может не читать. У правила есть «Послушать ещё раз».
  */
 export function FirefliesGame({
   station,
@@ -43,6 +47,8 @@ export function FirefliesGame({
 }) {
   const t = useTranslations("kid.games");
   const intro = t("fireflies.intro");
+  const watchText = t("fireflies.watch");
+  const yourTurnText = t("fireflies.yourTurn");
   const [phase, setPhase] = useState<Phase>("intro");
   const [chain, setChain] = useState<number>(FIREFLY_RULES.startChain);
   const [attempt, setAttempt] = useState(0);
@@ -54,6 +60,13 @@ export function FirefliesGame({
   const final = useRef<{ maxChain: number; attempts: number } | null>(null);
   const submitted = useRef(false);
   const timers = useRef<number[]>([]);
+  const startRef = useRef<HTMLButtonElement>(null);
+  const firstCellRef = useRef<HTMLButtonElement>(null);
+  useFocusOnMount(startRef, phase === "intro");
+  useFocusOnMount(firstCellRef, phase === "input");
+
+  /** Короткая подсказка голосом (уважает выключенный звук; тихий режим голос не выключает). */
+  const say = useCallback((text: string, key: string) => void voice.speak(text, { lang, key }), [lang]);
 
   const later = useCallback((fn: () => void, ms: number) => {
     timers.current.push(window.setTimeout(fn, ms));
@@ -76,11 +89,13 @@ export function FirefliesGame({
     const seq = fireflySequence(game.seed, attempt, chain, FIREFLY_RULES.cells);
     let i = 0;
     let timer = 0;
+    say(watchText, "game.fireflies.watch");
     const step = () => {
       if (i >= seq.length) {
         setLit(null);
         progress.current.index = 0;
         setPhase("input");
+        say(yourTurnText, "game.fireflies.yourTurn");
         return;
       }
       setLit(seq[i] ?? null);
@@ -92,7 +107,7 @@ export function FirefliesGame({
     };
     timer = window.setTimeout(step, FIREFLY_RULES.leadMs);
     return () => window.clearTimeout(timer);
-  }, [phase, attempt, chain, game.seed]);
+  }, [phase, attempt, chain, game.seed, say, watchText, yourTurnText]);
 
   // Итог → сервер (один раз).
   useEffect(() => {
@@ -128,6 +143,7 @@ export function FirefliesGame({
       sounds.sparkle();
       setMessage("great");
       setPhase("feedback");
+      say(t("fireflies.great"), "game.fireflies.great");
       if (chain >= FIREFLY_RULES.maxChain || attemptsDone >= FIREFLY_RULES.maxAttempts) {
         finish(p.maxChain, attemptsDone);
         return;
@@ -150,6 +166,7 @@ export function FirefliesGame({
       finish(p.maxChain, attemptsDone);
       return;
     }
+    say(t("fireflies.again"), "game.fireflies.again");
     later(() => {
       setMessage(null);
       setAttempt(attemptsDone);
@@ -192,7 +209,10 @@ export function FirefliesGame({
               <DemoContentBadge className="absolute bottom-3 left-4 z-[2] opacity-80" />
             </KidCoachStage>
             <div className="flex w-full max-w-[540px] flex-col items-center gap-5 text-center [@media(max-height:500px)]:gap-3">
-              <h1 className="font-display text-[clamp(2rem,2.6vw+1.2rem,3.2rem)] leading-tight font-bold [@media(max-height:500px)]:text-[1.6rem]">{t("fireflies.title")}</h1>
+              <div className="flex items-center justify-center gap-3">
+                <h1 className="font-display text-[clamp(2rem,2.6vw+1.2rem,3.2rem)] leading-tight font-bold [@media(max-height:500px)]:text-[1.6rem]">{t("fireflies.title")}</h1>
+                <GameListenButton text={intro} voiceKey="game.fireflies.intro" lang={lang} />
+              </div>
               <div className="flex items-center gap-3 [@media(max-height:500px)]:hidden" aria-hidden>
                 {[0, 1, 2].map((i) => (
                   <span
@@ -208,6 +228,7 @@ export function FirefliesGame({
               </div>
               <p className="text-[clamp(1.15rem,0.6vw+1rem,1.5rem)] font-medium text-[#fff6ea]/90 [@media(max-height:500px)]:text-base">{intro}</p>
               <button
+                ref={startRef}
                 type="button"
                 data-testid="game-start"
                 onClick={start}
@@ -248,6 +269,7 @@ export function FirefliesGame({
                 return (
                   <button
                     key={cell}
+                    ref={cell === 0 ? firstCellRef : undefined}
                     type="button"
                     data-testid={`firefly-cell-${cell}`}
                     data-on={on ? "true" : undefined}

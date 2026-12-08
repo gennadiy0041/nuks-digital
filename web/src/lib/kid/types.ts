@@ -47,10 +47,11 @@ export interface KidStation {
   /** Роль в плане занятия. */
   role: KidRole;
   slot: KidSlot;
-  /** Название из каталога (exerciseText). */
+  /**
+   * Название из каталога (exerciseText). Инструкция каталога — протокол для специалиста, на экран ребёнка
+   * она не передаётся: станция показывает и озвучивает детскую фразу из kid.json (kid.station.hint).
+   */
   name: string;
-  /** Шаги инструкции из каталога (exerciseText). */
-  steps: string[];
   durationMin: number;
   coach: CoachKey;
   status: KidStationStatus;

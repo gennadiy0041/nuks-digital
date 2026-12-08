@@ -18,16 +18,20 @@ import {
 
 const noop = () => () => {};
 const getOrigin = () => window.location.origin;
+/** Код выхода, который стоит, пока специалист не задал свой (lib/dal/settings.ts, schema.prisma). */
+const DEFAULT_EXIT_PIN = "1234";
 
-/** «482913» → «482 913» */
+/** «48291375» → «4829 1375» */
 function formatCode(code: string): string {
-  return `${code.slice(0, 3)} ${code.slice(3)}`;
+  const half = Math.ceil(code.length / 2);
+  return `${code.slice(0, half)} ${code.slice(half)}`;
 }
 
 /**
  * Панель «Экран для ребёнка» на экране проведения занятия:
  *  - «Открыть на этом устройстве» → /kid/<token>?return=/app/lessons/<id> в этой же вкладке;
- *  - «Подключить планшет ребёнка» → QR-код ссылки и крупный 6-значный код (15 минут), живой статус подключения;
+ *  - «Подключить планшет ребёнка» → QR-код ссылки и крупный 8-значный код (15 минут), живой статус подключения;
+ *    каждое новое подключение отключает устройства, подключённые к занятию раньше (новый токен);
  *  - подсказка про выход и код выхода (показать/скрыть).
  */
 export function KidLaunchPanel({ lessonId }: { lessonId: string }) {
@@ -208,7 +212,7 @@ export function KidLaunchPanel({ lessonId }: { lessonId: string }) {
                       <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t("codeLabel")}</p>
                       <p
                         data-testid="kid-launch-code"
-                        className="font-display text-[2.6rem] leading-tight font-bold tracking-[0.08em] whitespace-nowrap tabular-nums"
+                        className="font-display text-[2.3rem] leading-tight font-bold tracking-[0.06em] whitespace-nowrap tabular-nums"
                       >
                         {formatCode(pairing.code)}
                       </p>
@@ -232,6 +236,7 @@ export function KidLaunchPanel({ lessonId }: { lessonId: string }) {
                     <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
                     {t("waiting")}
                   </p>
+                  {pairing.revokedPrevious && <p className="text-xs text-muted-foreground">{t("revoked")}</p>}
                 </div>
               )}
             </div>
@@ -258,6 +263,11 @@ export function KidLaunchPanel({ lessonId }: { lessonId: string }) {
           </Link>
           .
         </p>
+        {status?.exitPin === DEFAULT_EXIT_PIN && (
+          <p data-testid="kid-launch-default-pin" className="mt-1 font-medium text-warning">
+            {t("defaultPin")}
+          </p>
+        )}
         {status && (
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span className="font-medium tabular-nums">{showPin ? t("pinShown", { pin: status.exitPin }) : t("pinHidden")}</span>

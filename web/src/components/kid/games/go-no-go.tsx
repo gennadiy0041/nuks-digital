@@ -10,6 +10,8 @@ import { voice } from "@/lib/voice";
 import { cn } from "@/lib/utils";
 import { KidCoachStage } from "../kid-coach-stage";
 import { CloudArt, SunArt } from "../kid-icons";
+import { useFocusOnMount } from "../use-kid-focus";
+import { GameListenButton } from "./game-listen";
 import { GameResult } from "./game-result";
 
 type Phase = "intro" | "practice" | "practiceDone" | "run" | "sending" | "result";
@@ -57,6 +59,9 @@ function Sparkles() {
  * «Зоркий глаз» (go/no-go): солнышко — нажать, облачко — не нажимать. Ведущая — сова.
  * Взрослый выбирает темп; 3 тренировочных показа, затем 20 показов по расписанию занятия.
  * Попадание — солнышко улыбается и искрится; нажатие на облачко — оно просто уплывает; пропуск — ничего.
+ * Правило озвучивается при входе (и по «Послушать ещё раз»), на тренировке каждый показ подсказан голосом
+ * («Солнышко — нажми!», «Облачко — не нажимай»), как и «Получилось! Теперь играем.». В самой игре голоса нет —
+ * он мешал бы реакции. Нажатие — касание поля, пробел или Enter на поле.
  * Сырые показы уходят на сервер, метрики считает сервер.
  */
 export function GoNoGoGame({
@@ -76,6 +81,9 @@ export function GoNoGoGame({
 }) {
   const t = useTranslations("kid.games");
   const intro = t("gonogo.intro");
+  const practiceSun = t("gonogo.practiceSun");
+  const practiceCloud = t("gonogo.practiceCloud");
+  const practiceDone = t("gonogo.practiceDone");
   const [phase, setPhase] = useState<Phase>("intro");
   const [speed, setSpeed] = useState<GoNoGoSpeed>("normal");
   const [stim, setStim] = useState<{ kind: "sun" | "cloud"; n: number } | null>(null);
@@ -85,6 +93,9 @@ export function GoNoGoGame({
   const live = useRef<LiveTrial | null>(null);
   const results = useRef<GoNoGoTrialInput[]>([]);
   const submitted = useRef(false);
+  const startRef = useRef<HTMLButtonElement>(null);
+  const playRef = useRef<HTMLButtonElement>(null);
+  const fieldRef = useRef<HTMLButtonElement>(null);
   const total = game.schedule.length;
   // Ключ по содержимому: новый опрос состояния (новый массив) не перезапускает идущую игру.
   const scheduleKey = game.schedule.map((t) => (t ? "1" : "0")).join("");
@@ -95,6 +106,16 @@ export function GoNoGoGame({
     const id = window.setTimeout(() => void voice.speak(intro, { lang, key: "game.gonogo.intro" }), 300);
     return () => window.clearTimeout(id);
   }, [phase, intro, lang]);
+
+  // Тренировка пройдена — сказать об этом голосом.
+  useEffect(() => {
+    if (phase !== "practiceDone") return;
+    void voice.speak(practiceDone, { lang, key: "game.gonogo.practiceDone" });
+  }, [phase, practiceDone, lang]);
+
+  useFocusOnMount(startRef, phase === "intro");
+  useFocusOnMount(playRef, phase === "practiceDone");
+  useFocusOnMount(fieldRef, phase === "practice" || phase === "run");
 
   // Показы: стимул → пауза → следующий.
   useEffect(() => {
@@ -121,6 +142,13 @@ export function GoNoGoGame({
       live.current = { onset: performance.now(), responded: false, rt: null, target };
       setFeedback(null);
       setStim({ kind: target ? "sun" : "cloud", n: i });
+      // На тренировке каждый показ подсказан голосом (у медленного темпа показ 2,2 с — фраза успевает).
+      if (!running) {
+        void voice.speak(target ? practiceSun : practiceCloud, {
+          lang,
+          key: target ? "game.gonogo.practiceSun" : "game.gonogo.practiceCloud",
+        });
+      }
       timer = window.setTimeout(() => {
         const cur = live.current;
         out.push({ target, responded: cur?.responded ?? false, rtMs: cur?.responded ? cur.rt : null });
@@ -137,7 +165,7 @@ export function GoNoGoGame({
       window.clearTimeout(timer);
       live.current = null;
     };
-  }, [phase, speed, scheduleKey]);
+  }, [phase, speed, scheduleKey, practiceSun, practiceCloud, lang]);
 
   const respond = useCallback(() => {
     const cur = live.current;
@@ -199,23 +227,27 @@ export function GoNoGoGame({
               coach={station.coach}
               media={station.media}
               priority
-              className="aspect-[4/5] w-[min(52vw,26vh,300px)] shrink-0 p-[5%] landscape:w-[min(30vw,62vh,380px)] [@media(max-height:500px)]:w-[min(26vw,58vh)]"
+              className="aspect-[4/5] w-[min(52vw,26vh,300px)] shrink-0 p-[5%] landscape:w-[min(30vw,62vh,380px)] [@media(max-height:500px)]:w-[min(26vw,58vh)] [@media(orientation:portrait)_and_(max-width:639px)]:w-[min(46vw,19vh)]"
             >
               <DemoContentBadge className="absolute bottom-3 left-4 z-[2] opacity-80" />
             </KidCoachStage>
-            <div className="flex w-full max-w-[560px] flex-col items-center gap-4 text-center [@media(max-height:500px)]:gap-2">
-              <h1 className="font-display text-[clamp(2rem,2.6vw+1.2rem,3.2rem)] leading-tight font-bold [@media(max-height:500px)]:text-[1.6rem]">{t("gonogo.title")}</h1>
+            {/* Телефон в портрете: тренер меньше и плотнее отступы — «Начать» помещается без прокрутки. */}
+            <div className="flex w-full max-w-[560px] flex-col items-center gap-4 text-center [@media(max-height:500px)]:gap-2 [@media(orientation:portrait)_and_(max-width:639px)]:gap-3">
+              <div className="flex items-center justify-center gap-3">
+                <h1 className="font-display text-[clamp(2rem,2.6vw+1.2rem,3.2rem)] leading-tight font-bold [@media(max-height:500px)]:text-[1.6rem]">{t("gonogo.title")}</h1>
+                <GameListenButton text={intro} voiceKey="game.gonogo.intro" lang={lang} />
+              </div>
               <div className="flex items-stretch justify-center gap-4 [@media(max-height:500px)]:gap-3">
-                <div className="kid-card flex w-[min(40vw,200px)] flex-col items-center gap-1 px-3 pt-3 pb-3 [@media(max-height:500px)]:w-36 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:justify-center [@media(max-height:500px)]:py-2">
-                  <SunArt className="size-[min(24vw,104px)] [@media(max-height:500px)]:size-14" smiling />
+                <div className="kid-card flex w-[min(40vw,200px)] flex-col items-center gap-1 px-3 pt-3 pb-3 [@media(max-height:500px)]:w-auto [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:justify-center [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:py-2 [@media(max-height:500px)]:pr-4">
+                  <SunArt className="size-[min(24vw,104px)] shrink-0 [@media(max-height:500px)]:size-14" smiling />
                   <span className="font-display text-[clamp(0.95rem,1vw+0.6rem,1.15rem)] font-bold whitespace-nowrap text-[#8a5a12]">{t("gonogo.tap")}</span>
                 </div>
-                <div className="kid-card flex w-[min(40vw,200px)] flex-col items-center justify-end gap-1 px-3 pt-3 pb-3 [@media(max-height:500px)]:w-44 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:justify-center [@media(max-height:500px)]:py-2">
-                  <CloudArt className="w-[min(30vw,128px)] [@media(max-height:500px)]:w-16" />
+                <div className="kid-card flex w-[min(40vw,200px)] flex-col items-center justify-end gap-1 px-3 pt-3 pb-3 [@media(max-height:500px)]:w-auto [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:justify-center [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:py-2 [@media(max-height:500px)]:pr-4">
+                  <CloudArt className="aspect-[22/15] w-[min(30vw,128px)] shrink-0 [@media(max-height:500px)]:w-[72px]" />
                   <span className="font-display text-[clamp(0.95rem,1vw+0.6rem,1.15rem)] font-bold whitespace-nowrap text-[#3f5875]">{t("gonogo.noTap")}</span>
                 </div>
               </div>
-              <p className="text-[clamp(1.1rem,0.6vw+1rem,1.4rem)] font-medium text-kid-ink/80 [@media(max-height:700px)]:hidden">{intro}</p>
+              <p className="text-[clamp(1.1rem,0.6vw+1rem,1.4rem)] font-medium text-kid-ink/80 [@media(max-height:700px)]:hidden [@media(orientation:portrait)_and_(max-height:760px)]:hidden">{intro}</p>
               <div className="flex flex-col items-center gap-4 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:items-end [@media(max-height:500px)]:gap-4">
                 <fieldset className="flex flex-col items-center gap-2 [@media(max-height:500px)]:gap-1">
                   <legend className="mb-2 text-sm font-semibold text-kid-ink/65 [@media(max-height:500px)]:mb-1 [@media(max-height:500px)]:text-xs">{t("gonogo.speed")}</legend>
@@ -238,6 +270,7 @@ export function GoNoGoGame({
                   </div>
                 </fieldset>
                 <button
+                  ref={startRef}
                   type="button"
                   data-testid="game-start"
                   onClick={start}
@@ -253,12 +286,21 @@ export function GoNoGoGame({
 
       {playing && (
         <button
+          ref={fieldRef}
           type="button"
           data-testid="gonogo-field"
           aria-label={t("gonogo.field")}
           onPointerDown={(e) => {
             e.preventDefault();
             respond();
+          }}
+          onClick={(e) => {
+            // Касание уже засчитано в onPointerDown; здесь — Enter и пробел с клавиатуры или кнопочного переключателя.
+            if (e.detail === 0) respond();
+          }}
+          onKeyDown={(e) => {
+            // Зажатый Enter (автоповтор) не отвечает за ребёнка на следующие показы — как и пробел (e.repeat).
+            if (e.key === "Enter" && e.repeat) e.preventDefault();
           }}
           className="absolute inset-0 block size-full cursor-pointer touch-none outline-none"
         >
@@ -287,7 +329,7 @@ export function GoNoGoGame({
           </span>
           {phase === "practice" && stim && (
             <span className="absolute inset-x-0 bottom-[12%] text-center font-display text-[clamp(1.5rem,2vw+1rem,2.4rem)] font-bold text-kid-ink/80">
-              {stim.kind === "sun" ? `${t("gonogo.sun")} — ${t("gonogo.tap")}!` : `${t("gonogo.cloud")} — ${t("gonogo.noTap")}`}
+              {stim.kind === "sun" ? practiceSun : practiceCloud}
             </span>
           )}
           {phase === "run" && (
@@ -308,8 +350,9 @@ export function GoNoGoGame({
       {phase === "practiceDone" && (
         <div className="kid-fade absolute inset-0 flex flex-col items-center justify-center gap-6 px-6 text-center">
           <SunArt smiling className="size-[min(40vmin,220px)]" />
-          <p className="font-display text-[clamp(1.8rem,2vw+1.2rem,2.8rem)] font-bold text-balance">{t("gonogo.practiceDone")}</p>
+          <p className="font-display text-[clamp(1.8rem,2vw+1.2rem,2.8rem)] font-bold text-balance">{practiceDone}</p>
           <button
+            ref={playRef}
             type="button"
             data-testid="game-play"
             onClick={() => {

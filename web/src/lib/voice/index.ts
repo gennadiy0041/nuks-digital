@@ -3,23 +3,28 @@
 /**
  * Озвучка детского режима. Приоритет источников:
  *   1. записанный файл /voice/<lang>/<file> из манифеста /voice/<lang>/manifest.json (живой голос или качественный TTS);
- *   2. голос устройства (Web Speech API) — только для ru (и en); для kk синтез не используем, пока не выбран качественный голос;
+ *   2. голос устройства (Web Speech API) — только ЛОКАЛЬНЫЙ (localService): облачные голоса («Google русский»,
+ *      «… Online (Natural)») отправили бы тексты с планшета ребёнка во внешний сервис. Только для ru (и en);
+ *      для kk синтез не используем, пока не выбран качественный голос;
  *   3. ничего — текст остаётся на экране, кнопка «Послушать ещё раз» скрыта.
- * Ключи записей: "<exerciseId>.name" — название, "<exerciseId>.<n>" — шаг инструкции n (с 1),
- * "kid.<фраза>" — фразы интерфейса (например, "kid.start", "kid.cheer.0", "game.gonogo.intro").
+ * Ключи записей: "<exerciseId>.name" — название упражнения, "kid.<фраза>" и "game.<фраза>" — фразы интерфейса
+ * (например, "kid.start", "kid.station.hint", "kid.cheer.0", "game.gonogo.intro").
  * Манифест: { "<ключ>": "<файл в той же папке>" }.
  * Ограничения браузеров учтены: голоса подгружаются асинхронно (voiceschanged), iOS требует жеста пользователя
  * (unlock() в обработчике «Начать»), Chrome обрывает длинные фразы — режем текст по предложениям.
+ * Включена ли озвучка, решает экран занятия (кнопка звука, см. lib/kid/sounds.ts); сама озвучка ничего не хранит.
  */
 
 export type VoiceLang = "ru" | "kk" | "en";
 
 export interface SpeakOptions {
   lang?: VoiceLang;
-  /** Ключ записанного файла (например, "NX-MOT-01.1"). */
+  /** Ключ записанного файла (например, "NX-MOT-01.name"). */
   key?: string;
   rate?: number;
   onEnd?: () => void;
+  /** Озвучить, даже если звук выключен: явное нажатие «Послушать ещё раз». */
+  force?: boolean;
 }
 
 type Listener = (speaking: boolean) => void;
@@ -27,7 +32,6 @@ type SourcesListener = () => void;
 
 const BCP47: Record<VoiceLang, string> = { ru: "ru-RU", kk: "kk-KZ", en: "en-US" };
 const TTS_ALLOWED: Record<VoiceLang, boolean> = { ru: true, kk: false, en: true };
-const STORAGE_KEY = "nuks-kid-voice";
 
 function splitSentences(text: string): string[] {
   const parts = text
@@ -59,11 +63,6 @@ class VoiceController {
   private init() {
     if (this.initialized || typeof window === "undefined") return;
     this.initialized = true;
-    try {
-      this.enabled = window.localStorage.getItem(STORAGE_KEY) !== "off";
-    } catch {
-      /* приватный режим */
-    }
     if ("speechSynthesis" in window) {
       const load = () => {
         this.voices = window.speechSynthesis.getVoices();
@@ -107,21 +106,17 @@ class VoiceController {
     void this.manifest(lang);
   }
 
+  /** Только голос, который синтезирует речь на самом устройстве; облачный не берём даже как запасной. */
   private pickVoice(lang: VoiceLang): SpeechSynthesisVoice | null {
     const code = BCP47[lang].toLowerCase();
     const short = lang;
-    const matching = this.voices.filter((v) => {
+    const local = this.voices.filter((v) => {
+      if (!v.localService) return false;
       const l = v.lang.toLowerCase().replace("_", "-");
       return l === code || l.startsWith(`${short}-`) || l === short;
     });
-    if (matching.length === 0) return null;
-    // Локальные голоса надёжнее (работают офлайн и не обрываются), затем «естественные».
-    return (
-      matching.find((v) => v.localService && /natural|enhanced|premium/i.test(v.name)) ??
-      matching.find((v) => v.localService) ??
-      matching[0] ??
-      null
-    );
+    // Среди локальных — сначала «естественные».
+    return local.find((v) => /natural|enhanced|premium/i.test(v.name)) ?? local[0] ?? null;
   }
 
   private manifest(lang: VoiceLang) {
@@ -142,13 +137,27 @@ class VoiceController {
     return p;
   }
 
-  /** Вызывать в обработчике жеста («Начать»): iOS разрешает звук только после касания. */
+  /**
+   * Вызывать в обработчике жеста («Начать»): iOS разрешает звук только после касания.
+   * Беззвучная «пустая» фраза — тоже только локальным голосом: голос по умолчанию может оказаться облачным,
+   * и тогда даже она ушла бы во внешний сервис. Нет локального голоса — синтезом не пользуемся, разблокировать нечего.
+   */
   unlock() {
     this.init();
     if (typeof window === "undefined") return;
     try {
       if ("speechSynthesis" in window) {
+        // Список голосов мог ещё не прийти событием voiceschanged (iOS отдаёт его сразу) — берём свежий.
+        const fresh = window.speechSynthesis.getVoices();
+        if (fresh.length !== this.voices.length) {
+          this.voices = fresh;
+          this.bumpSources();
+        }
+        const local = this.voices.find((v) => v.localService);
+        if (!local) return;
         const u = new SpeechSynthesisUtterance(" ");
+        u.voice = local;
+        u.lang = local.lang;
         u.volume = 0;
         window.speechSynthesis.speak(u);
       }
@@ -180,12 +189,8 @@ class VoiceController {
 
   setEnabled(on: boolean) {
     this.init();
+    if (this.enabled === on) return;
     this.enabled = on;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, on ? "on" : "off");
-    } catch {
-      /* ignore */
-    }
     if (!on) this.cancel();
   }
 
@@ -204,7 +209,7 @@ class VoiceController {
     this.init();
     const lang = opts.lang ?? "ru";
     this.cancel();
-    if (!this.enabled || !text.trim()) return false;
+    if ((!this.enabled && !opts.force) || !text.trim()) return false;
 
     if (opts.key) {
       const m = await this.manifest(lang);

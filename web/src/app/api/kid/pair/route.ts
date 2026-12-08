@@ -1,10 +1,14 @@
 import { z } from "zod";
 import { hashClientIp, pairByCode } from "@/lib/dal/kid";
 import { kidJson, readJsonBody } from "@/lib/kid/http";
+import { PAIR_CODE_LENGTH } from "@/lib/kid/rules";
 
-const bodySchema = z.strictObject({ code: z.string().regex(/^\d{6}$/) });
+const bodySchema = z.strictObject({ code: z.string().regex(new RegExp(`^\\d{${PAIR_CODE_LENGTH}}$`)) });
 
-/** Подключение планшета по 6-значному коду (без входа). Ответ — токен детского экрана одного занятия. */
+/**
+ * Подключение планшета по 8-значному коду (без входа). Ответ — токен детского экрана одного занятия.
+ * Любая попытка, в том числе с неверным телом запроса, списывается с лимита в pairByCode.
+ */
 export async function POST(request: Request) {
   const ipHash = hashClientIp(request.headers);
   const parsed = bodySchema.safeParse(await readJsonBody(request));

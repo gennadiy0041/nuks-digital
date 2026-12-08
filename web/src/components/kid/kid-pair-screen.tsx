@@ -5,16 +5,19 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CoachImage } from "@/components/coach-image";
+import { PAIR_CODE_LENGTH } from "@/lib/kid/rules";
 import { cn } from "@/lib/utils";
 
 type Status = "idle" | "checking" | "error" | "wait" | "offline";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
-const LENGTH = 6;
+const LENGTH = PAIR_CODE_LENGTH;
+const HALF = Math.ceil(LENGTH / 2);
 
 /**
  * Подключение планшета ребёнка для взрослого: большая цифровая клавиатура (клавиши ≥ 72 px),
- * 6 цифр с экрана специалиста. Ошибка — спокойным цветом и мягким покачиванием, без красного.
+ * 8 цифр с экрана специалиста (две группы по 4, как на экране специалиста).
+ * Ошибка — спокойным цветом и мягким покачиванием, без красного.
  */
 export function KidPairScreen() {
   const t = useTranslations("kid.pair");
@@ -117,7 +120,7 @@ export function KidPairScreen() {
         <div className="flex flex-col items-center gap-5">
           <div
             key={shake}
-            className={cn("flex gap-2 sm:gap-3", shake > 0 && "kid-shake")}
+            className={cn("flex gap-[5px] min-[420px]:gap-1.5 sm:gap-2 lg:gap-3", shake > 0 && "kid-shake")}
             role="img"
             aria-label={`${t("codeLabel")}: ${code.split("").join(" ") || "—"}`}
           >
@@ -125,7 +128,8 @@ export function KidPairScreen() {
               <span
                 key={i}
                 className={cn(
-                  "grid h-16 w-12 place-items-center rounded-2xl border-[3px] bg-[#fff6ea] font-display text-3xl font-bold sm:h-[72px] sm:w-14",
+                  "grid h-14 w-[34px] place-items-center rounded-xl border-[3px] bg-[#fff6ea] font-display text-2xl font-bold min-[420px]:h-16 min-[420px]:w-10 sm:w-12 sm:rounded-2xl sm:text-3xl lg:h-[72px] lg:w-14",
+                  i === HALF && "ml-[5px] min-[420px]:ml-1.5 sm:ml-2 lg:ml-3",
                   i < code.length ? "border-[#56708f] text-kid-ink" : "border-dashed border-[#d6ab88] text-transparent",
                   i === code.length && status !== "checking" && "border-solid border-[#a8533a]",
                 )}

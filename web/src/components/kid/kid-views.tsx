@@ -2,7 +2,7 @@
 
 import type { CoachKey } from "@nuks/engine";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CoachImage } from "@/components/coach-image";
 import { COACHES } from "@/lib/coaches";
 import { sounds } from "@/lib/kid/sounds";
@@ -10,6 +10,7 @@ import type { KidLang, KidReward } from "@/lib/kid/types";
 import { voice } from "@/lib/voice";
 import { cn } from "@/lib/utils";
 import { BadgeArt, StarIcon } from "./kid-icons";
+import { useFocusOnMount } from "./use-kid-focus";
 
 /** Стартовый экран: любимый тренер мягко подпрыгивает, «Привет, <имя>!» и одна огромная кнопка «Начать». */
 export function KidStart({ name, coach, onStart }: { name: string; coach: CoachKey; onStart: () => void }) {
@@ -73,7 +74,7 @@ function Stars({ count }: { count: number }) {
   return (
     <div className="flex max-w-[min(92vw,640px)] flex-wrap items-center justify-center gap-1.5 landscape:justify-start">
       {Array.from({ length: shown }, (_, i) => (
-        <span key={i} className="block size-[clamp(44px,7vw,72px)]">
+        <span key={i} className="block size-[clamp(44px,7vw,72px)] [@media(max-height:500px)]:size-9">
           <StarIcon
             size="100%"
             className="kid-star-in drop-shadow-[0_4px_6px_rgb(120_70_40/0.2)]"
@@ -91,20 +92,20 @@ function Reward({ reward, chime }: { reward: KidReward; chime: boolean }) {
     if (chime) sounds.success();
   }, [chime]);
   return (
-    <div className="kid-pop mt-2 flex w-full max-w-[560px] flex-col gap-4">
-      <div className="kid-card relative flex items-center gap-4 px-5 py-4 text-left">
-        <div className="grid size-16 shrink-0 place-items-center rounded-full bg-[#fbecc9] font-display text-xl font-bold text-[#8a5a12]">
+    <div className="kid-pop mt-2 flex w-full max-w-[560px] flex-col gap-4 [@media(max-height:500px)]:mt-0 [@media(max-height:500px)]:gap-2">
+      <div className="kid-card relative flex items-center gap-4 px-5 py-4 text-left [@media(max-height:500px)]:gap-3 [@media(max-height:500px)]:py-2">
+        <div className="grid size-16 shrink-0 place-items-center rounded-full bg-[#fbecc9] font-display text-xl font-bold text-[#8a5a12] [@media(max-height:500px)]:size-12">
           {reward.level + 1}
         </div>
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-baseline gap-x-3">
-            <span className="font-display text-[clamp(1.6rem,2vw+1rem,2.2rem)] font-bold text-[#8a5a12]">
+            <span className="font-display text-[clamp(1.6rem,2vw+1rem,2.2rem)] font-bold text-[#8a5a12] [@media(max-height:500px)]:text-[1.35rem]">
               {t("xp", { xp: reward.xpGained })}
             </span>
             <span className="text-base font-semibold text-kid-ink/70">{t("level", { name: reward.levelName })}</span>
           </p>
           <div
-            className="mt-2 h-4 overflow-hidden rounded-full bg-[#f1dfca]"
+            className="mt-2 h-4 overflow-hidden rounded-full bg-[#f1dfca] [@media(max-height:500px)]:mt-1 [@media(max-height:500px)]:h-3"
             role="progressbar"
             aria-label={reward.nextLevelName ? t("toNext", { name: reward.nextLevelName }) : t("maxLevel")}
             aria-valuemin={0}
@@ -119,14 +120,14 @@ function Reward({ reward, chime }: { reward: KidReward; chime: boolean }) {
         </div>
       </div>
       {reward.badges.length > 0 && (
-        <ul className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3 text-left">
+        <ul className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3 text-left [@media(max-height:500px)]:gap-2">
           {reward.badges.map((b, i) => (
             <li
               key={b.key}
-              className="kid-card kid-pop flex items-center gap-3 px-4 py-3"
+              className="kid-card kid-pop flex items-center gap-3 px-4 py-3 [@media(max-height:500px)]:py-1.5"
               style={{ animationDelay: `${0.3 + i * 0.15}s` }}
             >
-              <BadgeArt index={i} className="size-14 shrink-0" />
+              <BadgeArt index={i} className="size-14 shrink-0 [@media(max-height:500px)]:size-10" />
               <div className="min-w-0">
                 <p className="text-xs font-semibold tracking-wide text-kid-ink/60 uppercase">{t("badgeNew")}</p>
                 <p className="font-display text-lg leading-tight font-bold">{b.name}</p>
@@ -163,15 +164,15 @@ export function KidFinish({
 
   return (
     <div data-testid="kid-finish" className="kid-fade absolute inset-0 overflow-y-auto">
-      <div className="flex min-h-full flex-col items-center justify-center gap-5 px-6 pt-[calc(max(env(safe-area-inset-top),12px)+60px)] pb-[max(env(safe-area-inset-bottom),24px)] landscape:flex-row landscape:gap-[5vw]">
-        <div className="relative w-[min(50vw,32vh,300px)] shrink-0 landscape:w-[min(26vw,50vh,360px)]">
+      <div className="flex min-h-full flex-col items-center justify-center gap-5 px-6 pt-[calc(max(env(safe-area-inset-top),12px)+60px)] pb-[max(env(safe-area-inset-bottom),24px)] landscape:flex-row landscape:gap-[5vw] [@media(max-height:500px)]:pt-[calc(max(env(safe-area-inset-top),6px)+16px)] [@media(max-height:500px)]:pb-[max(env(safe-area-inset-bottom),10px)]">
+        <div className="relative w-[min(50vw,32vh,300px)] shrink-0 landscape:w-[min(26vw,50vh,360px)] [@media(max-height:500px)]:w-[min(22vw,40vh)]">
           <div aria-hidden className="kid-halo absolute -inset-[8%] rounded-full bg-[radial-gradient(closest-side,#fff3dc,rgba(255,243,220,0))]" />
           <div className="animate-coach-hop relative">
             <CoachImage coach={coach} priority alt={COACHES[coach].name} sizes="(orientation: landscape) 26vw, 50vw" />
           </div>
         </div>
-        <div className="flex w-full max-w-[600px] flex-col items-center gap-4 text-center landscape:items-start landscape:text-left">
-          <h1 className="kid-fade-up font-display text-[clamp(2.2rem,4vw+1rem,4rem)] leading-[1.05] font-bold">{t("title")}</h1>
+        <div className="flex w-full max-w-[600px] flex-col items-center gap-4 text-center landscape:items-start landscape:text-left [@media(max-height:500px)]:gap-2">
+          <h1 className="kid-fade-up font-display text-[clamp(2.2rem,4vw+1rem,4rem)] leading-[1.05] font-bold [@media(max-height:500px)]:text-[1.8rem]">{t("title")}</h1>
           {stars > 0 && <Stars count={stars} />}
           <p className="sr-only">{t("starsLabel", { count: stars })}</p>
           {reward && <Reward reward={reward} chime={!rewardAtStart} />}
@@ -184,6 +185,8 @@ export function KidFinish({
 /** Ссылка устарела: занятие закончилось или отменено. Взрослый может ввести новый код. */
 export function KidClosed({ onEnterCode }: { onEnterCode: () => void }) {
   const t = useTranslations("kid.closed");
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  useFocusOnMount(buttonRef);
   return (
     <div className="kid-fade absolute inset-0 flex flex-col items-center justify-center gap-6 px-6 text-center">
       <div className={cn("w-[min(46vw,30vh,240px)]")}>
@@ -191,7 +194,7 @@ export function KidClosed({ onEnterCode }: { onEnterCode: () => void }) {
       </div>
       <h1 className="font-display text-[clamp(1.8rem,3vw+1rem,3rem)] leading-tight font-bold text-balance">{t("title")}</h1>
       <p className="max-w-md text-xl text-kid-ink/75">{t("text")}</p>
-      <button type="button" onClick={onEnterCode} className="kid-btn kid-btn-soft min-h-16 px-10 text-xl">
+      <button ref={buttonRef} type="button" onClick={onEnterCode} className="kid-btn kid-btn-soft min-h-16 px-10 text-xl">
         {t("enterCode")}
       </button>
     </div>

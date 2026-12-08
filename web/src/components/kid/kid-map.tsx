@@ -7,6 +7,7 @@ import { CoachImage } from "@/components/coach-image";
 import type { KidStation } from "@/lib/kid/types";
 import { cn } from "@/lib/utils";
 import { SlotIcon, StarIcon } from "./kid-icons";
+import { useFocusOnMount } from "./use-kid-focus";
 
 interface Point {
   x: number;
@@ -88,6 +89,7 @@ export function KidMap({
 }) {
   const t = useTranslations("kid.map");
   const box = useRef<HTMLDivElement>(null);
+  const goRef = useRef<HTMLButtonElement>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
 
   useEffect(() => {
@@ -102,6 +104,7 @@ export function KidMap({
   }, []);
 
   const currentIdx = stations.findIndex((s) => s.position === current);
+  useFocusOnMount(goRef, currentIdx >= 0);
   const n = stations.length;
   const layout = size ? computeLayout(n, size.w, size.h) : null;
   const vertical = !!size && size.h > size.w;
@@ -189,6 +192,7 @@ export function KidMap({
       </div>
       <div className="flex shrink-0 justify-center pt-3">
         <button
+          ref={goRef}
           type="button"
           data-testid="kid-go"
           onClick={onGo}

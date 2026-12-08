@@ -2,7 +2,7 @@
 
 import type { CoachKey } from "@nuks/engine";
 import { useTranslations } from "next-intl";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { CoachImage } from "@/components/coach-image";
 import { COACHES } from "@/lib/coaches";
 import { sounds } from "@/lib/kid/sounds";
@@ -10,6 +10,7 @@ import type { KidLang } from "@/lib/kid/types";
 import { voice } from "@/lib/voice";
 import { cn } from "@/lib/utils";
 import { StarIcon } from "../kid-icons";
+import { useFocusOnMount } from "../use-kid-focus";
 
 /** Итог мини-игры для ребёнка: 1–3 звезды и похвала, без процентов и без «пустых» звёзд. */
 export function GameResult({
@@ -29,6 +30,8 @@ export function GameResult({
   const t = useTranslations("kid.games");
   const phrase = t("result");
   const ready = stars !== null;
+  const nextRef = useRef<HTMLButtonElement>(null);
+  useFocusOnMount(nextRef, ready);
 
   useEffect(() => {
     if (!ready) return;
@@ -71,6 +74,7 @@ export function GameResult({
           </p>
         )}
         <button
+          ref={nextRef}
           type="button"
           data-testid="game-next"
           disabled={!ready}

@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createWakeLock, enterFullscreen, exitFullscreen } from "@/lib/kid/device";
 import { CHEER_MS } from "@/lib/kid/rules";
-import { setQuietMode, sounds, unlockAudio } from "@/lib/kid/sounds";
+import { isSoundEnabled, setQuietMode, setSoundScope, sounds, unlockAudio } from "@/lib/kid/sounds";
 import type { GoNoGoTrialInput, KidState } from "@/lib/kid/types";
 import { useKidConnection } from "@/lib/kid/use-kid-state";
 import { voice } from "@/lib/voice";
@@ -29,8 +29,8 @@ interface Cheer {
 
 /**
  * Детский экран занятия: старт → карта маршрута → станции и мини-игры → финиш.
- * Экран следует за специалистом (опрос состояния), без навигации и ссылок.
- * Выход — долгое нажатие на замок и код взрослого.
+ * Экран следует за специалистом (опрос состояния), без навигации и ссылок. «Готово!» и итоги игр не теряются
+ * при обрыве связи (очередь в use-kid-state.ts). Выход — долгое нажатие на замок и код взрослого.
  */
 export function KidApp({
   token,
@@ -44,7 +44,7 @@ export function KidApp({
   const t = useTranslations("kid");
   const router = useRouter();
   // Открыто специалистом на своём устройстве (есть путь возврата) — это не подключение планшета.
-  const { state, gone, send } = useKidConnection(token, initialState, { hello: returnTo === null });
+  const { state, gone, send, offline } = useKidConnection(token, initialState, { hello: returnTo === null });
   const [started, setStarted] = useState(false);
   const [mode, setMode] = useState<Mode>("map");
   const [gamePos, setGamePos] = useState<number | null>(null);
@@ -53,6 +53,7 @@ export function KidApp({
   const [exitOpen, setExitOpen] = useState(false);
   const wake = useRef<ReturnType<typeof createWakeLock> | null>(null);
   const cheerTimer = useRef<number | null>(null);
+  const lockRef = useRef<HTMLButtonElement>(null);
 
   const lang = state?.lang ?? "ru";
   const quiet = state?.quiet ?? false;
@@ -60,6 +61,12 @@ export function KidApp({
   useEffect(() => {
     setQuietMode(quiet);
   }, [quiet]);
+
+  // Выключенный звук относится только к экрану этого занятия: другой ребёнок на том же планшете начинает со звуком.
+  useEffect(() => {
+    setSoundScope(token);
+    voice.setEnabled(isSoundEnabled());
+  }, [token]);
 
   useEffect(() => {
     voice.preload(lang);
@@ -171,6 +178,12 @@ export function KidApp({
     setMode("map");
   };
 
+  const closeExitPad = () => {
+    setExitOpen(false);
+    // Фокус — обратно на замок (а не на <body>): с клавиатуры можно сразу попробовать ещё раз.
+    window.requestAnimationFrame(() => lockRef.current?.focus({ preventScroll: true }));
+  };
+
   const exitKidMode = async () => {
     voice.cancel();
     wake.current?.release();
@@ -186,45 +199,50 @@ export function KidApp({
     <main className="absolute inset-0">
       {view !== "closed" && <KidBackTrap />}
 
-      {showStationLabel && (
-        <p className="pointer-events-none absolute inset-x-20 top-[calc(max(env(safe-area-inset-top),12px)+10px)] z-30 text-center font-display text-[clamp(1.25rem,1.2vw+0.9rem,1.9rem)] font-bold text-kid-ink/85 [@media(max-height:500px)]:top-[calc(max(env(safe-area-inset-top),8px)+8px)] [@media(max-height:500px)]:text-[1.15rem]">
-          {t("map.station", { n: index + 1, m: stations.length })}
-        </p>
-      )}
+      {/* Пока открыт код взрослого, экран за ним недоступен ни касанию, ни Tab. */}
+      <div className="absolute inset-0" inert={exitOpen}>
+        {showStationLabel && (
+          <p className="pointer-events-none absolute inset-x-20 top-[calc(max(env(safe-area-inset-top),12px)+10px)] z-30 text-center font-display text-[clamp(1.25rem,1.2vw+0.9rem,1.9rem)] font-bold text-kid-ink/85 [@media(max-height:500px)]:top-[calc(max(env(safe-area-inset-top),8px)+8px)] [@media(max-height:500px)]:text-[1.15rem]">
+            {t("map.station", { n: index + 1, m: stations.length })}
+          </p>
+        )}
 
-      {view === "closed" && <KidClosed onEnterCode={() => router.replace("/kid")} />}
-      {view === "start" && state && <KidStart name={state.childName} coach={state.coach} onStart={handleStart} />}
-      {view === "map" && state && <KidMap stations={stations} current={state.current} coach={state.coach} onGo={openStation} />}
-      {view === "station" && current && (
-        <KidStationView key={current.position} station={current} lang={lang} onDone={markDone} busy={!!cheer} />
-      )}
-      {view === "cheer" && cheer && <KidCheer coach={cheer.coach} text={cheer.text} voiceKey={cheer.voiceKey} lang={lang} />}
-      {view === "game" && gameStation?.game?.kind === "gonogo" && (
-        <GoNoGoGame
-          key={gameStation.position}
-          station={gameStation}
-          game={gameStation.game}
-          lang={lang}
-          onStarted={onGameStarted}
-          onFinish={finishGoNoGo}
-          onNext={leaveGame}
-        />
-      )}
-      {view === "game" && gameStation?.game?.kind === "sequence" && (
-        <FirefliesGame
-          key={gameStation.position}
-          station={gameStation}
-          game={gameStation.game}
-          lang={lang}
-          onStarted={onGameStarted}
-          onFinish={finishFireflies}
-          onNext={leaveGame}
-        />
-      )}
-      {view === "finish" && state && <KidFinish coach={state.coach} stars={state.stars} reward={state.reward} lang={lang} />}
+        {view === "closed" && <KidClosed onEnterCode={() => router.replace("/kid")} />}
+        {view === "start" && state && <KidStart name={state.childName} coach={state.coach} onStart={handleStart} />}
+        {view === "map" && state && <KidMap stations={stations} current={state.current} coach={state.coach} onGo={openStation} />}
+        {view === "station" && current && (
+          <KidStationView key={current.position} station={current} lang={lang} onDone={markDone} busy={!!cheer} />
+        )}
+        {view === "cheer" && cheer && <KidCheer coach={cheer.coach} text={cheer.text} voiceKey={cheer.voiceKey} lang={lang} />}
+        {view === "game" && gameStation?.game?.kind === "gonogo" && (
+          <GoNoGoGame
+            key={gameStation.position}
+            station={gameStation}
+            game={gameStation.game}
+            lang={lang}
+            onStarted={onGameStarted}
+            onFinish={finishGoNoGo}
+            onNext={leaveGame}
+          />
+        )}
+        {view === "game" && gameStation?.game?.kind === "sequence" && (
+          <FirefliesGame
+            key={gameStation.position}
+            station={gameStation}
+            game={gameStation.game}
+            lang={lang}
+            onStarted={onGameStarted}
+            onFinish={finishFireflies}
+            onNext={leaveGame}
+          />
+        )}
+        {view === "finish" && state && <KidFinish coach={state.coach} stars={state.stars} reward={state.reward} lang={lang} />}
 
-      {view !== "closed" && <KidControls dark={darkGame} onUnlock={() => setExitOpen(true)} />}
-      {exitOpen && <KidExitPad token={token} onCancel={() => setExitOpen(false)} onExit={() => void exitKidMode()} />}
+        {view !== "closed" && (
+          <KidControls dark={darkGame} offline={offline} lockRef={lockRef} onUnlock={() => setExitOpen(true)} />
+        )}
+      </div>
+      {exitOpen && <KidExitPad token={token} onCancel={closeExitPad} onExit={() => void exitKidMode()} />}
     </main>
   );
 }

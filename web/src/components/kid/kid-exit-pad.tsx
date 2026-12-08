@@ -12,6 +12,8 @@ const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
 /**
  * Код взрослого для выхода (4 цифры, настройка специалиста). Неверный код — мягкое покачивание, без красного.
  * Если занятие уже недоступно (404), выход разрешается без кода: защищать больше нечего.
+ * Модальное окно: фокус на «1» при открытии, Tab и Shift+Tab ходят по кругу внутри окна (остальной экран
+ * в это время inert — см. kid-app.tsx), Esc и «Отмена» закрывают окно, фокус возвращает родитель (на замок).
  */
 export function KidExitPad({ token, onCancel, onExit }: { token: string; onCancel: () => void; onExit: () => void }) {
   const t = useTranslations("kid.exit");
@@ -21,6 +23,7 @@ export function KidExitPad({ token, onCancel, onExit }: { token: string; onCance
   const busy = useRef(false);
   const typed = useRef("");
   const firstKey = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     firstKey.current?.focus();
@@ -77,6 +80,20 @@ export function KidExitPad({ token, onCancel, onExit }: { token: string; onCance
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Tab") {
+        // Ловушка фокуса: по кругу внутри окна.
+        const keys = Array.from(dialog.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? []);
+        const first = keys[0];
+        const last = keys[keys.length - 1];
+        if (!first || !last) return;
+        const active = document.activeElement;
+        const inside = !!active && !!dialog.current?.contains(active);
+        if (!inside || (e.shiftKey && active === first) || (!e.shiftKey && active === last)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        }
+        return;
+      }
       if (/^\d$/.test(e.key)) press(e.key);
       else if (e.key === "Backspace") erase();
       else if (e.key === "Escape") onCancel();
@@ -94,6 +111,7 @@ export function KidExitPad({ token, onCancel, onExit }: { token: string; onCance
       onPointerDown={(e) => e.stopPropagation()}
     >
       <div
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby="kid-exit-title"
@@ -131,7 +149,7 @@ export function KidExitPad({ token, onCancel, onExit }: { token: string; onCance
               {d}
             </button>
           ))}
-          <button type="button" className="kid-key h-[72px] text-base font-semibold" onClick={onCancel}>
+          <button type="button" data-testid="kid-pin-cancel" className="kid-key h-[72px] text-base font-semibold" onClick={onCancel}>
             {t("cancel")}
           </button>
           <button

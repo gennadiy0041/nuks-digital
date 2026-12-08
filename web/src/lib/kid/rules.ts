@@ -35,11 +35,18 @@ export const FIREFLY_RULES = {
 /** Долгое нажатие на замок для выхода. */
 export const EXIT_HOLD_MS = 2000;
 
-/** Опрос состояния занятия. */
-export const POLL = { baseMs: 1500, maxMs: 15000 } as const;
+/** Опрос состояния занятия: при ошибках пауза растёт, но не больше 5 с (лёгкий запрос, экран не должен отставать). */
+export const POLL = { baseMs: 1500, maxMs: 5000 } as const;
+
+/** Неотправленные «Готово!» и результаты игр: повтор с растущей паузой, пока не вернётся связь. */
+export const OUTBOX = { retryBaseMs: 1000, retryMaxMs: 8000, waitMs: 4000 } as const;
+
+/** Запрос, на который нет ответа дольше 8 с (зависшая сеть), обрываем и повторяем. */
+export const REQUEST_TIMEOUT_MS = 8000;
 
 /** Время показа похвалы после «Готово!». */
 export const CHEER_MS = 1900;
 
-/** Код подключения действует 15 минут. */
+/** Код подключения планшета: 8 цифр (10⁸ вариантов), действует 15 минут. */
+export const PAIR_CODE_LENGTH = 8;
 export const PAIR_CODE_TTL_MIN = 15;

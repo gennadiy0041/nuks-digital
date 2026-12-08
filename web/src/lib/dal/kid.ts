@@ -1,5 +1,5 @@
 import "server-only";
-import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import {
   BADGES,
   GAME_THRESHOLDS,
@@ -13,16 +13,18 @@ import {
   type GameMetrics,
 } from "@nuks/engine";
 import { z } from "zod";
+import { clientIp } from "@/lib/auth/client-ip";
 import { childScope, type AuthContext } from "@/lib/auth/context";
 import { logAudit } from "@/lib/audit";
 import { COACHES, coachForExercise, isCoachKey } from "@/lib/coaches";
 import { assertChildWritable, getAccessibleLesson } from "@/lib/dal/access";
+import { consumeRateLimit, resetRateLimit, type RateRule } from "@/lib/dal/pilot";
 import { getSettings, getSettingsFor } from "@/lib/dal/settings";
 import { prisma } from "@/lib/db";
 import { toJson } from "@/lib/engine-adapter";
 import { coachMedia } from "@/lib/kid/media";
 import { gameSeed } from "@/lib/kid/rng";
-import { FIREFLY_RULES, PAIR_CODE_TTL_MIN } from "@/lib/kid/rules";
+import { FIREFLY_RULES, PAIR_CODE_LENGTH, PAIR_CODE_TTL_MIN } from "@/lib/kid/rules";
 import type {
   KidApiError,
   KidGame,
@@ -36,24 +38,35 @@ import type {
 
 /**
  * Детский экран: доступ к ОДНОМУ занятию по непрозрачному токену (Lesson.kidToken, 32 случайных байта base64url)
- * без входа в систему. Планшет подключается 6-значным кодом (15 минут, одноразовый).
+ * без входа в систему. Планшет подключается 8-значным кодом (15 минут, одноразовый) или QR-кодом со ссылкой.
+ * Каждое «Подключить планшет» выдаёт НОВЫЙ токен: прежние устройства и ссылки этого занятия отключаются.
  * Токен перестаёт работать, когда занятие отменено, и через 12 часов после завершения.
- * Ребёнок получает минимум данных: имя (displayName), тренера, упражнения и их статусы.
+ * Ребёнок получает минимум данных: имя (displayName), тренера, названия упражнений и их статусы
+ * (протокол упражнения из каталога — для специалиста, на экран ребёнка он не уходит).
  */
 
 const CODE_TTL_MS = PAIR_CODE_TTL_MIN * 60_000;
 const TOKEN_TTL_AFTER_COMPLETE_MS = 12 * 3_600_000;
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
-const CODE_RE = /^\d{6}$/;
+const CODE_RE = new RegExp(`^\\d{${PAIR_CODE_LENGTH}}$`);
+const CODE_SPACE = 10 ** PAIR_CODE_LENGTH;
 const PIN_RE = /^\d{4}$/;
 
-/** Подбор кода: не больше 10 неудачных попыток за 10 минут с одного адреса… */
-const PAIR_LIMIT = { windowMs: 10 * 60_000, max: 10 };
-/** …и общий потолок на случай подмены адресов (подключение по QR-коду при этом продолжает работать). */
-const PAIR_GLOBAL_LIMIT = { windowMs: 10 * 60_000, max: 500 };
-const PAIR_GLOBAL_KEY = "kid-pair:all";
-/** Код выхода: не больше 5 неверных попыток за 5 минут на занятие. */
-const PIN_LIMIT = { windowMs: 5 * 60_000, max: 5 };
+/**
+ * Подбор кода подключения (10⁸ вариантов). Попытка списывается ДО проверки кода одним условным UPDATE
+ * (lib/dal/pilot.ts → consumeRateLimit), поэтому параллельные запросы не проскакивают лимит.
+ * Сначала — лимит адреса: не больше 10 попыток за 10 минут (успешное подключение обнуляет счётчик)…
+ */
+const PAIR_IP_RULE: RateRule = { window: 600, max: 10 };
+/**
+ * …затем общий потолок попыток на весь сервис — против подбора с множества адресов: 1000 попыток за 10 минут
+ * против 10⁸ кодов. Он списывается только с попыток, прошедших лимит адреса, поэтому один клиент исчерпать его
+ * не может (максимум 10 попыток за окно); нужны сотни адресов. QR-код и «Открыть на этом устройстве» от него
+ * не зависят — экран ввода кода в этом случае подсказывает взрослому QR-код.
+ */
+const PAIR_GLOBAL_RULE: RateRule = { window: 600, max: 1000 };
+/** Код выхода: не больше 5 попыток за 5 минут на занятие (верный код обнуляет счётчик). */
+const PIN_RULE: RateRule = { window: 300, max: 5 };
 
 export class KidAccessClosedError extends Error {
   constructor() {
@@ -65,48 +78,25 @@ export function isKidToken(value: string | null | undefined): value is string {
   return !!value && TOKEN_RE.test(value);
 }
 
-/** Хэш адреса клиента (сам адрес не храним). */
+/**
+ * Хэш адреса клиента (сам адрес не храним). Адрес — по общим правилам всех лимитов (lib/auth/client-ip.ts):
+ * только X-Real-IP, который ставит наш прокси (Caddy: `header_up X-Real-IP {remote_host}`, edge-прокси Railway)
+ * поверх значения клиента; X-Forwarded-For не читаем — его первое значение задаёт сам клиент. IPv6 сворачивается
+ * до /64, чтобы один клиент не перебирал адреса своей подсети. Нет доверенного адреса — все такие запросы делят
+ * один счётчик.
+ */
 export function hashClientIp(headers: Headers): string {
-  const ip = (headers.get("x-forwarded-for")?.split(",")[0] ?? headers.get("x-real-ip") ?? "local").trim();
   return createHash("sha256")
-    .update(`kid:${ip}:${process.env.BETTER_AUTH_SECRET ?? ""}`)
+    .update(`kid:${clientIp(headers)}:${process.env.BETTER_AUTH_SECRET ?? ""}`)
     .digest("hex")
     .slice(0, 32);
-}
-
-/* ───────────────────────── Ограничение частоты (общая таблица rateLimit, свои ключи) ───────────────────────── */
-
-async function isRateLimited(key: string, limit: { windowMs: number; max: number }): Promise<boolean> {
-  const row = await prisma.rateLimit.findUnique({ where: { key } });
-  if (!row) return false;
-  if (Date.now() - Number(row.lastRequest) > limit.windowMs) return false;
-  return row.count >= limit.max;
-}
-
-/** Засчитать неудачную попытку. lastRequest — начало окна. */
-async function countFailure(key: string, limit: { windowMs: number }) {
-  const now = Date.now();
-  const row = await prisma.rateLimit.findUnique({ where: { key } });
-  if (!row || now - Number(row.lastRequest) > limit.windowMs) {
-    await prisma.rateLimit.upsert({
-      where: { key },
-      create: { id: randomUUID(), key, count: 1, lastRequest: BigInt(now) },
-      update: { count: 1, lastRequest: BigInt(now) },
-    });
-  } else {
-    await prisma.rateLimit.update({ where: { key }, data: { count: { increment: 1 } } });
-  }
-}
-
-async function resetFailures(key: string) {
-  await prisma.rateLimit.deleteMany({ where: { key } });
 }
 
 /* ───────────────────────── Специалист: выдать доступ ───────────────────────── */
 
 async function uniqueCode(now: Date): Promise<string> {
   for (let i = 0; i < 25; i++) {
-    const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+    const code = String(randomInt(0, CODE_SPACE)).padStart(PAIR_CODE_LENGTH, "0");
     const taken = await prisma.lesson.count({ where: { kidCode: code, kidCodeExpiresAt: { gt: now } } });
     if (taken === 0) return code;
   }
@@ -118,11 +108,15 @@ export interface KidAccess {
   code: string | null;
   expiresAt: Date | null;
   pairedAt: Date | null;
+  /** Прежний токен заменён: устройства, подключённые к занятию раньше, отключены. */
+  revokedPrevious: boolean;
 }
 
 /**
- * Выдать доступ к детскому экрану занятия: токен (создаётся один раз) и новый 6-значный код на 15 минут.
- * `resetPairing` — сбросить отметку «планшет подключён» (новое подключение).
+ * Выдать доступ к детскому экрану занятия: токен и новый 8-значный код на 15 минут.
+ * `resetPairing` — новое подключение планшета: НОВЫЙ токен (прежние планшеты, телефоны и ссылки этого занятия
+ * отключаются) и сброс отметки «планшет подключён». Без него токен создаётся один раз и переиспользуется
+ * («Открыть на этом устройстве»).
  */
 export async function issueKidAccess(
   ctx: AuthContext,
@@ -134,7 +128,8 @@ export async function issueKidAccess(
   if (lesson.status === "completed" || lesson.status === "cancelled") throw new KidAccessClosedError();
 
   const now = new Date();
-  const token = lesson.kidToken ?? randomBytes(32).toString("base64url");
+  const token = !opts.resetPairing && lesson.kidToken ? lesson.kidToken : randomBytes(32).toString("base64url");
+  const revokedPrevious = lesson.kidToken !== null && token !== lesson.kidToken;
   const withCode = opts.code !== false;
   const code = withCode ? await uniqueCode(now) : null;
   const expiresAt = withCode ? new Date(now.getTime() + CODE_TTL_MS) : null;
@@ -149,7 +144,11 @@ export async function issueKidAccess(
   });
   await logAudit(ctx, "kid.pair", {
     childId: lesson.childId,
-    payload: { lessonId: lesson.id, mode: withCode ? "code" : "this-device" },
+    payload: {
+      lessonId: lesson.id,
+      mode: withCode ? "code" : "this-device",
+      ...(revokedPrevious ? { revokedPrevious: true } : {}),
+    },
   });
 
   return {
@@ -157,6 +156,7 @@ export async function issueKidAccess(
     code: withCode ? code : (lesson.kidCodeExpiresAt && lesson.kidCodeExpiresAt > now ? lesson.kidCode : null),
     expiresAt: withCode ? expiresAt : lesson.kidCodeExpiresAt,
     pairedAt: opts.resetPairing ? null : lesson.kidPairedAt,
+    revokedPrevious,
   };
 }
 
@@ -192,16 +192,12 @@ export async function getKidAccessStatus(ctx: AuthContext, lessonId: string): Pr
 export type PairResult = { ok: true; token: string } | { ok: false; error: KidApiError };
 
 export async function pairByCode(code: string, ipHash: string): Promise<PairResult> {
-  const key = `kid-pair:${ipHash}`;
-  if ((await isRateLimited(key, PAIR_LIMIT)) || (await isRateLimited(PAIR_GLOBAL_KEY, PAIR_GLOBAL_LIMIT))) {
-    return { ok: false, error: "rate_limited" };
-  }
-  const fail = async (): Promise<PairResult> => {
-    await countFailure(key, PAIR_LIMIT);
-    await countFailure(PAIR_GLOBAL_KEY, PAIR_GLOBAL_LIMIT);
-    return { ok: false, error: "invalid" };
-  };
-  if (!CODE_RE.test(code)) return fail();
+  // Попытка списывается до проверки кода: сначала лимит адреса, потом общий потолок (см. PAIR_IP_RULE).
+  const perIp = await consumeRateLimit("kid-pair", ipHash, PAIR_IP_RULE);
+  if (!perIp.allowed) return { ok: false, error: "rate_limited" };
+  const overall = await consumeRateLimit("kid-pair-all", "all", PAIR_GLOBAL_RULE);
+  if (!overall.allowed) return { ok: false, error: "rate_limited" };
+  if (!CODE_RE.test(code)) return { ok: false, error: "invalid" };
 
   const now = new Date();
   const lesson = await prisma.lesson.findFirst({
@@ -213,13 +209,14 @@ export async function pairByCode(code: string, ipHash: string): Promise<PairResu
     },
     select: { id: true, kidToken: true, childId: true, child: { select: { organizationId: true } } },
   });
-  if (!lesson?.kidToken) return fail();
+  if (!lesson?.kidToken) return { ok: false, error: "invalid" };
 
-  // Код одноразовый: после подключения он больше не работает.
-  await prisma.lesson.update({
-    where: { id: lesson.id },
+  // Код одноразовый: сравнение-и-замена, чтобы два одновременных ввода одного кода не подключили два устройства.
+  const claimed = await prisma.lesson.updateMany({
+    where: { id: lesson.id, kidCode: code, kidCodeExpiresAt: { gt: now } },
     data: { kidPairedAt: now, kidCode: null, kidCodeExpiresAt: null },
   });
+  if (claimed.count === 0) return { ok: false, error: "invalid" };
   await prisma.auditLog.create({
     data: {
       organizationId: lesson.child.organizationId,
@@ -229,7 +226,7 @@ export async function pairByCode(code: string, ipHash: string): Promise<PairResu
       payload: toJson({ lessonId: lesson.id, via: "tablet-code" }),
     },
   });
-  await resetFailures(key);
+  await resetRateLimit("kid-pair", ipHash);
   return { ok: true, token: lesson.kidToken };
 }
 
@@ -337,7 +334,6 @@ function buildState(lesson: TokenLesson, gamification: boolean, lang: KidLang): 
 
   const stations: KidStation[] = items.map((item) => {
     const ex = getExercise(item.exerciseId);
-    const texts = ex ? exerciseText(ex, lang) : null;
     const coach = coachForExercise(item.exerciseId).key;
     const done = isItemDone(item);
     return {
@@ -345,8 +341,9 @@ function buildState(lesson: TokenLesson, gamification: boolean, lang: KidLang): 
       exerciseId: item.exerciseId,
       role: roleOf(item.role),
       slot: slotOf(ex?.slot),
-      name: texts?.name ?? item.exerciseId,
-      steps: texts?.instructions ?? [],
+      // Только название. Инструкция каталога — протокол для специалиста («Специалист бросает мяч…», подходы,
+      // подготовка инвентаря): ребёнку её не показываем и не озвучиваем, у станции своя детская фраза (kid.json).
+      name: ex ? exerciseText(ex, lang).name : item.exerciseId,
       durationMin: ex?.durationMin ?? 3,
       coach,
       status: item.position === current ? "current" : done ? "done" : "pending",
@@ -436,8 +433,11 @@ export type KidEventResult =
  * Событие с экрана ребёнка:
  *  - done — ребёнок нажал «Готово!»: kidDoneAt; если станция текущая и не последняя — currentIndex + 1;
  *  - go — ребёнок открыл станцию на карте: currentIndex = её индекс среди неубранных пунктов;
- *  - game — сырые данные мини-игры; метрики считаются ЗДЕСЬ (goNoGoMetrics / sequenceMetrics),
- *    gameMetrics сохраняется, оценка q ставится, только если специалист её ещё не поставил.
+ *  - game — сырые данные мини-игры; метрики считаются ЗДЕСЬ (goNoGoMetrics / sequenceMetrics).
+ *    gameMetrics — последней сыгранной игры. Оценку q игра пишет, пока её не поставил специалист: оценка специалиста
+ *    (lessons.ts → recordResult) всегда ставит completedAt, оценка игры — нет. Поэтому повтор игры обновляет
+ *    метрики и оценку игры вместе (они не расходятся), а оценку специалиста и остановленное упражнение не трогает.
+ *    Все события идемпотентны: экран ребёнка повторяет их после обрыва связи.
  */
 export async function recordKidEvent(token: string, raw: unknown, lang: KidLang = "ru"): Promise<KidEventResult> {
   const parsed = kidEventSchema.safeParse(raw);
@@ -497,8 +497,13 @@ export async function recordKidEvent(token: string, raw: unknown, lang: KidLang 
       }
       metrics = sequenceMetrics(ev.maxChain, ev.attempts);
     }
-    await prisma.lessonItem.update({ where: { id: item.id }, data: { gameMetrics: toJson(metrics) } });
-    await prisma.lessonItem.updateMany({ where: { id: item.id, q: null }, data: { q: metrics.q } });
+    await prisma.$transaction([
+      prisma.lessonItem.update({ where: { id: item.id }, data: { gameMetrics: toJson(metrics) } }),
+      prisma.lessonItem.updateMany({
+        where: { id: item.id, stopped: false, completedAt: null },
+        data: { q: metrics.q },
+      }),
+    ]);
     stars = metrics.stars;
   }
 
@@ -518,17 +523,19 @@ function samePin(a: string, b: string): boolean {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
-/** Проверка кода выхода (настройка специалиста kidExitPin). Не больше 5 неверных попыток за 5 минут. */
+/**
+ * Проверка кода выхода (настройка специалиста kidExitPin). Не больше 5 попыток за 5 минут на занятие:
+ * попытка списывается атомарно ДО сравнения, поэтому параллельные запросы не перебирают коды сверх лимита.
+ */
 export async function verifyExitPin(token: string, pin: string): Promise<ExitResult> {
   const lesson = await loadLessonByToken(token);
   if (!lesson) return { ok: false, error: "not_found", status: 404 };
-  const key = `kid-pin:${lesson.id}`;
-  if (await isRateLimited(key, PIN_LIMIT)) return { ok: false, error: "rate_limited", status: 429 };
+  const limit = await consumeRateLimit("kid-pin", lesson.id, PIN_RULE);
+  if (!limit.allowed) return { ok: false, error: "rate_limited", status: 429 };
   const settings = await getSettingsFor(lesson.specialistUserId, lesson.child.organizationId);
   if (!PIN_RE.test(pin) || !samePin(pin, settings.kidExitPin)) {
-    await countFailure(key, PIN_LIMIT);
     return { ok: false, error: "wrong_pin", status: 403 };
   }
-  await resetFailures(key);
+  await resetRateLimit("kid-pin", lesson.id);
   return { ok: true };
 }

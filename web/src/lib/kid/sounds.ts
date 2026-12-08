@@ -1,22 +1,40 @@
 "use client";
 
+import { seedFromString } from "./rng";
+
 /**
  * Мягкие звуки детского режима, синтезированные WebAudio (без файлов и внешних запросов).
  * Тихие синусы с плавной атакой и затуханием. Нет резких и «ошибочных» звуков: даже «попробуем ещё» звучит дружелюбно.
- * Можно выключить (кнопка динамика в углу); настройка хранится в localStorage.
+ * Можно выключить (кнопка динамика в углу). Выключение действует только на экран ЭТОГО занятия
+ * (setSoundScope(token)): следующий ребёнок на том же планшете начинает со звуком и озвучкой.
  * Тихий режим (чувствительность к звукам в профиле): звоночков нет совсем, остаётся только голос.
  */
 
 const STORAGE_KEY = "nuks-kid-sound";
 let ctx: AudioContext | null = null;
+let scope = "";
 let enabled: boolean | null = null;
 let quiet = false;
 const listeners = new Set<() => void>();
 
+function emit() {
+  listeners.forEach((fn) => fn());
+}
+
+/** Экран какого занятия открыт (токен хэшируется, сам токен не сохраняем). Сбрасывает выключенный звук другого занятия. */
+export function setSoundScope(token: string) {
+  const next = seedFromString(token).toString(36);
+  if (next === scope) return;
+  scope = next;
+  enabled = null;
+  emit();
+}
+
 export function isSoundEnabled(): boolean {
   if (enabled === null) {
     try {
-      enabled = typeof window === "undefined" ? true : window.localStorage.getItem(STORAGE_KEY) !== "off";
+      // Хранится «<занятие>:off» — только для выключенного звука и только для одного занятия.
+      enabled = typeof window === "undefined" || window.localStorage.getItem(STORAGE_KEY) !== `${scope}:off`;
     } catch {
       enabled = true;
     }
@@ -27,11 +45,12 @@ export function isSoundEnabled(): boolean {
 export function setSoundEnabled(on: boolean) {
   enabled = on;
   try {
-    window.localStorage.setItem(STORAGE_KEY, on ? "on" : "off");
+    if (on) window.localStorage.removeItem(STORAGE_KEY);
+    else window.localStorage.setItem(STORAGE_KEY, `${scope}:off`);
   } catch {
     /* ignore */
   }
-  listeners.forEach((fn) => fn());
+  emit();
 }
 
 /** Подписка на переключение звука (для useSyncExternalStore). */

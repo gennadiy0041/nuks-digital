@@ -12,6 +12,8 @@ export interface KidAccessView {
   code: string | null;
   expiresAt: string | null;
   pairedAt: string | null;
+  /** Новое подключение планшета отключило устройства, подключённые раньше. */
+  revokedPrevious: boolean;
 }
 
 export interface KidAccessStatusView {
@@ -34,7 +36,7 @@ const statusSchema = z.object({ lessonId: z.string().min(1).max(64) });
 
 /**
  * Выдать доступ к экрану ребёнка: «this-device» — токен для перехода на этом устройстве;
- * «tablet» — ещё и новый 6-значный код на 15 минут (статус подключения сбрасывается).
+ * «tablet» — новый токен (прежние устройства отключаются) и 8-значный код на 15 минут (статус подключения сбрасывается).
  */
 export async function issueKidAccessAction(
   input: z.input<typeof issueSchema>,
@@ -57,6 +59,7 @@ export async function issueKidAccessAction(
         code: access.code,
         expiresAt: access.expiresAt?.toISOString() ?? null,
         pairedAt: access.pairedAt?.toISOString() ?? null,
+        revokedPrevious: access.revokedPrevious,
       },
     };
   } catch (e) {

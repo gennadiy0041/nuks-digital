@@ -2,9 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { NAME_MAX } from "@/components/cabinet/child-rules";
+import { toLang } from "@/components/lesson/format";
 import { requireAuth } from "@/lib/auth/context";
 import { ProcessingStoppedError } from "@/lib/dal/access";
 import {
@@ -107,7 +108,7 @@ export async function exportChildDataAction(childId: string): Promise<ActionResu
   const ctx = await requireAuth();
   const id = idSchema.parse(childId);
   const t = await getTranslations("cabinet");
-  const file = await exportChildData(ctx, id, new Date(), t);
+  const file = await exportChildData(ctx, id, new Date(), t, toLang(await getLocale()));
   return { ok: true, ...file };
 }
 

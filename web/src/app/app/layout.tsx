@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { DemoBanner } from "@/components/demo-banner";
 import { MobileNav, SidebarNav } from "@/components/app-shell/sidebar-nav";
 import { CoachImage } from "@/components/coach-image";
+import { LocaleNote, LocaleSwitcher } from "@/components/locale-switcher";
 import { DemoTour } from "@/components/tour/demo-tour";
 import { IntlScope } from "@/i18n/scope";
 import { requireAuth } from "@/lib/auth/context";
@@ -57,6 +58,7 @@ export default async function CabinetLayout({ children }: { children: React.Reac
           </Link>
           <SidebarNav isHead={ctx.isHead} />
           <div className="mt-auto space-y-3">
+            <LocaleSwitcher note className="px-1" />
             <div className="rounded-xl bg-secondary/70 p-3 text-sm">
               <p className="font-semibold leading-snug">{ctx.org.name}</p>
               <p className="mt-1 text-muted-foreground">
@@ -84,14 +86,19 @@ export default async function CabinetLayout({ children }: { children: React.Reac
               </span>
               <span className="font-display text-base font-bold">NUKS Digital</span>
             </Link>
-            <form action={logout}>
-              <button type="submit" className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium hover:bg-secondary">
-                <LogOut className="size-4" aria-hidden />
-                {t("actions.logout")}
-              </button>
-            </form>
+            <div className="flex items-center gap-1">
+              <LocaleSwitcher compact />
+              <form action={logout}>
+                <button type="submit" className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium hover:bg-secondary">
+                  <LogOut className="size-4" aria-hidden />
+                  {t("actions.logout")}
+                </button>
+              </form>
+            </div>
           </header>
           <main id="main" tabIndex={-1} className="px-4 pt-6 pb-28 outline-none sm:px-6 lg:px-10 lg:pb-12">
+            {/* На телефоне и планшете пометка о черновом переводе — здесь; на ноутбуке — под переключателем в боковой панели. */}
+            <LocaleNote className="-mt-2 mb-4 lg:hidden" />
             {children}
           </main>
         </div>

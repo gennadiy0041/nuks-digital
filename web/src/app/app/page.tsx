@@ -15,13 +15,15 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import type { Lang } from "@nuks/engine";
 import { auditDetails, auditLabel } from "@/components/cabinet/audit-format";
 import { ChildAvatar } from "@/components/cabinet/child-avatar";
 import { CardSkeleton, StatsSkeleton } from "@/components/cabinet/skeletons";
 import { EmptyState, Section } from "@/components/cabinet/ui";
 import { formatWhen } from "@/components/cabinet/when";
 import { CoachImage } from "@/components/coach-image";
+import { exerciseName, toLang } from "@/components/lesson/format";
 import { Button } from "@/components/ui/button";
 import { TIME_ZONE } from "@/i18n/config";
 import { requireAuth, type AuthContext } from "@/lib/auth/context";
@@ -188,7 +190,7 @@ async function TodaySection({ ctx, now }: { ctx: AuthContext; now: Date }) {
 
 /* ───────────────────────── Напоминания ───────────────────────── */
 
-function reminderView(r: Reminder, t: T, now: Date) {
+function reminderView(r: Reminder, t: T, now: Date, lang: Lang) {
   const profile = `/app/children/${r.childId}`;
   switch (r.kind) {
     case "consent":
@@ -204,7 +206,7 @@ function reminderView(r: Reminder, t: T, now: Date) {
       return {
         icon: PauseCircle,
         tone: "bg-warning-soft text-warning",
-        title: t("dashboard.reminders.pauseTitle", { name: r.childName, exercise: r.exerciseName }),
+        title: t("dashboard.reminders.pauseTitle", { name: r.childName, exercise: exerciseName(r.exerciseId, lang) }),
         text: t("dashboard.reminders.pauseText", {
           date: formatDate(new Date(`${r.date}T12:00:00+05:00`), now),
           reason: r.reason ? `: ${r.reason}` : "",
@@ -239,6 +241,7 @@ function reminderView(r: Reminder, t: T, now: Date) {
 
 async function RemindersSection({ ctx, now }: { ctx: AuthContext; now: Date }) {
   const t = await getTranslations("cabinet");
+  const lang = toLang(await getLocale());
   const reminders = await getReminders(ctx, now);
   return (
     <Section
@@ -253,7 +256,7 @@ async function RemindersSection({ ctx, now }: { ctx: AuthContext; now: Date }) {
       ) : (
         <ul className="space-y-2.5">
           {reminders.map((r, i) => {
-            const v = reminderView(r, t, now);
+            const v = reminderView(r, t, now, lang);
             const Icon = v.icon;
             return (
               <li key={`${r.kind}-${r.childId}-${i}`}>
@@ -286,6 +289,7 @@ async function RemindersSection({ ctx, now }: { ctx: AuthContext; now: Date }) {
 
 async function ActivitySection({ ctx, now }: { ctx: AuthContext; now: Date }) {
   const t = await getTranslations("cabinet");
+  const lang = toLang(await getLocale());
   const entries = await getRecentActivity(ctx, 6);
   return (
     <Section
@@ -303,7 +307,7 @@ async function ActivitySection({ ctx, now }: { ctx: AuthContext; now: Date }) {
       ) : (
         <ol className="-my-2 divide-y">
           {entries.map((e) => {
-            const details = auditDetails(e, t);
+            const details = auditDetails(e, t, lang);
             const actor = e.isMe ? t("common.you") : (e.actorName ?? t("common.unknownActor"));
             return (
               <li key={e.id} className="flex flex-col gap-0.5 py-3 sm:flex-row sm:gap-4">

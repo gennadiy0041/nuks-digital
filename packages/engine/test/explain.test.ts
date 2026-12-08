@@ -99,17 +99,155 @@ describe("formatReason: покрытие всех кодов", () => {
   });
 
   it("ни один код и ни один параметр не протекает в текст (ru, en, kk)", () => {
-    const leak = /\b(?:excl|adapt|why|asm|upd)\.[a-zA-Z]+|undefined|NaN|\[object|\{|\}/;
-    const domainCode = /\b(?:MOT|CRS|FIN|ATT|MEM|REG)\b/;
     for (const r of reasons) {
       for (const lang of ["ru", "en", "kk"] as const) {
         const text = formatReason(r, lang);
         expect(text.length, `${r.code} ${lang}`).toBeGreaterThan(5);
-        expect(leak.test(text), `${r.code} ${lang}: ${text}`).toBe(false);
-        expect(domainCode.test(text), `${r.code} ${lang}: ${text}`).toBe(false);
+        expect(LEAK.test(text), `${r.code} ${lang}: ${text}`).toBe(false);
+        expect(DOMAIN_CODE.test(text), `${r.code} ${lang}: ${text}`).toBe(false);
       }
-      expect(formatReason(r, "kk")).toBe(formatReason(r, "ru"));
     }
+  });
+
+  it("kk — свой текст на казахском, en — без кириллицы (кроме причины стопа, которую ввёл специалист)", () => {
+    for (const r of reasons) expectTranslated(r);
+  });
+});
+
+/** Утечки кодов, параметров и служебных значений в текст. */
+const LEAK = /\b(?:excl|adapt|why|asm|upd)\.[a-zA-Z]+|undefined|NaN|\[object|\{|\}/;
+const DOMAIN_CODE = /\b(?:MOT|CRS|FIN|ATT|MEM|REG)\b/;
+const CYRILLIC = /[а-яёәғқңөұүһі]/i;
+const KAZAKH_LETTER = /[әғқңөұүһі]/i;
+/** Обрывки русских шаблонов в kk-тексте (откат на ru или недопереведённый шаблон). */
+const RUSSIAN_IN_KK = /упражнен|заняти|специалист|ребён|сложност|прогноз|уровень|домен «|возвращаем|пауза|исключ|результат/i;
+
+/** Текст без свободного текста из параметров: причина стопа выводится как есть, на языке специалиста. */
+function withoutFreeText(text: string, r: Reason): string {
+  let out = text;
+  for (const key of ["reason", "stopReason"]) {
+    const v = r.params?.[key];
+    if (typeof v === "string" && v) out = out.split(`(${v})`).join("");
+  }
+  return out;
+}
+
+function expectTranslated(r: Reason) {
+  const ru = formatReason(r, "ru");
+  const kk = formatReason(r, "kk");
+  const en = formatReason(r, "en");
+  expect(kk, `${r.code}: kk = ru`).not.toBe(ru);
+  expect(KAZAKH_LETTER.test(kk), `${r.code} kk: ${kk}`).toBe(true);
+  expect(RUSSIAN_IN_KK.test(withoutFreeText(kk, r)), `${r.code} kk: ${kk}`).toBe(false);
+  expect(CYRILLIC.test(withoutFreeText(en, r)), `${r.code} en: ${en}`).toBe(false);
+}
+
+describe("formatReason: каждый код на kk и en без утечек", () => {
+  /** Полный набор параметров (все коды берут из него своё) и крайние наборы. */
+  const FULL: Reason["params"] = {
+    domain: "ATT",
+    level: 33,
+    priority: true,
+    avg: 48,
+    goal: "school",
+    diff: 2,
+    p: 74,
+    zone: "in",
+    lo: 60,
+    hi: 80,
+    kind: "repeat",
+    role: "warmup",
+    exerciseId: "NX-MOT-01",
+    limit: 20,
+    result: 100,
+    before: 44,
+    after: 47,
+    min: 5,
+    max: 10,
+    age: 4.9,
+    date: "2026-12-01",
+    reason: "",
+    remaining: 1,
+  };
+  const VARIANTS: Reason["params"][] = [
+    FULL,
+    {},
+    { ...FULL, priority: false, zone: "easier", kind: "again", role: "main", remaining: 5 },
+    { ...FULL, zone: "harder", kind: "mastered", role: "game", reason: "риск падения" },
+    { ...FULL, zone: "?", kind: "maintain", role: "finish", remaining: "2" },
+    { ...FULL, kind: "new", seen: true, role: "?" },
+    { ...FULL, kind: "new", stopDate: "2026-11-30", stopReason: "отказ, плач" },
+    { ...FULL, kind: "?", domain: "REG", goal: "hand", exerciseId: "CG-MEM-01", remaining: Number.NaN },
+  ];
+
+  it("все шаблоны, все языки, все варианты параметров", () => {
+    expect(REASON_CODES.length).toBeGreaterThanOrEqual(20);
+    for (const code of REASON_CODES) {
+      for (const params of VARIANTS) {
+        const r: Reason = { code, params };
+        for (const lang of ["ru", "kk", "en"] as const) {
+          const text = formatReason(r, lang);
+          expect(text.length, `${code} ${lang}`).toBeGreaterThan(5);
+          expect(LEAK.test(text), `${code} ${lang}: ${text}`).toBe(false);
+          expect(DOMAIN_CODE.test(text), `${code} ${lang}: ${text}`).toBe(false);
+          expect(text.trim(), `${code} ${lang}: пробелы по краям`).toBe(text);
+          expect(text, `${code} ${lang}: двойной пробел`).not.toContain("  ");
+        }
+        expectTranslated(r);
+      }
+    }
+  });
+
+  it("незнакомый язык — русский шаблон", () => {
+    for (const code of REASON_CODES) {
+      const r: Reason = { code, params: FULL };
+      expect(formatReason(r, "de" as never)).toBe(formatReason(r, "ru"));
+    }
+  });
+});
+
+describe("formatReason: казахские шаблоны", () => {
+  it("объяснения §6.3", () => {
+    expect(formatReason({ code: "why.domain", params: { domain: "ATT", level: 33, priority: true, avg: 48 } }, "kk")).toBe(
+      "«Зейін» доменіне бағытталған: қазіргі деңгейі 33/100 — профильдің екі басымдығының бірі (профильдің орташа деңгейі 48)",
+    );
+    expect(formatReason({ code: "why.domain", params: { domain: "MEM", level: 56 } }, "kk")).toBe(
+      "«Жұмыс жады» доменіне бағытталған: қазіргі деңгейі 56/100",
+    );
+    expect(formatReason({ code: "why.goal", params: { goal: "school" } }, "kk")).toBe("мақсатпен байланысты: «Мектепке дайындық»");
+    expect(formatReason({ code: "why.difficulty", params: { diff: 2, p: 74, zone: "in", lo: 60, hi: 80 } }, "kk")).toBe(
+      "күрделілігі 2/5: өз бетінше орындау болжамы 74% — 60–80% мақсатты аймақта (шамасы келеді, бірақ күш салуды талап етеді)",
+    );
+    expect(formatReason({ code: "why.history", params: { kind: "new" } }, "kk")).toBe("жаңа жаттығу — жүктемені әртараптандыру");
+    expect(formatReason({ code: "why.history", params: { kind: "new", stopDate: "2026-12-01", stopReason: "риск падения" } }, "kk")).toBe(
+      "үзілістен кейін қайтарамыз: 2026 ж. 1 желтоқсан күнгі сабақта тоқтау белгісі берілген (риск падения)",
+    );
+    expect(formatReason({ code: "why.role", params: { role: "finish" } }, "kk")).toBe("сабырлы аяқтау");
+    expect(formatReason({ code: "why.vestibularSafe" }, "kk")).toBe("вестибулярлық жүктеме жоқ — профильдегі шектеу ескерілді");
+  });
+
+  it("исключения, сборка и журнал", () => {
+    expect(formatReason({ code: "excl.age", params: { min: 5, max: 10, age: 4.9 } }, "kk")).toBe(
+      "Жаттығудың жас аралығы — 5–10 жас, баланың жасы — 4,9.",
+    );
+    expect(formatReason({ code: "excl.stop", params: { date: "2026-12-01", reason: "", remaining: 1 } }, "kk")).toBe(
+      "2026 ж. 1 желтоқсан күнгі сабақта тоқтау белгісі берілді. Үзіліс тағы 1 сабаққа созылады; жаттығуды ертерек тек маман қайтара алады.",
+    );
+    expect(formatReason({ code: "excl.stop", params: { date: "", reason: "отказ, плач" } }, "kk")).toBe(
+      "Сабақта тоқтау белгісі берілді (отказ, плач). Үзіліс жалғасуда; жаттығуды ертерек тек маман қайтара алады.",
+    );
+    expect(formatReason({ code: "asm.timeTrim", params: { exerciseId: "NX-FIN-02", limit: 20 } }, "kk")).toBe(
+      "«Сақина» жаттығуы жоспардан алынды: сабақ 20 минуттық шектеуге сыймады.",
+    );
+    expect(formatReason({ code: "upd.stopped", params: { exerciseId: "NX-MOT-01", reason: "риск падения", remaining: 2 } }, "kk")).toBe(
+      "«Құтан» жаттығуы тоқтатылды (риск падения). Үзіліс 2 сабаққа созылады; жаттығуды ертерек тек маман қайтара алады.",
+    );
+    expect(formatReason({ code: "upd.easier", params: { exerciseId: "NX-MOT-01", result: 100, p: 62 } }, "kk")).toBe(
+      "«Құтан»: нәтиже 100%, болжам 62% болған — жаттығу күтілгеннен жеңіл; жүйе күрделілігін арттырады.",
+    );
+    expect(formatReason({ code: "upd.level", params: { domain: "CRS", before: 44, after: 47 } }, "kk")).toBe(
+      "«Қозғалыс үйлесімі» домені: 44 → 47",
+    );
   });
 });
 
@@ -320,10 +458,26 @@ describe("вспомогательные форматтеры", () => {
     ]);
   });
 
+  it("даты: kk — «2026 ж. 1 желтоқсан», как Intl.DateTimeFormat('kk', { dateStyle: 'long' })", () => {
+    expect(formatDate("2026-12-01", "kk")).toBe("2026 ж. 1 желтоқсан");
+    expect(formatDate("2026-12-01T10:00:00Z", "kk")).toBe("2026 ж. 1 желтоқсан");
+    const months = Array.from({ length: 12 }, (_, i) => formatDate(`2027-${String(i + 1).padStart(2, "0")}-08`, "kk"));
+    expect(months).toEqual(
+      ["қаңтар", "ақпан", "наурыз", "сәуір", "мамыр", "маусым", "шілде", "тамыз", "қыркүйек", "қазан", "қараша", "желтоқсан"].map(
+        (m) => `2027 ж. 8 ${m}`,
+      ),
+    );
+    if (Intl.DateTimeFormat.supportedLocalesOf(["kk"]).length > 0) {
+      const intl = new Intl.DateTimeFormat("kk", { dateStyle: "long", timeZone: "UTC" });
+      for (let i = 0; i < 12; i++) expect(months[i]).toBe(intl.format(new Date(Date.UTC(2027, i, 8))));
+    }
+    expect(formatDate("вчера", "kk")).toBe("вчера");
+    expect(formatDate("2026-13-01", "kk")).toBe("2026-13-01");
+  });
+
   it("даты: ru — «1 декабря 2026», как в интерфейсе кабинета; en — ISO", () => {
     expect(formatDate("2026-12-01")).toBe("1 декабря 2026");
     expect(formatDate("2026-12-01T10:00:00Z")).toBe("1 декабря 2026");
-    expect(formatDate("2026-12-01", "kk")).toBe("1 декабря 2026");
     const months = Array.from({ length: 12 }, (_, i) => formatDate(`2027-${String(i + 1).padStart(2, "0")}-08`));
     expect(months).toEqual([
       "8 января 2027",

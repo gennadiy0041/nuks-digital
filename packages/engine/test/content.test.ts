@@ -8,6 +8,7 @@ import {
   CHECKLIST,
   CONSTRAINTS,
   constraintName,
+  constraintSource,
   DEFAULT_SETTINGS,
   DEMO_CHILDREN,
   DEMO_DATA_NOTE,
@@ -24,7 +25,10 @@ import {
   MANUAL_CARD_TEXT,
   SCORE_LABELS,
   type CoachKey,
+  type Exercise,
 } from "../src/index";
+import { manualCardText } from "../src/content/catalog";
+import { checklistText, scoreLabel } from "../src/content/checklist";
 import { ex } from "./helpers";
 
 describe("домены (§2)", () => {
@@ -72,7 +76,7 @@ describe("цели и ограничения (§4)", () => {
     ]);
     expect(goalName("attention")).toBe("Удержание внимания на занятиях");
     expect(goalName("hand")).toBe("Подготовка руки к письму");
-    expect(goalName("school", "kk")).toBe("Подготовка к школе"); // kk — откат на ru
+    expect(goalName("school", "kk")).toBe("Мектепке дайындық");
     expect(goalName("school", "en")).toBe("School readiness");
   });
 
@@ -176,17 +180,27 @@ describe("каталог (§5)", () => {
     );
   });
 
-  it("getExercise и exerciseText с откатом на ru", () => {
+  it("getExercise и exerciseText: переводы kk/en и откат на ru по каждому полю", () => {
     expect(getExercise("NX-MOT-01")?.name).toBe("Цапля");
     expect(getExercise("NOPE")).toBeUndefined();
     const ru = exerciseText(ex("NX-MOT-01"));
     expect(ru.name).toBe("Цапля");
     const en = exerciseText(ex("NX-MOT-01"), "en");
     expect(en.name).toBe("Heron");
-    expect(en.instructions).toEqual(ru.instructions); // перевода нет — ru
+    expect(en.instructions[0]).toBe("Stand up straight, hands on hips.");
     const kk = exerciseText(ex("NX-MOT-01"), "kk");
-    expect(kk).toEqual(ru);
+    expect(kk.name).toBe("Құтан");
+    expect(kk.stopSignals).toHaveLength(BASE_STOP_SIGNALS.length);
+    // нет перевода поля (или пустое поле) — берётся ru
+    const partial: Exercise = { ...ex("NX-MOT-01"), i18n: { en: { name: "Heron", goal: "", instructions: [] } } };
+    const fallback = exerciseText(partial, "en");
+    expect(fallback.name).toBe("Heron");
+    expect(fallback.goal).toBe(ru.goal);
+    expect(fallback.instructions).toEqual(ru.instructions);
+    expect(exerciseText(partial, "kk")).toEqual(ru);
     kk.instructions.push("x"); // копия, каталог не меняется
+    expect(ex("NX-MOT-01").i18n?.kk?.instructions).toHaveLength(3);
+    fallback.instructions.push("x");
     expect(ex("NX-MOT-01").instructions).toHaveLength(3);
   });
 
@@ -196,6 +210,175 @@ describe("каталог (§5)", () => {
     expect(() => {
       (ex("NX-MOT-01") as { name: string }).name = "x";
     }).toThrow(TypeError);
+  });
+});
+
+/* ───────── переводы kk и en (черновики: kk — проверить носителем языка) ───────── */
+
+const TR_LANGS = ["kk", "en"] as const;
+const TEXT_FIELDS = ["name", "goal", "equipment", "expectedResult", "criterion"] as const;
+const LIST_FIELDS = ["instructions", "safety", "stopSignals"] as const;
+const CYRILLIC = /[а-яёәғқңөұүһі]/i;
+const KAZAKH_LETTER = /[әғқңөұүһі]/i;
+/** Обрывки непереведённого русского в kk: служебные слова и частые корни. */
+const RUSSIAN_IN_KK =
+  /(?<![а-яёәғқңөұүһі])(?:и|в|на|для|по|из|при|без|или)(?![а-яёәғқңөұүһі])|упражнен|ребён|специалист|заняти|выполн|равновес|внимани|движени/i;
+
+/** Все тексты упражнения на языке перевода — с проверкой, что поле переведено. */
+function translatedTexts(e: Exercise, lang: (typeof TR_LANGS)[number]): string[] {
+  const tr = e.i18n?.[lang];
+  expect(tr, `${e.id} ${lang}`).toBeDefined();
+  const out: string[] = [];
+  for (const f of TEXT_FIELDS) {
+    const v = tr?.[f];
+    expect(typeof v === "string" && v.length > 0, `${e.id} ${lang}.${f}`).toBe(true);
+    out.push(v ?? "");
+  }
+  for (const f of LIST_FIELDS) {
+    expect(tr?.[f], `${e.id} ${lang}.${f}`).toHaveLength(e[f].length);
+    out.push(...(tr?.[f] ?? []));
+  }
+  return out;
+}
+
+function checkKk(text: string, where: string) {
+  expect(RUSSIAN_IN_KK.test(text), `${where}: ${text}`).toBe(false);
+}
+
+function checkEn(text: string, where: string) {
+  expect(CYRILLIC.test(text), `${where}: ${text}`).toBe(false);
+}
+
+describe("переводы kk и en", () => {
+  it("каталог: все поля всех 20 записей переведены, списки той же длины, что ru", () => {
+    for (const e of CATALOG) {
+      for (const lang of TR_LANGS) {
+        const texts = translatedTexts(e, lang);
+        for (const t of texts) (lang === "kk" ? checkKk : checkEn)(t, `${e.id} ${lang}`);
+        if (lang === "kk") expect(texts.some((t) => KAZAKH_LETTER.test(t)), e.id).toBe(true);
+        // перевод — не копия русского (кроме «—» у КС)
+        const ru = exerciseText(e);
+        const tr = exerciseText(e, lang);
+        for (const f of TEXT_FIELDS) if (ru[f] !== "—") expect(tr[f], `${e.id} ${lang}.${f}`).not.toBe(ru[f]);
+        for (const f of LIST_FIELDS) tr[f].forEach((t, i) => expect(t, `${e.id} ${lang}.${f}[${i}]`).not.toBe(ru[f][i]));
+      }
+    }
+  });
+
+  it("каталог: одинаковая русская строка везде переведена одинаково (в т. ч. базовые показания к остановке)", () => {
+    for (const lang of TR_LANGS) {
+      const seen = new Map<string, string>();
+      const remember = (ru: string, tr: string, where: string) => {
+        const prev = seen.get(ru);
+        if (prev !== undefined) expect(tr, `${where}: «${ru}»`).toBe(prev);
+        else seen.set(ru, tr);
+      };
+      for (const e of CATALOG) {
+        const ru = exerciseText(e);
+        const tr = exerciseText(e, lang);
+        for (const f of TEXT_FIELDS) remember(ru[f], tr[f], `${e.id} ${lang}.${f}`);
+        for (const f of LIST_FIELDS) ru[f].forEach((t, i) => remember(t, tr[f][i] ?? "", `${e.id} ${lang}.${f}[${i}]`));
+      }
+      const baseTr = exerciseText(ex("NX-MOT-01"), lang).stopSignals;
+      BASE_STOP_SIGNALS.forEach((t, i) => expect(seen.get(t), `${lang} BASE[${i}]`).toBe(baseTr[i]));
+    }
+  });
+
+  it("каталог: имена в игре и в детском экране совпадают с названиями упражнений", () => {
+    expect(exerciseText(ex("CG-ATT-01"), "kk").name).toBe("Қырағы көз");
+    expect(exerciseText(ex("CG-MEM-01"), "kk").name).toBe("Жарқырауықтар");
+    expect(exerciseText(ex("CG-REG-02"), "kk").name).toBe("Қатып қал — қозғал");
+    expect(checklistText(CHECKLIST.find((i) => i.id === "REG2")!, "kk")).toContain("«Қатып қал»");
+    expect(exerciseText(ex("NX-FIN-02"), "kk").name).toBe("Сақина");
+    expect(checklistText(CHECKLIST.find((i) => i.id === "FIN3")!, "kk")).toContain("«сақина»");
+  });
+
+  it("заблокированная карточка КС: название, тексты и текст карточки", () => {
+    expect(exerciseText(ex("CS-000"), "kk").name).toBe("Краниосакралдық бағыт");
+    expect(exerciseText(ex("CS-000"), "en").instructions).toEqual(["Not digitized."]);
+    expect(manualCardText()).toBe(MANUAL_CARD_TEXT);
+    expect(manualCardText("ru")).toBe(MANUAL_CARD_TEXT);
+    const kk = manualCardText("kk");
+    expect(kk).not.toBe(MANUAL_CARD_TEXT);
+    expect(KAZAKH_LETTER.test(kk)).toBe(true);
+    checkKk(kk, "manualCardText kk");
+    checkEn(manualCardText("en"), "manualCardText en");
+    expect(manualCardText("de" as never)).toBe(MANUAL_CARD_TEXT);
+  });
+
+  it("чек-лист: 18 пунктов на kk и en, откат на ru", () => {
+    for (const item of CHECKLIST) {
+      for (const lang of TR_LANGS) {
+        const t = item.i18n?.[lang] ?? "";
+        expect(t.length, `${item.id} ${lang}`).toBeGreaterThan(5);
+        expect(t, `${item.id} ${lang}`).not.toBe(item.text);
+        expect(checklistText(item, lang)).toBe(t);
+        if (lang === "kk") checkKk(t, item.id);
+        else checkEn(t, item.id);
+      }
+      expect(checklistText(item)).toBe(item.text);
+      expect(checklistText({ ...item, i18n: undefined }, "kk")).toBe(item.text);
+    }
+    expect(checklistText(CHECKLIST[0]!, "kk")).toBe("Бір аяқпен 10 секунд тұрады (әр аяқпен)");
+    expect(checklistText(CHECKLIST[0]!, "en")).toBe("Stands on one leg for 10 seconds (each leg)");
+  });
+
+  it("шкала 0–3: переводы в неперечисляемом поле i18n, перебор даёт только четыре подписи", () => {
+    expect(Object.keys(SCORE_LABELS)).toEqual(["0", "1", "2", "3"]);
+    expect(Object.values(SCORE_LABELS)).toEqual(["Не выполняет", "С существенной помощью", "С небольшой помощью", "Самостоятельно"]);
+    expect(JSON.parse(JSON.stringify(SCORE_LABELS))).toEqual({ ...SCORE_LABELS });
+    expect(Object.isFrozen(SCORE_LABELS)).toBe(true);
+    expect(Object.isFrozen(SCORE_LABELS.i18n.kk)).toBe(true);
+    expect([0, 1, 2, 3].map((s) => scoreLabel(s as 0 | 1 | 2 | 3, "kk"))).toEqual([
+      "Орындамайды",
+      "Едәуір көмекпен",
+      "Аздаған көмекпен",
+      "Өз бетінше",
+    ]);
+    expect([0, 1, 2, 3].map((s) => SCORE_LABELS.i18n.en[s as 0 | 1 | 2 | 3])).toEqual([
+      "Does not perform",
+      "With substantial help",
+      "With a little help",
+      "Independently",
+    ]);
+    expect(scoreLabel(3)).toBe("Самостоятельно");
+    expect(scoreLabel(3, "de" as never)).toBe("Самостоятельно");
+  });
+
+  it("цели, ограничения и источники сведений на kk и en", () => {
+    for (const g of GOALS) {
+      for (const lang of TR_LANGS) {
+        const t = goalName(g.key, lang);
+        expect(t, `${g.key} ${lang}`).not.toBe(g.name);
+        if (lang === "kk") checkKk(t, g.key);
+        else checkEn(t, g.key);
+      }
+    }
+    for (const c of CONSTRAINTS) {
+      for (const lang of TR_LANGS) {
+        const name = constraintName(c.key, lang);
+        const src = constraintSource(c.key, lang);
+        expect(name, `${c.key} ${lang}`).not.toBe(c.name);
+        expect(src, `${c.key} ${lang}`).not.toBe(c.source);
+        for (const t of [name, src]) (lang === "kk" ? checkKk : checkEn)(t, `${c.key} ${lang}`);
+      }
+    }
+    expect(goalName("hand", "kk")).toBe("Қолды жазуға дайындау");
+    expect(constraintName("fatigue", "kk")).toBe("Тез шаршағыштық — сабақ 20 минуттан аспайды");
+    expect(constraintSource("fatigue", "kk")).toBe("маманның бақылауы");
+    expect(constraintSource("vestibular", "en")).toBe("according to the legal guardian / on a doctor’s recommendation");
+  });
+
+  it("домены: kk и en у всех шести", () => {
+    for (const d of DOMAIN_CODES) {
+      for (const lang of TR_LANGS) {
+        for (const short of [false, true]) {
+          const t = domainName(d, lang, short);
+          expect(t, `${d} ${lang}`).not.toBe(domainName(d, "ru", short));
+          if (lang === "en") checkEn(t, d);
+        }
+      }
+    }
   });
 });
 

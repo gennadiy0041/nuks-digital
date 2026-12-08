@@ -15,7 +15,7 @@ import {
   ShieldOff,
   Sparkles,
 } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { DEMO_DATA_NOTE, averageLevel, domainName } from "@nuks/engine";
 import { DemoBadge } from "@/components/cabinet/demo-badge";
 import { DomainLevelBars } from "@/components/cabinet/domain-bars";
@@ -23,6 +23,7 @@ import { DomainRadarLazy } from "@/components/cabinet/domain-radar-lazy";
 import { ReleasePauseButton } from "@/components/cabinet/release-pause-button";
 import { ConstraintChips, EmptyState, GoalChips, Section } from "@/components/cabinet/ui";
 import { formatScore, formatWhen } from "@/components/cabinet/when";
+import { toLang } from "@/components/lesson/format";
 import { Button } from "@/components/ui/button";
 import { logAudit } from "@/lib/audit";
 import { requireAuth } from "@/lib/auth/context";
@@ -81,7 +82,8 @@ function ActionLink({ item }: { item: ActionItem }) {
 export default async function ChildProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const ctx = await requireAuth();
-  const data = await getChildProfile(ctx, id);
+  const lang = toLang(await getLocale());
+  const data = await getChildProfile(ctx, id, lang);
   // Доступ к данным ребёнка пишется в журнал (требование к работе с данными детей).
   await logAudit(ctx, "child.view", { childId: data.child.id, payload: { page: "profile" } });
 
@@ -158,7 +160,7 @@ export default async function ChildProfilePage({ params }: { params: Promise<{ i
                 <div className="grid gap-3 rounded-xl bg-secondary/50 p-4 text-sm sm:grid-cols-2">
                   <p>
                     <span className="font-semibold">{t("profile.priorities")}: </span>
-                    {priorities.map((d) => `«${domainName(d, "ru", true)}»`).join(t("profile.and"))}
+                    {priorities.map((d) => `«${domainName(d, lang, true)}»`).join(t("profile.and"))}
                     <span className="text-muted-foreground"> — {t("profile.prioritiesHint")}</span>
                   </p>
                   <p>

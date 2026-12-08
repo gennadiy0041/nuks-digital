@@ -2,7 +2,7 @@
  * Журнал действий человеческим языком: группы действий (фильтр) и краткое описание записи.
  * Без "server-only": группы нужны и клиентскому фильтру. Тексты — из messages/ru/cabinet.json (audit.*).
  */
-import { exerciseText, getExercise } from "@nuks/engine";
+import { exerciseText, getExercise, type Lang } from "@nuks/engine";
 
 /** Группы для фильтра журнала: точные действия и/или префиксы (просмотры — отдельно, их много). */
 export const ACTION_GROUPS: readonly { key: string; actions?: readonly string[]; prefixes?: readonly string[] }[] = [
@@ -53,9 +53,9 @@ function exId(v: unknown): string | null {
   return s && getExercise(s) ? s : null;
 }
 
-function exerciseLabel(id: string): string {
+function exerciseLabel(id: string, lang: Lang): string {
   const ex = getExercise(id);
-  return `«${ex ? exerciseText(ex).name : id}»`;
+  return `«${ex ? exerciseText(ex, lang).name : id}»`;
 }
 
 /** Заголовок записи: «Сохранена повторная оценка», «Упражнение возвращено раньше паузы» и т. п. */
@@ -79,19 +79,20 @@ export function auditLabel(entry: { action: string; payload: unknown }, t: Trans
 }
 
 /** Подробности записи (для решений по AI-плану, оценок, согласий, настроек). Без персональных данных. */
-export function auditDetails(entry: { action: string; payload: unknown }, t: Translate): string[] {
+export function auditDetails(entry: { action: string; payload: unknown }, t: Translate, lang: Lang = "ru"): string[] {
   const p = asRecord(entry.payload);
   const out: string[] = [];
+  const label = (id: string) => exerciseLabel(id, lang);
 
   // from/to — только если это id упражнения из каталога (у lesson.cancel «from» — статус занятия)
   const from = exId(p.fromExercise) ?? exId(p.from) ?? exId(p.fromExerciseId);
   const to = exId(p.toExercise) ?? exId(p.to) ?? exId(p.toExerciseId);
-  if (from && to) out.push(t("audit.details.replace", { from: exerciseLabel(from), to: exerciseLabel(to) }));
-  else if (from) out.push(exerciseLabel(from));
-  else if (to) out.push(exerciseLabel(to));
+  if (from && to) out.push(t("audit.details.replace", { from: label(from), to: label(to) }));
+  else if (from) out.push(label(from));
+  else if (to) out.push(label(to));
 
   const exerciseId = exId(p.exerciseId);
-  if (exerciseId && exerciseId !== from && exerciseId !== to) out.push(exerciseLabel(exerciseId));
+  if (exerciseId && exerciseId !== from && exerciseId !== to) out.push(label(exerciseId));
 
   const position = num(p.position);
   if (position !== null && entry.action.startsWith("plan.")) out.push(t("audit.details.position", { n: position + 1 }));
@@ -128,9 +129,9 @@ export function auditDetails(entry: { action: string; payload: unknown }, t: Tra
     out.push(t("audit.details.fields", { list: names.join(", ") }));
   }
   const added = strings(p.blockedAdded);
-  if (added.length) out.push(t("audit.details.blockedAdded", { list: added.map(exerciseLabel).join(", ") }));
+  if (added.length) out.push(t("audit.details.blockedAdded", { list: added.map(label).join(", ") }));
   const removed = strings(p.blockedRemoved);
-  if (removed.length) out.push(t("audit.details.blockedRemoved", { list: removed.map(exerciseLabel).join(", ") }));
+  if (removed.length) out.push(t("audit.details.blockedRemoved", { list: removed.map(label).join(", ") }));
 
   const reason = str(p.reason) ?? str(p.stopReason);
   if (reason) out.push(t("audit.details.reason", { reason }));

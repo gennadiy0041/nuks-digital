@@ -1,9 +1,19 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import { CONSTRAINTS, GOALS, type CoachKey, type ConstraintKey, type GoalKey } from "@nuks/engine";
+import { useLocale, useTranslations } from "next-intl";
+import {
+  CONSTRAINTS,
+  GOALS,
+  constraintName,
+  constraintSource,
+  goalName,
+  type CoachKey,
+  type ConstraintKey,
+  type GoalKey,
+} from "@nuks/engine";
 import { CoachImage } from "@/components/coach-image";
 import { NAME_MAX, NOTE_MAX, ageParts, birthYearOptions } from "@/components/cabinet/child-rules";
+import { toLang } from "@/components/lesson/format";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -106,6 +116,7 @@ export function ProfileFields({
   disabled?: boolean;
 }) {
   const t = useTranslations("cabinet");
+  const lang = toLang(useLocale());
   const years = birthYearOptions(today);
   // Год рождения из профиля может выйти за список (ребёнок подрос) — показываем его тоже.
   if (value.birthYear !== null && !years.includes(value.birthYear)) years.push(value.birthYear);
@@ -206,7 +217,7 @@ export function ProfileFields({
               id={`goal-${g.key}`}
               checked={value.goals.includes(g.key)}
               onChange={(on) => onChange({ goals: toggle(value.goals, g.key, on) })}
-              title={g.name}
+              title={goalName(g.key, lang)}
               disabled={disabled}
             />
           ))}
@@ -223,8 +234,8 @@ export function ProfileFields({
               id={`constraint-${c.key}`}
               checked={value.constraints.includes(c.key)}
               onChange={(on) => onChange({ constraints: toggle(value.constraints, c.key, on) })}
-              title={c.name}
-              description={c.source}
+              title={constraintName(c.key, lang)}
+              description={constraintSource(c.key, lang)}
               disabled={disabled}
             />
           ))}

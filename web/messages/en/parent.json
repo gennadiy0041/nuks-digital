@@ -1,0 +1,428 @@
+{
+  "common": {
+    "cancel": "Cancel",
+    "networkError": "That didn’t work. Check your internet connection and try again.",
+    "relations": {
+      "mother": "mother",
+      "father": "father",
+      "guardian": "legal guardian"
+    }
+  },
+  "meta": {
+    "title": "Parent portal",
+    "invite": "Invitation to the parent portal",
+    "preview": "Parent’s view",
+    "family": "Family"
+  },
+  "shell": {
+    "home": "NUKS Digital — parent portal",
+    "tagline": "parent portal",
+    "skipLink": "Skip to content",
+    "logout": "Log out",
+    "switchLabel": "Choose a child",
+    "switchCurrent": "Child: {name}. Choose another",
+    "toCabinet": "Specialist workspace",
+    "disclaimer": "The system does not diagnose and is not a medical device. Decisions about sessions are made by the specialist.",
+    "privacy": "How we store and protect data",
+    "demo": "Demo: the child’s data is fictional and the exercises are for demonstration only.",
+    "error": {
+      "title": "Something went wrong",
+      "text": "Please try again. If it still doesn’t work, refresh the page a little later.",
+      "retry": "Try again",
+      "home": "To the parent portal",
+      "code": "Support code: {digest}"
+    }
+  },
+  "noAccess": {
+    "title": "No access to the child’s profile yet",
+    "text": "The specialist may not have sent an invitation yet, may have closed access, or the data may have been deleted at your request. Ask the specialist to send you an invitation link — it will open your portal.",
+    "signedInAs": "You are signed in as {email}."
+  },
+  "list": {
+    "title": "Your children",
+    "subtitle": "Choose whose page to open.",
+    "stopped": "Data processing stopped"
+  },
+  "view": {
+    "specialist": "Specialist: {name}",
+    "specialistWithTitle": "Specialist: {name}, {title}",
+    "demoChild": "Demo profile: fictional data",
+    "welcome": {
+      "title": "Welcome!",
+      "text": "This is your portal: here you can see how the sessions are going and which exercises you can do at home, and you will also find your consent to data processing and your rights over the data."
+    },
+    "nav": {
+      "label": "Page sections",
+      "report": "How it’s going",
+      "home": "Home tasks",
+      "consent": "Consent",
+      "rights": "My data"
+    },
+    "stopped": {
+      "title": "Data processing stopped",
+      "text": "Consent has been withdrawn: the specialist does not run sessions in the system, and new assessments and check-ins are not saved. Everything saved earlier can still be viewed.",
+      "action": "Go to consent"
+    },
+    "archived": {
+      "title": "Profile archived",
+      "text": "The center is not currently running sessions for this profile. The summary of past sessions remains available."
+    },
+    "report": {
+      "title": "How it’s going",
+      "subtitle": "Based on the specialist’s observations, {range}",
+      "range": "{from} to {to}",
+      "allRange": "for all time up to {to}",
+      "periodLabel": "Period",
+      "periods": {
+        "30": "Month",
+        "90": "3 months",
+        "all": "All time"
+      },
+      "pdf": "Download PDF",
+      "notStarted": "Sessions haven’t started yet. A summary will appear here after the first sessions.",
+      "did": {
+        "title": "What we did",
+        "lessons": "{count, plural, =0 {There were no sessions in this period.} one {There was # session in this period.} other {There were # sessions in this period.}}",
+        "exercises": "Exercises in the sessions:"
+      },
+      "better": {
+        "title": "What is going better",
+        "note": "Based on the specialist’s observations in this period:",
+        "empty": "It’s too early to talk about changes — the specialist is still observing.",
+        "notYet": "We will tell you once the first sessions have taken place."
+      },
+      "working": {
+        "title": "What we keep working on",
+        "titleStart": "What we will work on"
+      },
+      "pauses": {
+        "title": "When we took a break",
+        "item": "“{exercise}”: {reason}.",
+        "note": "This happens. The specialist chooses the load carefully and will come back to the exercise later.",
+        "reasons": {
+          "discomfort": "we stopped because the child felt uncomfortable",
+          "tired": "we stopped because the child was tired",
+          "refusal": "we stopped because the child didn’t want to continue",
+          "safety": "we stopped to keep the session safe",
+          "other": "we stopped at the specialist’s decision"
+        }
+      },
+      "demoExercises": "The exercises come from a demonstration set (demo) and still need review by the authors of the NUKS method.",
+      "footer": {
+        "specialist": "Specialist",
+        "center": "Center",
+        "date": "Date"
+      },
+      "disclaimer": "This summary is based on the specialist’s observations. It is not a diagnosis or a medical report."
+    },
+    "home": {
+      "title": "Home tasks",
+      "countLabel": "Tasks:",
+      "empty": "The specialist hasn’t assigned any home tasks yet. When they do, you will find videos with the animal and detailed instructions here.",
+      "intro": "The specialist chose these exercises for practice at home. Turn on the video — the animal will show how to do it, and the child copies it. After practicing, tap “We did it”.",
+      "catalogNote": "The instructions come from the exercise catalog and were written for specialists. At home, do the exercise the way the specialist showed you, and if anything is unclear, ask them.",
+      "previewDisabled": "Buttons don’t work in the preview.",
+      "stoppedNote": "Check-ins are not saved: data processing has stopped.",
+      "archivedNote": "Check-ins are not saved: the profile is archived.",
+      "video": {
+        "label": "{coach} shows the exercise “{name}”",
+        "still": "{coach}",
+        "play": "Play",
+        "pause": "Pause"
+      },
+      "mirror": "The animal moves like a reflection in a mirror — easy for the child to copy.",
+      "minutes": "≈ {count} min",
+      "equipment": "You will need: {value}",
+      "coach": "Shown by: {coach}",
+      "noteLabel": "Specialist’s note",
+      "howTitle": "How to do it",
+      "safetyTitle": "Safety",
+      "stopTitle": "Stop if",
+      "stopNote": "If you notice any of these, stop the exercise, calm the child and tell the specialist.",
+      "done": "We did it",
+      "doneToday": "Done today",
+      "doneSaved": "Checked in! The specialist will see it.",
+      "doneAlready": "Already checked in today.",
+      "marksTitle": "Checked in on:",
+      "marksNone": "No check-ins yet",
+      "marksMore": "and {count} more",
+      "paused": "Please don’t do this exercise for now — the specialist will tell you when you can return to it."
+    },
+    "consent": {
+      "title": "Consent to data processing",
+      "signer": "The consent will be recorded in your name: {name} ({relation}).",
+      "signerPreview": "The consent will be recorded in the name of the signed-in legal guardian.",
+      "activeBadge": "Consent in effect",
+      "revokedBadge": "Consent withdrawn",
+      "noneBadge": "No consent",
+      "sinceLabel": "In effect since",
+      "revokedLabel": "Withdrawn on",
+      "byLabel": "Given on behalf of",
+      "versionLabel": "Text version",
+      "versionDemo": "demo",
+      "scopesLabel": "Covers",
+      "scopeProcessing": "Data for sessions and reports",
+      "scopeResearch": "Anonymized data to improve the rules",
+      "scopeYes": "yes",
+      "scopeNo": "no",
+      "activeText": "While consent is in effect, the specialist runs sessions in the system and saves their results. You can withdraw consent at any time.",
+      "revokedText": "Data processing has stopped. The saved data remains — it can be exported or deleted on request (see the section below). Sessions in the system can resume if you give consent again.",
+      "revoke": "Withdraw consent",
+      "revokeTitle": "Withdraw consent?",
+      "revokeText": "Data processing ({name}) will stop immediately: the specialist will not be able to run sessions in the system or save ratings and home tasks. Everything saved earlier will remain available. You can give consent again at any time.",
+      "revokeConfirm": "Yes, withdraw",
+      "revokedToast": "Consent withdrawn. Data processing has stopped.",
+      "grant": "Give consent again",
+      "change": "Change consent",
+      "grantTitle": "Legal guardian’s consent",
+      "versionNote": "Text version: {version}",
+      "processingCheck": "I consent to the processing of my child’s data for the sessions",
+      "processingRequired": "Without this consent, data processing will not resume.",
+      "optional": "optional",
+      "researchCheck": "I allow anonymized data to be used to improve the rules",
+      "researchHint": "Optional; it does not affect the sessions.",
+      "submit": "Give consent",
+      "submitChange": "Save",
+      "grantedToast": "Consent recorded. Data processing has resumed.",
+      "changedToast": "Consent updated."
+    },
+    "rights": {
+      "title": "My data rights",
+      "intro": "You can request an export of all of the child’s data as a single file, or its complete deletion. The request goes to the center “{center}”: the specialist will process it and contact you.",
+      "exportTitle": "Data export",
+      "exportText": "The profile, consents, assessments and all sessions — in a single file. The center will prepare it and pass it on to you.",
+      "exportButton": "Request export",
+      "deleteTitle": "Data deletion",
+      "deleteText": "The profile, assessments and session history are deleted permanently. Access to this page will be closed.",
+      "deleteButton": "Request deletion",
+      "deleteConfirmTitle": "Request data deletion?",
+      "deleteConfirmText": "The center will delete the profile ({name}), the assessments and the session history — they cannot be restored. If you need a file with the data, request an export first.",
+      "deleteConfirm": "Send request",
+      "sent": "Request sent. The center will process it and contact you.",
+      "openNote": "Request sent on {date} and awaiting processing.",
+      "historyTitle": "Your requests",
+      "type": {
+        "export": "Data export",
+        "delete": "Data deletion"
+      },
+      "status": {
+        "open": "Awaiting processing",
+        "done": "Completed on {date}",
+        "rejected": "Declined on {date}"
+      },
+      "answer": "The center’s reply: {comment}"
+    }
+  },
+  "family": {
+    "intro": "The parent sees a report in plain language, home tasks, the consent and their own data rights. They cannot see other children or the center’s internal data.",
+    "access": {
+      "title": "Parents and access",
+      "description": "Invite the legal guardian to the parent portal. You send the link yourself.",
+      "inviteTitle": "Invite a parent",
+      "relationLabel": "Who are you inviting",
+      "relationOptions": {
+        "mother": "Mother",
+        "father": "Father",
+        "guardian": "Legal guardian"
+      },
+      "create": "Create invitation link",
+      "creating": "Creating link…",
+      "sendNoteShort": "You send the link yourself — via WhatsApp or Telegram. The system doesn’t send emails or messages.",
+      "linkTitle": "Invitation link ({relation})",
+      "linkLabel": "Invitation link",
+      "copy": "Copy link",
+      "copied": "Link copied",
+      "copiedShort": "Copied",
+      "copyFailed": "Couldn’t copy — select the link and copy it manually.",
+      "share": "Share",
+      "shareTitle": "NUKS Digital",
+      "shareText": "Invitation to the NUKS Digital parent portal",
+      "qrTitle": "Invitation link QR code",
+      "qrNote": "The parent can scan the QR code with their phone camera right from your screen.",
+      "sendNote": "Send the link to the parent yourself — via WhatsApp or Telegram. The system doesn’t send emails or messages.",
+      "onceNote": "The link is valid until {date} and works for one sign-in. It is shown only now: if you lose it, revoke it and create a new one.",
+      "doneButton": "Done",
+      "guardiansTitle": "Have access",
+      "guardiansEmpty": "No parents are connected yet.",
+      "since": "since {date}",
+      "revokeAccess": "Close access",
+      "revokeAccessTitle": "Close access: {name}?",
+      "revokeAccessText": "{name} will no longer see the reports and home tasks ({child}). The parent’s account is not deleted; you can invite them again at any time.",
+      "revokeAccessConfirm": "Close access",
+      "accessRevoked": "Access closed.",
+      "pendingTitle": "Awaiting response",
+      "pendingItem": "Invitation: {relation}",
+      "createdOn": "created on {date}",
+      "validUntil": "valid until {date}",
+      "expired": "expired",
+      "revokeInvite": "Revoke",
+      "removeInvite": "Remove",
+      "revokeInviteTitle": "Revoke the invitation?",
+      "revokeInviteText": "The link will stop working immediately. If the parent hasn’t accepted the invitation yet, create a new link.",
+      "inviteRevoked": "Invitation revoked — the link no longer works.",
+      "blockedStopped": "Data processing has stopped: consent was withdrawn. New invitations are unavailable until the legal guardian gives consent again. You can still close access.",
+      "blockedArchived": "The profile is archived — new invitations are unavailable."
+    },
+    "homework": {
+      "title": "Home tasks",
+      "description": "Only exercises the center has approved for home and that suit the child right now. The parent sees the animal video, the instructions and safety measures, and checks in with “we did it”.",
+      "assignTitle": "Assign for home",
+      "blockedStopped": "Data processing has stopped: new tasks are unavailable.",
+      "blockedArchived": "The profile is archived: new tasks are unavailable.",
+      "noneAllowed": "The center hasn’t approved any exercises for home yet",
+      "noneAllowedHead": "Mark the exercises that are safe for home in “Team → Home exercises”.",
+      "noneAllowedMember": "The center head marks them in “Team → Home exercises”.",
+      "toTeam": "Open “Team”",
+      "pickLabel": "Exercise",
+      "pickFirst": "Choose an exercise.",
+      "assigned": "already assigned",
+      "minutes": "≈ {count} min",
+      "excludedTitle": "Not suitable right now",
+      "noteLabel": "Note for the parent",
+      "optional": "optional",
+      "noteHint": "For example, when and how many times to do it. The parent will see the note next to the exercise.",
+      "assign": "Assign for home",
+      "assignedToast": "Task added — the parent will see it in their portal.",
+      "activeTitle": "Currently assigned",
+      "activeEmpty": "No home tasks yet.",
+      "assignedOn": "assigned on {date}",
+      "notAllowedNow": "The center no longer allows this exercise at home — the parent can’t see it. Remove the task.",
+      "pausedNow": "Paused for now; the parent sees “don’t do it for now”.",
+      "marks": "Done:",
+      "marksNone": "no “we did it” check-ins yet",
+      "marksMore": "and {count} more",
+      "remove": "Remove",
+      "removeTitle": "Remove the task “{name}”?",
+      "removeText": "The parent will no longer see the task. The “we did it” check-ins will stay in the history.",
+      "removed": "Task removed."
+    },
+    "requests": {
+      "title": "Parent requests",
+      "description": "Data export or deletion at the legal guardian’s request. Carried out by the center.",
+      "empty": "No requests yet.",
+      "type": {
+        "export": "Data export",
+        "delete": "Data deletion"
+      },
+      "from": "{name} ({relation}), {date}",
+      "formerGuardian": "access closed",
+      "fromUnknown": "Legal guardian, {date}",
+      "status": {
+        "open": "Awaiting processing",
+        "done": "Completed on {date}",
+        "rejected": "Declined on {date}"
+      },
+      "answer": "The center’s reply: {comment}",
+      "deleteHeadOnly": "Deletion requests are handled by the center head or a senior specialist.",
+      "export": "Export data",
+      "exporting": "Preparing the file…",
+      "exported": "File saved. Pass it on to the legal guardian and mark the request as completed.",
+      "toDelete": "Go to deletion",
+      "markDone": "Mark as completed",
+      "reject": "Decline",
+      "doneTitle": "Mark the request as completed?",
+      "doneText": "The parent will see that the request has been completed. You can add a comment — for example, how you handed over the file.",
+      "doneTextDelete": "Deletion is usually done with the “Go to deletion” button — after that, the child’s profile and this request disappear. Mark the request as completed if the matter was resolved another way; the parent will see your comment.",
+      "rejectTitle": "Decline the request?",
+      "rejectText": "Explain the reason — the parent will see the comment in their portal.",
+      "commentLabel": "Comment for the parent",
+      "commentOptional": "optional",
+      "commentRequired": "Write the reason — at least {min} characters.",
+      "confirmDone": "Mark as completed",
+      "confirmReject": "Decline request",
+      "resolvedDone": "Request marked as completed.",
+      "resolvedRejected": "Request declined."
+    },
+    "preview": {
+      "title": "Parent’s view",
+      "description": "The child’s page in the parent portal: a report in plain language, home tasks, consent and data rights.",
+      "open": "Open preview",
+      "badge": "Preview",
+      "frameNote": "This is how the legal guardian sees this page. Buttons don’t work here.",
+      "back": "Back to “Family”"
+    }
+  },
+  "invite": {
+    "title": "Invitation to the parent portal",
+    "lead": "The center “{center}” invites you to follow your child’s sessions: {child}.",
+    "benefits": {
+      "report": "A plain-language summary of the sessions",
+      "home": "Home tasks with animal videos",
+      "rights": "Consent and data rights — in your hands"
+    },
+    "validUntil": "The link is valid until {date}.",
+    "demoNote": "Demo: the child and the center are fictional. The account will be deleted together with the demo sandbox.",
+    "notExpected": "If you weren’t expecting this invitation, simply close the page.",
+    "signedInAs": "You are signed in as {name} ({email}).",
+    "accept": "Accept invitation",
+    "notMe": "This isn’t me — log out",
+    "createTitle": "Create your sign-in",
+    "name": "Your first and last name",
+    "nameHint": "This is how the specialist will see you and how the consent will be recorded.",
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "At least {min} characters.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "agree": "I have read and agree to the <link>privacy policy</link>",
+    "submitSignUp": "Create sign-in and accept",
+    "haveAccount": "Already have an account?",
+    "switchToSignIn": "Sign in and accept the invitation",
+    "noAccount": "Don’t have an account?",
+    "switchToSignUp": "Create a sign-in",
+    "signInTitle": "Sign in to accept the invitation",
+    "submitSignIn": "Sign in and accept",
+    "toParent": "Open the parent portal",
+    "login": "Sign in",
+    "states": {
+      "invalid": {
+        "title": "The link is not valid",
+        "text": "It may have been revoked, or it may contain a typo. Ask the specialist to send a new link."
+      },
+      "expired": {
+        "title": "The link has expired",
+        "text": "Invitation links are valid for 7 days. Ask the specialist to send a new one."
+      },
+      "used": {
+        "title": "The invitation has already been accepted",
+        "text": "If it was you, sign in to the parent portal. If not, ask the specialist to send a new link."
+      },
+      "stopped": {
+        "title": "The invitation can’t be accepted yet",
+        "text": "Processing of the child’s data is currently stopped: the legal guardian’s consent was withdrawn. Contact the specialist — they will explain what to do next."
+      }
+    },
+    "errors": {
+      "nameRequired": "Tell us how to address you (2 to 80 characters).",
+      "emailInvalid": "Check the email address.",
+      "passwordShort": "The password must be at least 8 characters long.",
+      "passwordLong": "The password is too long — 128 characters maximum.",
+      "agreeRequired": "To continue, confirm that you agree to the privacy policy.",
+      "emailTaken": "This address is already registered. Sign in to accept the invitation.",
+      "invalidCredentials": "Incorrect email or password.",
+      "rateLimited": "Too many attempts. Please try again in a few minutes.",
+      "generic": "That didn’t work. Please try again."
+    }
+  },
+  "errors": {
+    "validation": "Check the data and try again.",
+    "stopped": "Data processing has stopped: the legal guardian’s consent was withdrawn.",
+    "archived": "The child’s profile is archived.",
+    "tooManyInvites": "There are already {max} active invitations. Revoke the ones you don’t need and create a new one.",
+    "inviteGone": "The invitation is no longer valid: it was revoked or has already been accepted.",
+    "inviteExpired": "The invitation has expired. Ask the specialist to send a new link.",
+    "inviteUsed": "This invitation has already been accepted.",
+    "guardianGone": "Access has already been closed — refresh the page.",
+    "notHomeSafe": "The center hasn’t approved this exercise for home.",
+    "excluded": "This exercise doesn’t suit the child right now (limitations or a pause after a stop signal).",
+    "alreadyAssigned": "This exercise is already assigned.",
+    "tooManyTasks": "{max} exercises are already assigned — remove one to add a new one.",
+    "taskGone": "The task is no longer available — refresh the page.",
+    "taskPaused": "Please don’t do this exercise for now — the specialist will tell you when you can return to it.",
+    "requestOpen": "A request like this has already been sent and is awaiting processing.",
+    "requestGone": "The request has already been processed — refresh the page.",
+    "headOnly": "Only the center head or a senior specialist can do this.",
+    "commentRequired": "Write the reason — the parent will see it.",
+    "generic": "That didn’t work. Please try again."
+  }
+}

@@ -5,7 +5,8 @@ import { deepFreeze } from "./freeze";
  * §5. Каталог упражнений — ДЕМО-контент автора проекта, составленный как демонстрация структуры базы.
  * Перед пилотом заменяется авторскими материалами методики НУКС и проходит экспертную проверку.
  * Все записи: status "demo", homeSafe false. Тренеры — docs/CHARACTERS.md §3.
- * Переводы (i18n.en) — только названия для интерфейса; остальные тексты откатываются на ru.
+ * Переводы (i18n.kk, i18n.en) — все тексты карточки, по смыслу русского оригинала, без новых утверждений.
+ * Это черновики: kk требует проверки носителем языка, en — редактуры. Пустое поле перевода откатывается на ru.
  */
 
 /** §5: базовые показания к остановке ("stop": "BASE"). */
@@ -16,12 +17,44 @@ export const BASE_STOP_SIGNALS: readonly string[] = deepFreeze<string[]>([
   "Потеря равновесия с риском падения",
 ]);
 
+type TrLang = Exclude<Lang, "ru">;
+
+/** Переводы базовых показаний к остановке — в том же порядке, что BASE_STOP_SIGNALS. */
+const BASE_STOP_SIGNALS_I18N: Readonly<Record<TrLang, readonly string[]>> = deepFreeze({
+  kk: [
+    "Бала бас айналуына, ауырсынуға немесе жайсыздыққа шағымданады",
+    "Бозару, қатты шаршау, ентігу",
+    "Жылау, айқын бас тарту, күшейіп бара жатқан қозу",
+    "Тепе-теңдікті жоғалтып, құлап қалу қаупі",
+  ],
+  en: [
+    "The child complains of dizziness, pain or discomfort",
+    "Pallor, severe fatigue, shortness of breath",
+    "Crying, clear refusal, growing agitation",
+    "Loss of balance with a risk of falling",
+  ],
+});
+
 /** Текст заблокированной карточки КС (§5). */
 export const MANUAL_CARD_TEXT =
   "Ручные техники выполняются только очно специалистом с соответствующей подготовкой. AI-модуль их не рекомендует, родителям они не выдаются. Доказательная база направления ограничена.";
 
+/** Перевод текста карточки КС (черновик, как и переводы каталога). */
+const MANUAL_CARD_TEXT_I18N: Readonly<Record<TrLang, string>> = deepFreeze({
+  kk: "Қолмен орындалатын техникаларды тиісті даярлығы бар маман тек бетпе-бет қолданады. AI-модуль оларды ұсынбайды, ата-аналарға берілмейді. Бұл бағыттың дәлелдік базасы шектеулі.",
+  en: "Manual techniques are performed only in person by a specialist with appropriate training. The AI module does not recommend them, and they are not given to parents. The evidence base for this approach is limited.",
+});
+
+/** Текст заблокированной карточки КС на нужном языке (ru — MANUAL_CARD_TEXT). */
+export function manualCardText(lang: Lang = "ru"): string {
+  return (lang !== "ru" ? MANUAL_CARD_TEXT_I18N[lang] : undefined) || MANUAL_CARD_TEXT;
+}
+
 /** Копия базовых показаний к остановке для записи каталога. */
 const base = (): string[] => [...BASE_STOP_SIGNALS];
+
+/** Копия переведённых базовых показаний к остановке для i18n записи каталога. */
+const baseI18n = (lang: TrLang): string[] => [...BASE_STOP_SIGNALS_I18N[lang]];
 
 /** §5: 20 записей, ДЕМО (status: "demo", homeSafe: false). */
 export const CATALOG: readonly Exercise[] = deepFreeze<Exercise[]>([
@@ -55,7 +88,44 @@ export const CATALOG: readonly Exercise[] = deepFreeze<Exercise[]>([
     status: "demo",
     homeSafe: false,
     coach: "bear",
-    i18n: { en: { name: "Heron" } },
+    i18n: {
+      kk: {
+        name: "Құтан",
+        goal: "Статикалық тепе-теңдік және дене қалпын ұстау",
+        equipment: "Кілемше",
+        instructions: [
+          "Тік тұру, қолдар белде.",
+          "Бір аяқты тізеден бүгіп көтеру және қалыпты 10 секундқа дейін ұстау.",
+          "Екінші аяқпен қайталау. Әр аяққа 3 тәсіл.",
+        ],
+        safety: [
+          "Жақын жерде өткір бұрыштар мен заттар жоқ",
+          "Маман қасында тұрып, сақтандырады",
+          "Тайғанамайтын жабын",
+        ],
+        stopSignals: baseI18n("kk"),
+        expectedResult: "Бала әр аяқта қалыпты ұзағырақ ұстайды",
+        criterion: "Әр аяқта тіреусіз 10 с қалыпты ұстайды",
+      },
+      en: {
+        name: "Heron",
+        goal: "Static balance and holding a posture",
+        equipment: "Floor mat",
+        instructions: [
+          "Stand up straight, hands on hips.",
+          "Lift one leg, bending it at the knee, and hold the pose for up to 10 seconds.",
+          "Repeat on the other leg. 3 sets on each leg.",
+        ],
+        safety: [
+          "No sharp corners or objects nearby",
+          "The specialist stands close by and spots the child",
+          "Non-slip surface",
+        ],
+        stopSignals: baseI18n("en"),
+        expectedResult: "The child holds the pose longer on each leg",
+        criterion: "Holds the pose for 10 s on each leg without support",
+      },
+    },
   },
   {
     id: "NX-MOT-02",
@@ -86,7 +156,42 @@ export const CATALOG: readonly Exercise[] = deepFreeze<Exercise[]>([
     status: "demo",
     homeSafe: false,
     coach: "fox",
-    i18n: { en: { name: "Tightrope Walker" } },
+    i18n: {
+      kk: {
+        name: "Арқанда жүруші",
+        goal: "Динамикалық тепе-теңдік, қадамды бақылау",
+        equipment: "Малярлық таспа, 3 м",
+        instructions: [
+          "Еденге ұзындығы 3 м түзу сызық жапсыру.",
+          "Бір аяқтың өкшесін екінші аяқтың ұшына тигізе басып, сызық бойымен жүру.",
+          "Қолдар екі жаққа созулы. Алға қарай 3 рет, содан кейін артқа қарай 1 рет жүріп өту (бала дайын болса).",
+        ],
+        safety: [
+          "Сызықтың айналасында 1 м бос орын",
+          "Маман қасында жүреді",
+        ],
+        stopSignals: baseI18n("kk"),
+        expectedResult: "Сызықтан шықпай, бірқалыпты қадам",
+        criterion: "3 м жүріп өтеді, сызықтан 1 реттен артық шықпайды",
+      },
+      en: {
+        name: "Tightrope Walker",
+        goal: "Dynamic balance, step control",
+        equipment: "Painter’s tape, 3 m",
+        instructions: [
+          "Tape a straight 3 m line on the floor.",
+          "Walk along the line, placing the heel of one foot against the toes of the other.",
+          "Arms out to the sides. 3 passes forward, then 1 pass backward (when ready).",
+        ],
+        safety: [
+          "1 m of free space around the line",
+          "The specialist walks alongside",
+        ],
+        stopSignals: baseI18n("en"),
+        expectedResult: "Even steps without stepping off the line",
+        criterion: "Walks 3 m, stepping off the line no more than once",
+      },
+    },
   },
   {
     id: "NX-MOT-03",
@@ -118,7 +223,44 @@ export const CATALOG: readonly Exercise[] = deepFreeze<Exercise[]>([
     status: "demo",
     homeSafe: false,
     coach: "rabbit",
-    i18n: { en: { name: "Frog and Bunny" } },
+    i18n: {
+      kk: {
+        name: "Бақа мен қоян",
+        goal: "Секіру үйлесімділігі және белгі бойынша ауысу",
+        equipment: "Қажет емес",
+        instructions: [
+          "«Бақа» деген сөзге — отырып барып алға секіру, «қоян» деген сөзге — орнында екі кішкене секіру.",
+          "Маман сөздерді кездейсоқ ретпен алмастырып айтады, 10–12 команда.",
+          "Қарқын біртіндеп артады.",
+        ],
+        safety: [
+          "Жұмсақ жабын",
+          "Буындарға шағым болса, орындамау",
+          "6 командадан кейін демалуға үзіліс",
+        ],
+        stopSignals: baseI18n("kk"),
+        expectedResult: "Секірудің екі түрін дәл ауыстыру",
+        criterion: "10 команданың кемінде 8-ін дұрыс орындайды",
+      },
+      en: {
+        name: "Frog and Bunny",
+        goal: "Jumping coordination and switching on a signal",
+        equipment: "None needed",
+        instructions: [
+          "On the word “frog”, a squat jump forward; on the word “bunny”, two small jumps on the spot.",
+          "The specialist alternates the words in random order, 10–12 commands.",
+          "The pace gradually increases.",
+        ],
+        safety: [
+          "Soft flooring",
+          "Do not do it if there are complaints about the joints",
+          "A rest break after 6 commands",
+        ],
+        stopSignals: baseI18n("en"),
+        expectedResult: "Accurate switching between the two types of jumps",
+        criterion: "Correctly follows at least 8 out of 10 commands",
+      },
+    },
   },
   {
     id: "NX-MOT-04",
@@ -149,7 +291,42 @@ export const CATALOG: readonly Exercise[] = deepFreeze<Exercise[]>([
     status: "demo",
     homeSafe: false,
     coach: "hedgehog",
-    i18n: { en: { name: "Log Roll" } },
+    i18n: {
+      kk: {
+        name: "Бөрене",
+        goal: "Дене осі бойымен домалау, өз денесінде бағдарлау",
+        equipment: "Мат, 2 м",
+        instructions: [
+          "Матқа жатып, қолдарды бастан жоғары созу.",
+          "«Бөрене» сияқты бір жаққа 3 рет және кері қарай 3 рет домалау.",
+          "Дененің түзу болуын қадағалау.",
+        ],
+        safety: [
+          "Тек жұмсақ матта",
+          "Вестибулярлық жүктемесі бар — тиісті шектеу болса, алынып тасталады",
+        ],
+        stopSignals: baseI18n("kk"),
+        expectedResult: "Тоқтамай, бірқалыпты домалау",
+        criterion: "Денені түзу ұстаған күйде 6 рет домалау",
+      },
+      en: {
+        name: "Log Roll",
+        goal: "Rolling along the body’s axis, body awareness",
+        equipment: "Gym mat, 2 m",
+        instructions: [
+          "Lie on the mat with arms stretched above the head.",
+          "Roll like a “log” 3 times to one side and 3 times back.",
+          "Make sure the body stays straight.",
+        ],
+        safety: [
+          "Only on a soft mat",
+          "Contains vestibular load — excluded when the corresponding restriction applies",
+        ],
+        stopSignals: baseI18n("en"),
+        expectedResult: "Smooth rolls without stopping",
+        criterion: "6 rolls keeping the body straight",
+      },
+    },
   },
   {
     id: "NX-CRS-01",
@@ -179,7 +356,40 @@ export const CATALOG: readonly Exercise[] = deepFreeze<Exercise[]>([
     status: "demo",
     homeSafe: false,
     coach: "bear",
-    i18n: { en: { name: "Cross March" } },
+    i18n: {
+      kk: {
+        name: "Айқас марш",
+        goal: "Қол мен аяқтың реципрокты үйлесімділігі",
+        equipment: "Қажет емес",
+        instructions: [
+          "Орнында марштап жүріп, шынтақпен қарама-қарсы тізеге тию.",
+          "Алдымен маманның санауымен баяу, содан кейін өз қарқынымен.",
+          "10 жанасудан 2 серия.",
+        ],
+        safety: [
+          "Ыңғайлы аяқ киім немесе кілемшеде жалаң аяқ",
+        ],
+        stopSignals: baseI18n("kk"),
+        expectedResult: "Жаңылыспай орындалатын ырғақты айқас қимылдар",
+        criterion: "Ырғақпен қатарынан 10 айқас жанасу",
+      },
+      en: {
+        name: "Cross March",
+        goal: "Reciprocal coordination of arms and legs",
+        equipment: "None needed",
+        instructions: [
+          "March on the spot, touching each elbow to the opposite knee.",
+          "First slowly to the specialist’s count, then at the child’s own pace.",
+          "2 sets of 10 touches.",
+        ],
+        safety: [
+          "Comfortable shoes, or barefoot on a mat",
+        ],
+        stopSignals: baseI18n("en"),
+        expectedResult: "Rhythmic cross movements without losing the rhythm",
+        criterion: "10 cross touches in a row, in rhythm",
+      },
+    },
   },
   {
     id: "NX-CRS-02",
@@ -210,7 +420,42 @@ export const CATALOG: readonly Exercise[] = deepFreeze<Exercise[]>([
     status: "demo",
     homeSafe: false,
     coach: "turtle",
-    i18n: { en: { name: "Cross Crawl" } },
+    i18n: {
+      kk: {
+        name: "Айқас еңбектеу",
+        goal: "Қарама-қарсы қол мен аяқты үйлестіру",
+        equipment: "Кілемше немесе мат",
+        instructions: [
+          "Төрттағандап тұру.",
+          "Оң қол мен сол тізені, содан кейін сол қол мен оң тізені бір мезгілде алға жылжытып, алға қарай еңбектеу.",
+          "Қашықтығы 4–5 м, 2 рет.",
+        ],
+        safety: [
+          "Таза, жұмсақ жабын",
+          "Еден қатты болса — тізеқап",
+        ],
+        stopSignals: baseI18n("kk"),
+        expectedResult: "Тұрақты айқас еңбектеу үлгісі",
+        criterion: "Айқас үйлесімділікті бұзбай, 4 м еңбектеп өтеді",
+      },
+      en: {
+        name: "Cross Crawl",
+        goal: "Coordinating opposite arms and legs",
+        equipment: "Floor mat or gym mat",
+        instructions: [
+          "Get down on hands and knees.",
+          "Crawl forward, moving the right hand and left knee at the same time, then the left hand and right knee.",
+          "Distance 4–5 m, twice.",
+        ],
+        safety: [
+          "Clean, soft surface",
+          "Knee pads on a hard floor",
+        ],
+        stopSignals: baseI18n("en"),
+        expectedResult: "A steady cross-crawl pattern",
+        criterion: "Crawls 4 m with cross coordination without breaking the pattern",
+      },
+    },
   },
   {
     id: "NX-CRS-03",
@@ -240,7 +485,40 @@ export const CATALOG: readonly Exercise[] = deepFreeze<Exercise[]>([
     status: "demo",
     homeSafe: false,
     coach: "monkey",
-    i18n: { en: { name: "Ear — Nose" } },
+    i18n: {
+      kk: {
+        name: "Құлақ — мұрын",
+        goal: "Белгі бойынша қолдардың қалпын ауыстыру, әртүрлі бағыттағы қимылдар",
+        equipment: "Қажет емес",
+        instructions: [
+          "Сол қолмен мұрынның ұшын, оң қолмен сол құлақты ұстау.",
+          "Шапалақ соғылғанда қолдардың орнын ауыстыру.",
+          "Орташа қарқынмен 8–10 рет ауыстыру.",
+        ],
+        safety: [
+          "Дыбыстарға сезімталдық болса, шапалақты ыммен немесе карточкамен ауыстыру",
+        ],
+        stopSignals: baseI18n("kk"),
+        expectedResult: "Қолдардың қалпын тез әрі дәл ауыстыру",
+        criterion: "10 ауыстырудың 8-і дұрыс",
+      },
+      en: {
+        name: "Ear — Nose",
+        goal: "Switching hand positions on a signal, movements in different directions",
+        equipment: "None needed",
+        instructions: [
+          "Hold the tip of the nose with the left hand and the left ear with the right hand.",
+          "On a clap, switch the hand positions.",
+          "8–10 switches at a medium pace.",
+        ],
+        safety: [
+          "If the child is sensitive to sounds, replace the clap with a gesture or a card",
+        ],
+        stopSignals: baseI18n("en"),
+        expectedResult: "Quick and accurate switching of hand positions",
+        criterion: "8 correct switches out of 10",
+      },
+    },
   },
   {
     id: "NX-CRS-04",
@@ -270,7 +548,40 @@ export const CATALOG: readonly Exercise[] = deepFreeze<Exercise[]>([
     status: "demo",
     homeSafe: false,
     coach: "hedgehog",
-    i18n: { en: { name: "Mirror Drawing" } },
+    i18n: {
+      kk: {
+        name: "Айнадай сурет салу",
+        goal: "Екі қолдың бір мезгілдегі симметриялы қимылдары",
+        equipment: "А3 парағы, 2 маркер",
+        instructions: [
+          "А3 парағын көлденең қойып, әр қолға бір маркерден алу.",
+          "Бір мезгілде симметриялы фигуралар салу: шеңберлер, шаршылар, «үйшіктер».",
+          "Ірі фигуралардан бастау, бір тәсілде 4–5 фигура.",
+        ],
+        safety: [
+          "Ыңғайлы отыру, табандар еденде",
+        ],
+        stopSignals: baseI18n("kk"),
+        expectedResult: "Екі қолмен салынған симметриялы фигуралар",
+        criterion: "5 фигураның 3-еуі анық симметриялы",
+      },
+      en: {
+        name: "Mirror Drawing",
+        goal: "Simultaneous symmetrical movements of both hands",
+        equipment: "A3 sheet of paper, 2 markers",
+        instructions: [
+          "Place an A3 sheet horizontally and take a marker in each hand.",
+          "Draw symmetrical shapes with both hands at the same time: circles, squares, “little houses”.",
+          "Start with large shapes, 4–5 shapes per set.",
+        ],
+        safety: [
+          "Comfortable seating, feet flat on the floor",
+        ],
+        stopSignals: baseI18n("en"),
+        expectedResult: "Symmetrical shapes drawn with both hands",
+        criterion: "3 out of 5 shapes are recognizably symmetrical",
+      },
+    },
   },
   {
     id: "NX-FIN-01",
@@ -300,7 +611,40 @@ export const CATALOG: readonly Exercise[] = deepFreeze<Exercise[]>([
     status: "demo",
     homeSafe: false,
     coach: "monkey",
-    i18n: { en: { name: "Fist — Edge — Palm" } },
+    i18n: {
+      kk: {
+        name: "Жұдырық — қыр — алақан",
+        goal: "Қимылдарды сериялық ұйымдастыру, қимыл жады",
+        equipment: "Үстел",
+        instructions: [
+          "Маман үстелдің үстінде серияны көрсетеді: жұдырық, алақанның қыры, алақан.",
+          "Бала серияны оң қолымен, содан кейін сол қолымен 5 цикл қайталайды.",
+          "Күрделендіру: екі қолмен бір мезгілде.",
+        ],
+        safety: [
+          "Асықпай: қарқынды бала өзі белгілейді",
+        ],
+        stopSignals: baseI18n("kk"),
+        expectedResult: "Еске салусыз, қалыптарды бірқалыпты ауыстыру",
+        criterion: "Әр қолмен қатесіз 5 цикл",
+      },
+      en: {
+        name: "Fist — Edge — Palm",
+        goal: "Serial organization of movements, motor memory",
+        equipment: "Table",
+        instructions: [
+          "The specialist shows the series: fist, edge of the palm, palm on the table.",
+          "The child repeats the series for 5 cycles with the right hand, then with the left.",
+          "Harder version: both hands at the same time.",
+        ],
+        safety: [
+          "No rushing: the child sets the pace",
+        ],
+        stopSignals: baseI18n("en"),
+        expectedResult: "Smooth change of positions without prompts",
+        criterion: "5 error-free cycles with each hand",
+      },
+    },
   },
   {
     id: "NX-FIN-02",
@@ -330,7 +674,40 @@ export const CATALOG: readonly Exercise[] = deepFreeze<Exercise[]>([
     status: "demo",
     homeSafe: false,
     coach: "monkey",
-    i18n: { en: { name: "Finger Rings" } },
+    i18n: {
+      kk: {
+        name: "Сақина",
+        goal: "Саусақтардың сараланған қимылдары",
+        equipment: "Қажет емес",
+        instructions: [
+          "Бас бармақты сұқ саусақпен, ортаңғы саусақпен, аты жоқ саусақпен және шынашақпен кезекпен түйістіру.",
+          "Тура және кері ретпен, әр қолмен.",
+          "Содан кейін екі қолмен бір мезгілде.",
+        ],
+        safety: [
+          "Жоқ",
+        ],
+        stopSignals: baseI18n("kk"),
+        expectedResult: "Қажетті ретпен дәл жанасу",
+        criterion: "Әр қолмен бірін де өткізіп алмай 3 қатар",
+      },
+      en: {
+        name: "Finger Rings",
+        goal: "Differentiated finger movements",
+        equipment: "None needed",
+        instructions: [
+          "In turn, touch the thumb to the index, middle, ring and little fingers.",
+          "In forward and reverse order, with each hand.",
+          "Then with both hands at the same time.",
+        ],
+        safety: [
+          "None",
+        ],
+        stopSignals: baseI18n("en"),
+        expectedResult: "Accurate touches in the right order",
+        criterion: "3 rounds without skips with each hand",
+      },
+    },
   },
   {
     id: "NX-FIN-03",
@@ -360,7 +737,40 @@ export const CATALOG: readonly Exercise[] = deepFreeze<Exercise[]>([
     status: "demo",
     homeSafe: false,
     coach: "owl",
-    i18n: { en: { name: "Graphic Dictation" } },
+    i18n: {
+      kk: {
+        name: "Графикалық диктант",
+        goal: "Парақ бетінде кеңістікте бағдарлау, ерікті зейін",
+        equipment: "Торкөз дәптер, қарындаш",
+        instructions: [
+          "Жолдың басына нүкте қою.",
+          "Маман айтып жаздырады: «1 торкөз жоғары, 2 оңға…».",
+          "12–16 қадамнан тұратын өрнек; соңында үлгімен салыстыру.",
+        ],
+        safety: [
+          "3 минуттан кейін қолға үзіліс",
+        ],
+        stopSignals: baseI18n("kk"),
+        expectedResult: "Өрнек үлгімен сәйкес келеді",
+        criterion: "16 қадамда 2 қатеден аспайды",
+      },
+      en: {
+        name: "Graphic Dictation",
+        goal: "Spatial orientation on the page, voluntary attention",
+        equipment: "Squared notebook, pencil",
+        instructions: [
+          "Put a dot at the beginning of a line.",
+          "The specialist dictates: “1 square up, 2 to the right…”.",
+          "A pattern of 12–16 steps; at the end, compare it with the model.",
+        ],
+        safety: [
+          "A hand break after 3 minutes",
+        ],
+        stopSignals: baseI18n("en"),
+        expectedResult: "The pattern matches the model",
+        criterion: "No more than 2 errors in 16 steps",
+      },
+    },
   },
   {
     id: "NX-MOT-05",
@@ -391,7 +801,42 @@ export const CATALOG: readonly Exercise[] = deepFreeze<Exercise[]>([
     status: "demo",
     homeSafe: false,
     coach: "bear",
-    i18n: { en: { name: "Catch and Throw" } },
+    i18n: {
+      kk: {
+        name: "Қағып ал — лақтыр",
+        goal: "Көру-қимыл үйлесімділігі, затты қағып алу",
+        equipment: "Диаметрі 15–20 см доп",
+        instructions: [
+          "Маманға қарама-қарсы 1,5–2 м қашықтықта тұру.",
+          "Допты екі қолмен қағып алып, кері лақтыру.",
+          "10 лақтыру, содан кейін қашықтықты ұлғайту.",
+        ],
+        safety: [
+          "Жұмсақ доп",
+          "Төменнен, күш салмай лақтыру",
+        ],
+        stopSignals: baseI18n("kk"),
+        expectedResult: "Екі қолмен сенімді қағып алу",
+        criterion: "10 лақтырудың 7-еуін қағып алады",
+      },
+      en: {
+        name: "Catch and Throw",
+        goal: "Visual-motor coordination, catching an object",
+        equipment: "Ball 15–20 cm in diameter",
+        instructions: [
+          "Stand facing the specialist at a distance of 1.5–2 m.",
+          "Catch the ball with both hands and throw it back.",
+          "10 throws, then increase the distance.",
+        ],
+        safety: [
+          "Soft ball",
+          "Throw underhand, gently",
+        ],
+        stopSignals: baseI18n("en"),
+        expectedResult: "Confident catching with both hands",
+        criterion: "Catches 7 out of 10 throws",
+      },
+    },
   },
   {
     id: "CG-ATT-01",
@@ -427,7 +872,50 @@ export const CATALOG: readonly Exercise[] = deepFreeze<Exercise[]>([
     status: "demo",
     homeSafe: false,
     coach: "owl",
-    i18n: { en: { name: "Sharp Eye" } },
+    i18n: {
+      kk: {
+        name: "Қырағы көз",
+        goal: "Зейіннің тұрақтылығы және импульсивті жауапты тежеу",
+        equipment: "Планшет немесе ноутбук",
+        instructions: [
+          "Бала экранға қарайды.",
+          "Күн пайда болғанда басады; бұлт пайда болса, баспайды.",
+          "20 көрсетілім, шамамен 1,5 минут.",
+        ],
+        safety: [
+          "Экран көз деңгейінде",
+          "Бір сабақта экран уақыты 5 минуттан аспайды",
+        ],
+        stopSignals: [
+          "Көзге қатысты шағымдар",
+          "Қатты қозу",
+          "Жылау, айқын бас тарту, күшейіп бара жатқан қозу",
+        ],
+        expectedResult: "Дұрыс басу көбейеді, артық басу азаяды",
+        criterion: "Дәлдік кемінде 80%",
+      },
+      en: {
+        name: "Sharp Eye",
+        goal: "Sustained attention and holding back impulsive responses",
+        equipment: "Tablet or laptop",
+        instructions: [
+          "The child looks at the screen.",
+          "Taps when the sun appears; does not tap for the cloud.",
+          "20 trials, about 1.5 minutes.",
+        ],
+        safety: [
+          "Screen at eye level",
+          "No more than 5 minutes of screen time per session",
+        ],
+        stopSignals: [
+          "Eye complaints",
+          "Strong agitation",
+          "Crying, clear refusal, growing agitation",
+        ],
+        expectedResult: "More correct taps, fewer extra ones",
+        criterion: "Accuracy of at least 80%",
+      },
+    },
   },
   {
     id: "CG-MEM-01",
@@ -463,7 +951,50 @@ export const CATALOG: readonly Exercise[] = deepFreeze<Exercise[]>([
     status: "demo",
     homeSafe: false,
     coach: "firefly",
-    i18n: { en: { name: "Fireflies" } },
+    i18n: {
+      kk: {
+        name: "Жарқырауықтар",
+        goal: "Көру-кеңістіктік жұмыс жады",
+        equipment: "Планшет немесе ноутбук",
+        instructions: [
+          "3×3 алаңында жарқырауықтар кезекпен жанады.",
+          "Бала олардың ретін экранды түрту арқылы қайталайды.",
+          "Әр сәтті әрекеттен кейін тізбек ұзарады.",
+        ],
+        safety: [
+          "Экран көз деңгейінде",
+          "Бір сабақта экран уақыты 5 минуттан аспайды",
+        ],
+        stopSignals: [
+          "Көзге қатысты шағымдар",
+          "Қатты қозу",
+          "Жылау, айқын бас тарту, күшейіп бара жатқан қозу",
+        ],
+        expectedResult: "Қайталанған тізбек ұзарады",
+        criterion: "4 жарқырауықтан тұратын тізбек",
+      },
+      en: {
+        name: "Fireflies",
+        goal: "Visual-spatial working memory",
+        equipment: "Tablet or laptop",
+        instructions: [
+          "Fireflies light up one by one on a 3×3 grid.",
+          "The child repeats the order by tapping.",
+          "The chain gets longer after each successful attempt.",
+        ],
+        safety: [
+          "Screen at eye level",
+          "No more than 5 minutes of screen time per session",
+        ],
+        stopSignals: [
+          "Eye complaints",
+          "Strong agitation",
+          "Crying, clear refusal, growing agitation",
+        ],
+        expectedResult: "A longer reproduced chain",
+        criterion: "A chain of 4 fireflies",
+      },
+    },
   },
   {
     id: "CG-ATT-02",
@@ -493,7 +1024,40 @@ export const CATALOG: readonly Exercise[] = deepFreeze<Exercise[]>([
     status: "demo",
     homeSafe: false,
     coach: "fox",
-    i18n: { en: { name: "Sort by Rule" } },
+    i18n: {
+      kk: {
+        name: "Ереже бойынша сұрыптау",
+        goal: "Зейінді бір ережеден екіншісіне ауыстыру",
+        equipment: "Карточкалар: 3 түс × 3 пішін",
+        instructions: [
+          "Карточкаларды түсі бойынша бөліп қою.",
+          "Маман белгі бергенде — пішіні бойынша.",
+          "Бір жаттығуда ереже үш рет ауысады.",
+        ],
+        safety: [
+          "Жоқ",
+        ],
+        stopSignals: baseI18n("kk"),
+        expectedResult: "Жаңа ережеге тез ауысу",
+        criterion: "Ереже ауысқаннан кейін 2 қатеден аспайды",
+      },
+      en: {
+        name: "Sort by Rule",
+        goal: "Switching attention between rules",
+        equipment: "Cards: 3 colors × 3 shapes",
+        instructions: [
+          "Sort the cards by color.",
+          "On the specialist’s signal, sort them by shape.",
+          "Three rule changes per exercise.",
+        ],
+        safety: [
+          "None",
+        ],
+        stopSignals: baseI18n("en"),
+        expectedResult: "Quick switching to a new rule",
+        criterion: "No more than 2 errors after a rule change",
+      },
+    },
   },
   {
     id: "CG-MEM-02",
@@ -523,7 +1087,40 @@ export const CATALOG: readonly Exercise[] = deepFreeze<Exercise[]>([
     status: "demo",
     homeSafe: false,
     coach: "owl",
-    i18n: { en: { name: "What Changed?" } },
+    i18n: {
+      kk: {
+        name: "Не өзгерді?",
+        goal: "Көру жады және ұсақ бөлшектерге зейін",
+        equipment: "5–6 шағын ойыншық",
+        instructions: [
+          "Бала 5 затты 20 секунд бойы есте сақтайды.",
+          "Бала көзін жұмады, маман бір затты алып қояды немесе ауыстырады.",
+          "Бала өзгерісті атайды. 4 раунд.",
+        ],
+        safety: [
+          "Жұтып қоюға болатын ұсақ заттар жоқ",
+        ],
+        stopSignals: baseI18n("kk"),
+        expectedResult: "Өзгерісті дұрыс атайды",
+        criterion: "4 раундтың 3-еуі дұрыс",
+      },
+      en: {
+        name: "What Changed?",
+        goal: "Visual memory and attention to detail",
+        equipment: "5–6 small toys",
+        instructions: [
+          "The child memorizes 5 objects for 20 seconds.",
+          "The child closes their eyes; the specialist removes or swaps one object.",
+          "The child names the change. 4 rounds.",
+        ],
+        safety: [
+          "No small objects that could be swallowed",
+        ],
+        stopSignals: baseI18n("en"),
+        expectedResult: "Correctly names the change",
+        criterion: "3 out of 4 rounds correct",
+      },
+    },
   },
   {
     id: "CG-REG-01",
@@ -553,7 +1150,40 @@ export const CATALOG: readonly Exercise[] = deepFreeze<Exercise[]>([
     status: "demo",
     homeSafe: false,
     coach: "bear",
-    i18n: { en: { name: "Edible or Not" } },
+    i18n: {
+      kk: {
+        name: "Жеуге болады — болмайды",
+        goal: "Ереже бойынша импульсивті әрекетті тежеу",
+        equipment: "Жұмсақ доп",
+        instructions: [
+          "Маман допты лақтырып, бір сөзді атайды.",
+          "Жеуге болатын нәрсе болса — қағып алу, жеуге болмайтын болса — қақпау.",
+          "12–15 сөз.",
+        ],
+        safety: [
+          "Жұмсақ доп, төменнен лақтыру",
+        ],
+        stopSignals: baseI18n("kk"),
+        expectedResult: "Импульсивті қателер азаяды",
+        criterion: "12 сөзге 2 қатеден аспайды",
+      },
+      en: {
+        name: "Edible or Not",
+        goal: "Inhibiting an impulsive action according to a rule",
+        equipment: "Soft ball",
+        instructions: [
+          "The specialist throws the ball and says a word.",
+          "If it is edible, catch the ball; if it is not edible, don’t catch it.",
+          "12–15 words.",
+        ],
+        safety: [
+          "Soft ball, underhand throw",
+        ],
+        stopSignals: baseI18n("en"),
+        expectedResult: "Fewer impulsive errors",
+        criterion: "No more than 2 errors per 12 words",
+      },
+    },
   },
   {
     id: "CG-REG-02",
@@ -583,7 +1213,40 @@ export const CATALOG: readonly Exercise[] = deepFreeze<Exercise[]>([
     status: "demo",
     homeSafe: false,
     coach: "rabbit",
-    i18n: { en: { name: "Freeze and Unfreeze" } },
+    i18n: {
+      kk: {
+        name: "Қатып қал — қозғал",
+        goal: "Белгі бойынша қозғалысты тоқтату",
+        equipment: "Музыка немесе көрнекі белгі",
+        instructions: [
+          "Бала музыка ырғағымен еркін қозғалады.",
+          "Белгі берілгенде келесі белгіге дейін бір қалыпта «қатып қалады».",
+          "6–8 қайталау.",
+        ],
+        safety: [
+          "Дыбыстарға сезімталдық болса — бәсең музыка және көрнекі белгі",
+        ],
+        stopSignals: baseI18n("kk"),
+        expectedResult: "Белгі бойынша тез тоқтау",
+        criterion: "8 қайталаудан 6 рет 2 секунд ішінде қатып қалады",
+      },
+      en: {
+        name: "Freeze and Unfreeze",
+        goal: "Stopping movement on a signal",
+        equipment: "Music or a visual signal",
+        instructions: [
+          "The child moves freely to the music.",
+          "On the signal, the child “freezes” in a pose until the next signal.",
+          "6–8 repetitions.",
+        ],
+        safety: [
+          "If the child is sensitive to sounds — quiet music and a visual signal",
+        ],
+        stopSignals: baseI18n("en"),
+        expectedResult: "Quick stopping on the signal",
+        criterion: "Freezes within 2 seconds in 6 out of 8 repetitions",
+      },
+    },
   },
   {
     id: "NX-REL-01",
@@ -616,7 +1279,46 @@ export const CATALOG: readonly Exercise[] = deepFreeze<Exercise[]>([
     status: "demo",
     homeSafe: false,
     coach: "turtle",
-    i18n: { en: { name: "Balloon" } },
+    i18n: {
+      kk: {
+        name: "Әуе шары",
+        goal: "Сабақты сабырлы аяқтау",
+        equipment: "Кілемше",
+        instructions: [
+          "Ыңғайлы отырып, алақандарды ішке қою.",
+          "Мұрынмен сабырлы дем алу — «шар үрленеді», баяу дем шығару — «шар солады».",
+          "Тынысты ұстамай, 5–6 сабырлы цикл.",
+        ],
+        safety: [
+          "Тынысты ұстамау және күштеп тыныс алмау",
+        ],
+        stopSignals: [
+          "Бас айналу",
+          "Жайсыздық",
+        ],
+        expectedResult: "Сабақтың соңына қарай сабырлы күй",
+        criterion: "5 сабырлы цикл",
+      },
+      en: {
+        name: "Balloon",
+        goal: "A calm end to the session",
+        equipment: "Floor mat",
+        instructions: [
+          "Sit comfortably with the palms on the tummy.",
+          "A calm breath in through the nose — “the balloon inflates”; a slow breath out — “the balloon deflates”.",
+          "5–6 calm cycles without holding the breath.",
+        ],
+        safety: [
+          "No breath-holding and no forced breathing",
+        ],
+        stopSignals: [
+          "Dizziness",
+          "Discomfort",
+        ],
+        expectedResult: "A calm state by the end of the session",
+        criterion: "5 calm cycles",
+      },
+    },
   },
   {
     id: "CS-000",
@@ -642,7 +1344,32 @@ export const CATALOG: readonly Exercise[] = deepFreeze<Exercise[]>([
     criterion: "—",
     status: "demo",
     homeSafe: false,
-    i18n: { en: { name: "Craniosacral Direction" } },
+    i18n: {
+      kk: {
+        name: "Краниосакралдық бағыт",
+        goal: "Маманның қолмен орындайтын техникалары",
+        equipment: "—",
+        instructions: [
+          "Цифрландырылмайды.",
+        ],
+        safety: [],
+        stopSignals: [],
+        expectedResult: "—",
+        criterion: "—",
+      },
+      en: {
+        name: "Craniosacral Direction",
+        goal: "The specialist’s manual techniques",
+        equipment: "—",
+        instructions: [
+          "Not digitized.",
+        ],
+        safety: [],
+        stopSignals: [],
+        expectedResult: "—",
+        criterion: "—",
+      },
+    },
   },
 ]);
 

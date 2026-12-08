@@ -1,7 +1,9 @@
 import { Check, FlipHorizontal2, Volume2 } from "lucide-react";
+import { useLocale } from "next-intl";
 import { exerciseText, getExercise } from "@nuks/engine";
 import { CoachImage } from "@/components/coach-image";
 import { DemoContentBadge } from "@/components/ai-badge";
+import { toLang } from "@/components/lesson/format";
 import { COACHES } from "@/lib/coaches";
 import { cn } from "@/lib/utils";
 
@@ -82,8 +84,9 @@ export function KidPreview({
   className?: string;
 }) {
   const L = LAYOUTS[layout];
+  const lang = toLang(useLocale());
   const ex = getExercise(PREVIEW_EXERCISE);
-  const text = ex ? exerciseText(ex, "ru") : null;
+  const text = ex ? exerciseText(ex, lang) : null;
   const coach = COACHES[ex?.coach ?? "bear"];
   const description = [
     labels.label,

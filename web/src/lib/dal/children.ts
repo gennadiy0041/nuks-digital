@@ -10,6 +10,7 @@ import {
   type ChildModel,
   type DomainCode,
   type DomainLevels,
+  type Lang,
 } from "@nuks/engine";
 import { z } from "zod";
 import { auditDetails, auditLabel, type Translate } from "@/components/cabinet/audit-format";
@@ -107,9 +108,9 @@ export function safeModel(row: Parameters<typeof modelFromRow>[0] | null | undef
   }
 }
 
-export function exerciseName(id: string): string {
+export function exerciseName(id: string, lang: Lang = "ru"): string {
   const ex = getExercise(id);
-  return ex ? exerciseText(ex).name : id;
+  return ex ? exerciseText(ex, lang).name : id;
 }
 
 const STATUS_ORDER: Record<string, number> = { active: 0, stopped: 1, archived: 2 };
@@ -218,7 +219,7 @@ export interface PauseRow {
   remaining: number;
 }
 
-export async function getChildProfile(ctx: AuthContext, childId: string) {
+export async function getChildProfile(ctx: AuthContext, childId: string, lang: Lang = "ru") {
   const { child, consent } = await getChildHeader(ctx, childId);
   const itemSelect = { select: { removed: true, q: true, stopped: true } } as const;
   const [modelRow, assessmentRows, recentRows, upcomingRow, completedCount] = await Promise.all([
@@ -251,7 +252,7 @@ export async function getChildProfile(ctx: AuthContext, childId: string) {
   const pauses: PauseRow[] = model
     ? Object.entries(model.stop)
         .filter(([, s]) => s.remaining > 0)
-        .map(([exerciseId, s]) => ({ exerciseId, name: exerciseName(exerciseId), date: s.date, reason: s.reason, remaining: s.remaining }))
+        .map(([exerciseId, s]) => ({ exerciseId, name: exerciseName(exerciseId, lang), date: s.date, reason: s.reason, remaining: s.remaining }))
         .sort((a, b) => b.date.localeCompare(a.date))
     : [];
 
@@ -267,7 +268,7 @@ export async function getChildProfile(ctx: AuthContext, childId: string) {
     upcoming: upcomingRow ? lessonSummary(upcomingRow) : null,
     completedCount,
     pauses,
-    blocked: child.blocked.map((id) => ({ id, name: exerciseName(id) })),
+    blocked: child.blocked.map((id) => ({ id, name: exerciseName(id, lang) })),
   };
 }
 
@@ -485,7 +486,13 @@ function safeFileName(name: string): string {
  * профиль, согласия, оценки, цифровой профиль, занятия с результатами и решениями по плану, журнал действий.
  * Без служебных секретов (токен и код детского экрана). Сама выгрузка пишется в журнал.
  */
-export async function exportChildData(ctx: AuthContext, childId: string, now: Date, t: Translate): Promise<ChildDataFile> {
+export async function exportChildData(
+  ctx: AuthContext,
+  childId: string,
+  now: Date,
+  t: Translate,
+  lang: Lang = "ru",
+): Promise<ChildDataFile> {
   const child = await getAccessibleChild(ctx, childId);
   const [consents, assessments, modelRow, lessons, journal] = await Promise.all([
     prisma.consent.findMany({ where: { childId: child.id }, orderBy: { grantedAt: "asc" } }),
@@ -563,7 +570,7 @@ export async function exportChildData(ctx: AuthContext, childId: string, now: Da
       birthMonth: child.birthMonth,
       goals: child.goals,
       constraints: child.constraints,
-      excludedExercises: child.blocked.map((id) => ({ id, name: exerciseName(id) })),
+      excludedExercises: child.blocked.map((id) => ({ id, name: exerciseName(id, lang) })),
       note: child.note,
       favoriteCoach: child.coach,
       status: child.status,
@@ -605,7 +612,7 @@ export async function exportChildData(ctx: AuthContext, childId: string, now: Da
       startedAt: l.startedAt,
       completedAt: l.completedAt,
       note: l.note,
-      items: l.items.map((i) => ({ ...i, exerciseName: exerciseName(i.exerciseId) })),
+      items: l.items.map((i) => ({ ...i, exerciseName: exerciseName(i.exerciseId, lang) })),
       planDecisions: l.decisions,
       aiPlan: l.plan,
       modelBefore: l.modelBefore,
@@ -616,7 +623,7 @@ export async function exportChildData(ctx: AuthContext, childId: string, now: Da
       at: e.createdAt,
       action: e.action,
       label: auditLabel(e, t),
-      details: auditDetails(e, t),
+      details: auditDetails(e, t, lang),
       by: e.actorId ? (actorName.get(e.actorId) ?? t("common.unknownActor")) : t("common.systemActor"),
     })),
   };

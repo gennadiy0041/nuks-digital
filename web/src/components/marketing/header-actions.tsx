@@ -20,9 +20,12 @@ export function HeaderActions({
   signedIn,
   links,
   labels,
+  menuExtra,
 }: {
   signedIn: boolean;
   links: HeaderLink[];
+  /** Дополнительный блок внизу меню телефона (переключатель языка). */
+  menuExtra?: React.ReactNode;
   labels: {
     login: string;
     cabinet: string;
@@ -120,6 +123,7 @@ export function HeaderActions({
               </li>
             )}
           </ul>
+          {menuExtra}
         </nav>
       </div>
     </div>

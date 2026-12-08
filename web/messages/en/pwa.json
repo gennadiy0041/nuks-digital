@@ -1,0 +1,79 @@
+{
+  "manifest": {
+    "name": "NUKS Digital",
+    "shortName": "NUKS Digital",
+    "description": "Specialist workspace for the NUKS method: children, an AI session plan with explanations, running sessions and reports.",
+    "shortcutChildren": "Children",
+    "shortcutKid": "Child’s screen",
+    "shortcutKidDescription": "Connect the child’s tablet using the session code"
+  },
+  "runner": {
+    "offlineTitle": "No connection — ratings will be saved and sent when the network is back",
+    "offlineText": "Carry on with the session: ratings, engagement, notes and stops are saved on this device.",
+    "pending": "{count, plural, one {# change waiting to be sent} other {# changes waiting to be sent}}",
+    "syncingTitle": "Connection restored — sending the ratings saved offline",
+    "stuckTitle": "Can’t send the ratings",
+    "stuckText": "They are saved on this device. Refresh the page and sending will start again.",
+    "reload": "Refresh page",
+    "retryNow": "Send now",
+    "synced": "All ratings saved offline have been sent",
+    "rejected": "Some changes made offline were not saved: {error}",
+    "completeWaitQueue": "You can finish the session once all ratings have been sent.",
+    "completeWaitOnline": "You can finish the session once the connection is back.",
+    "noteQueued": "Saved on the device — will be sent when the connection is back",
+    "actionOffline": "No connection. Check your internet connection and try again.",
+    "leaveWarning": "Not all ratings have been sent. They are saved on this device and will be sent when you open the session again."
+  },
+  "install": {
+    "button": "How to install on a tablet",
+    "buttonInstalled": "Tablet setup",
+    "title": "The child’s screen on a tablet",
+    "description": "Tips for adults: how to add the session screen to the home screen and prepare the tablet.",
+    "installNow": "Install",
+    "installed": "The child’s screen is already installed on this device.",
+    "installSection": "Home screen icon",
+    "installLead": "The session screen will open full-screen, without the address bar, and will keep working through short connection drops.",
+    "ios": "iPad and iPhone (Safari)",
+    "ios1": "Open this page in <b>Safari</b>.",
+    "ios2": "Tap <b>Share</b> — the square with an arrow pointing up.",
+    "ios3": "Choose <b>Add to Home Screen</b> and tap <b>Add</b>.",
+    "android": "Android (Chrome)",
+    "android1": "Tap the <b>⋮</b> menu in the top-right corner.",
+    "android2": "Choose <b>Install app</b> or <b>Add to Home screen</b>.",
+    "android3": "Confirm — a <b>NUKS — session</b> icon will appear on the home screen.",
+    "desktop": "Computer (Edge, Chrome)",
+    "desktop1": "Click the install icon in the address bar, or open the browser menu and choose <b>Install</b>.",
+    "otherDevices": "Other devices",
+    "lockSection": "So the child can’t leave the session",
+    "lockIos": "<b>iPad:</b> Settings → Accessibility → <b>Guided Access</b> — turn it on and set a passcode. During the session, triple-click the side button (or the Home button) and tap Start.",
+    "lockAndroid": "<b>Android:</b> Settings → Security → <b>App pinning</b>. Open the session screen, then Overview → app icon → Pin.",
+    "lockApp": "The child’s screen itself has no navigation: it can only be exited with a long press on the lock in the corner and an adult’s code.",
+    "prepSection": "Before the session",
+    "prepLock": "Auto-Lock: “Never” or at least 30 minutes (the session screen also asks to stay awake, but not all tablets support this).",
+    "prepSound": "Volume at about half, silent mode off. Check the voice-over with the “Listen again” button.",
+    "prepPower": "Battery at least 50% or the tablet on charge.",
+    "offlineSection": "If the internet drops",
+    "offlineText": "The child’s screen keeps working: the animal videos are saved on the tablet, and “Done!” check-ins are sent automatically when the connection is back. A new session can’t be connected without internet.",
+    "offlineCheck": "Check in advance: open a session, turn on airplane mode, check off a station, turn airplane mode off — the star will appear on the specialist’s screen too.",
+    "close": "Got it"
+  },
+  "offline": {
+    "metaTitle": "No connection",
+    "title": "No internet connection",
+    "text": "This page hasn’t been saved on the device yet. It will open by itself as soon as the connection is back.",
+    "kidHint": "A session screen that was already opened on this tablet works offline too.",
+    "lessonHint": "If you were running a session, the ratings are saved on the device and will be sent when you open the session again.",
+    "retry": "Try again",
+    "waiting": "Waiting for connection…",
+    "back": "Back",
+    "bearAlt": "Bear cub"
+  },
+  "kidApp": {
+    "name": "NUKS — session",
+    "shortName": "NUKS session"
+  },
+  "resume": {
+    "button": "Back to the session: {name}",
+    "label": "Return to {name}’s unfinished session on this tablet"
+  }
+}

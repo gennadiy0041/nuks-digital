@@ -2,13 +2,14 @@
 
 import { useState, useTransition } from "react";
 import { Loader2, Lock } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { CATALOG, MANUAL_CARD_TEXT, domainName, domainsByWeight, exerciseText, type Category } from "@nuks/engine";
 import { updateChildAction } from "@/app/app/children/[id]/edit/actions";
 import { DemoBadge } from "@/components/cabinet/demo-badge";
 import { CheckCard, ProfileFields, clearProfileErrors, type ProfileErrors, type ProfileValue } from "@/components/cabinet/child-fields";
 import { isAllowedAge } from "@/components/cabinet/child-rules";
+import { toLang } from "@/components/lesson/format";
 import { Button } from "@/components/ui/button";
 
 const GROUPS: Category[] = ["neuro", "cognitive", "finish"];
@@ -29,6 +30,7 @@ export function ChildEditForm({
   disabled: boolean;
 }) {
   const t = useTranslations("cabinet");
+  const lang = toLang(useLocale());
   const [profile, setProfile] = useState<ProfileValue>(initial);
   const [blocked, setBlocked] = useState<string[]>(initialBlocked);
   const [errors, setErrors] = useState<ProfileErrors>({});
@@ -115,7 +117,7 @@ export function ChildEditForm({
                 </legend>
                 <div className="grid gap-2 md:grid-cols-2">
                   {items.map((ex) => {
-                    const name = exerciseText(ex).name;
+                    const name = exerciseText(ex, lang).name;
                     return (
                       <CheckCard
                         key={ex.id}
@@ -133,7 +135,7 @@ export function ChildEditForm({
                           t("edit.difficulty", { value: ex.difficulty }),
                           domainsByWeight(ex)
                             .slice(0, 2)
-                            .map((d) => domainName(d, "ru", true))
+                            .map((d) => domainName(d, lang, true))
                             .join(", "),
                         ].join(" · ")}
                       />
@@ -149,7 +151,7 @@ export function ChildEditForm({
               <Lock className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
               <div className="min-w-0 space-y-1">
                 <p className="flex flex-wrap items-center gap-2 text-[15px] font-medium">
-                  {exerciseText(MANUAL).name}
+                  {exerciseText(MANUAL, lang).name}
                   <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-muted-foreground">
                     {t("edit.manualTitle")}
                   </span>

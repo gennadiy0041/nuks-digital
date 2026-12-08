@@ -9,6 +9,7 @@ import {
   priorityDomains,
   type DomainCode,
   type DomainLevels,
+  type Lang,
 } from "@nuks/engine";
 import { z } from "zod";
 import type { AuthContext } from "@/lib/auth/context";
@@ -210,9 +211,9 @@ function isDemoExercise(ex: { status: string }): boolean {
 }
 
 /** Отчёт для родителя по ребёнку специалиста (доступ проверяется здесь). */
-export async function getParentReport(ctx: AuthContext, childId: string, period: ReportPeriod) {
+export async function getParentReport(ctx: AuthContext, childId: string, period: ReportPeriod, lang: Lang = "ru") {
   const child = await getAccessibleChild(ctx, childId);
-  const report = await buildParentReport(child, ctx.org.name, period);
+  const report = await buildParentReport(child, ctx.org.name, period, lang);
   return { child, report };
 }
 
@@ -224,6 +225,7 @@ export async function buildParentReport(
   child: { id: string; displayName: string; specialistId: string | null; organizationId: string },
   centerName: string,
   period: ReportPeriod,
+  lang: Lang = "ru",
 ): Promise<ParentReport> {
   const now = new Date();
   const from = period === "all" ? null : new Date(now.getTime() - period * 24 * 60 * 60 * 1000);
@@ -256,7 +258,7 @@ export async function buildParentReport(
       if (it.removed) continue;
       const ex = getExercise(it.exerciseId);
       if (!ex || isManual(ex)) continue;
-      const name = exerciseText(ex).name;
+      const name = exerciseText(ex, lang).name;
       if (it.stopped) {
         stops.push({
           exercise: name,
@@ -302,7 +304,7 @@ export async function buildParentReport(
     home: homeTasks
       .map((t) => getExercise(t.exerciseId))
       .filter((ex): ex is NonNullable<typeof ex> => !!ex && !isManual(ex))
-      .map((ex) => ({ id: ex.id, name: exerciseText(ex).name, demo: isDemoExercise(ex) })),
+      .map((ex) => ({ id: ex.id, name: exerciseText(ex, lang).name, demo: isDemoExercise(ex) })),
   };
   return report;
 }

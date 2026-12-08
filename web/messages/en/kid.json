@@ -1,0 +1,146 @@
+{
+  "meta": {
+    "title": "Session",
+    "pairTitle": "Connect a tablet"
+  },
+  "controls": {
+    "sound": "Sound",
+    "lock": "Exit for adults: press and hold for 2 seconds",
+    "offline": "No connection. Check-ins are saved on the tablet and will be sent automatically."
+  },
+  "start": {
+    "hello": "Hi, {name}!",
+    "subtitle": "Here’s our route for today",
+    "start": "Start",
+    "coachLabel": "{coach} is waving to you"
+  },
+  "map": {
+    "station": "Station {n} of {m}",
+    "go": "Let’s go!",
+    "title": "Route map",
+    "statusDone": "done",
+    "statusCurrent": "you are here",
+    "statusPending": "coming up",
+    "stationLabel": "Station {n}: {name} — {status}"
+  },
+  "station": {
+    "listen": "Listen again",
+    "hint": "Watch the grown-up and copy! When you’ve done it, tap “Done!”",
+    "done": "Done!",
+    "play": "Play",
+    "timer": "Exercise time",
+    "coachLabel": "{coach} is exercising with you"
+  },
+  "cheer": {
+    "0": "Great!",
+    "1": "You did it!",
+    "2": "Great job!"
+  },
+  "finish": {
+    "title": "Route complete!",
+    "starsLabel": "{count, plural, one {# star} other {# stars}}",
+    "xp": "+{xp} XP",
+    "level": "Level “{name}”",
+    "toNext": "to the “{name}” level",
+    "maxLevel": "The highest level!",
+    "badgeNew": "New badge"
+  },
+  "closed": {
+    "title": "This screen is closed",
+    "text": "The session has ended or the tablet was connected again. Please ask an adult to open the screen again.",
+    "enterCode": "Enter code"
+  },
+  "exit": {
+    "title": "Adult code",
+    "hint": "Enter 4 digits",
+    "wrong": "That code didn’t work",
+    "wait": "Too many attempts. Please wait a couple of minutes.",
+    "offline": "No connection. Please try again.",
+    "cancel": "Cancel",
+    "erase": "Delete",
+    "digit": "Digit {d}",
+    "leaving": "Exiting…"
+  },
+  "pair": {
+    "title": "Connect a tablet",
+    "subtitle": "Enter the 8 digits from the specialist’s screen",
+    "codeLabel": "Connection code",
+    "error": "That code didn’t work — check it and try again",
+    "wait": "Too many attempts. Wait a few minutes or point the tablet’s camera at the QR code on the specialist’s screen.",
+    "offline": "No connection to the server. Check your internet connection.",
+    "erase": "Delete",
+    "digit": "Digit {d}",
+    "connecting": "Connecting…",
+    "coachLabel": "The bear cub is waiting for the code"
+  },
+  "games": {
+    "next": "Next",
+    "start": "Start",
+    "listen": "Listen again",
+    "result": "Great job!",
+    "stars": "{count, plural, one {# star} other {# stars}}",
+    "gonogo": {
+      "title": "Sharp Eye",
+      "intro": "Tap when you see the sun. When you see a cloud, don’t tap.",
+      "tap": "tap",
+      "noTap": "don’t tap",
+      "speed": "Speed (an adult chooses)",
+      "normal": "normal",
+      "slow": "slow",
+      "practice": "Practice",
+      "practiceSun": "Sun — tap!",
+      "practiceCloud": "Cloud — don’t tap",
+      "practiceDone": "You did it! Now let’s play.",
+      "play": "Play",
+      "field": "Game area. Tap anywhere when you see the sun.",
+      "sun": "Sun",
+      "cloud": "Cloud",
+      "progress": "Picture {n} of {m}"
+    },
+    "fireflies": {
+      "title": "Fireflies",
+      "intro": "Watch which fireflies light up. Then tap them in the same order.",
+      "watch": "Watch",
+      "yourTurn": "Your turn!",
+      "again": "Let’s try again!",
+      "great": "Great!",
+      "cell": "Firefly {n}",
+      "chain": "Chain: {n}"
+    }
+  },
+  "voice": {
+    "start": "Let’s go! Our route is waiting.",
+    "finish": "Route complete! Great job!"
+  },
+  "launch": {
+    "title": "Child’s screen",
+    "description": "The child sees the route and the animal coach, hears prompts and taps “Done!”. The child’s screen follows along with you automatically.",
+    "openHere": "Open on this device",
+    "pairTablet": "Connect the child’s tablet",
+    "opening": "Opening…",
+    "pairTitle": "Connecting a tablet",
+    "scan": "Point the tablet’s camera at the QR code",
+    "orCode": "or open {url} on the tablet and enter the code",
+    "codeLabel": "Connection code",
+    "expiresIn": "The code is valid for {min} more min",
+    "expired": "The code has expired",
+    "newCode": "New code",
+    "waiting": "Waiting for the tablet…",
+    "paired": "Tablet connected",
+    "pairedAt": "The child’s screen was opened at {time}",
+    "revoked": "Devices previously connected to this session have been disconnected.",
+    "hide": "Hide",
+    "qrTitle": "QR code: the child’s screen for this session",
+    "exitTitle": "Exiting kid mode",
+    "exitHint": "Press and hold the lock in the corner of the screen for 2 seconds, then enter the adult code. The exit code can be changed in",
+    "settings": "Settings",
+    "defaultPin": "The default code is in use — set your own.",
+    "showPin": "Show code",
+    "hidePin": "Hide code",
+    "pinHidden": "Exit code: ••••",
+    "pinShown": "Exit code: {pin}",
+    "closed": "The session is over — the child’s screen can no longer be opened.",
+    "stopped": "The legal guardian withdrew consent — the child’s screen is unavailable.",
+    "error": "That didn’t work. Check your connection and try again."
+  }
+}

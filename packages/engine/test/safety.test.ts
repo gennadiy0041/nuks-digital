@@ -104,7 +104,7 @@ describe("жёсткие фильтры безопасности (§6.2)", () =>
       "Не удалось определить возраст ребёнка: проверьте год и месяц рождения в профиле. Возрастной диапазон упражнения 5–10 лет.",
     );
     expect(formatReason({ code: "excl.ageUnknown", params: { min: 5, max: 10 } }, "en")).toBe(
-      "The child's age could not be determined: check the birth year and month in the profile. The exercise age range is 5–10 years.",
+      "The child’s age could not be determined: check the birth year and month in the profile. The exercise age range is 5–10 years.",
     );
   });
 

@@ -1,8 +1,9 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart } from "recharts";
 import { DOMAIN_CODES, domainName, type DomainLevels } from "@nuks/engine";
+import { toLang } from "@/components/lesson/format";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 
 const LINE = 13;
@@ -40,8 +41,9 @@ function AngleTick(props: {
  */
 export function DomainRadar({ levels, baseline }: { levels: DomainLevels; baseline?: DomainLevels | null }) {
   const t = useTranslations("cabinet");
+  const lang = toLang(useLocale());
   const data = DOMAIN_CODES.map((d) => ({
-    domain: domainName(d, "ru", true),
+    domain: domainName(d, lang, true),
     current: levels[d],
     ...(baseline ? { first: baseline[d] } : {}),
   }));
@@ -49,7 +51,7 @@ export function DomainRadar({ levels, baseline }: { levels: DomainLevels; baseli
     current: { label: t("profile.radarNow"), color: "var(--denim)" },
     first: { label: t("profile.radarFirst"), color: "var(--muted-foreground)" },
   } satisfies ChartConfig;
-  const summary = DOMAIN_CODES.map((d) => `${domainName(d, "ru", true)} ${levels[d]}`).join(", ");
+  const summary = DOMAIN_CODES.map((d) => `${domainName(d, lang, true)} ${levels[d]}`).join(", ");
 
   return (
     <figure className="w-full">

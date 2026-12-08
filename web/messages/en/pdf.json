@@ -1,0 +1,108 @@
+{
+  "appName": "NUKS Digital",
+  "kind": {
+    "parent": "Parent report",
+    "specialist": "Specialist report"
+  },
+  "docTitle": "{kind} — {name}",
+  "heading": "How the sessions are going",
+  "period": {
+    "range": "{from} to {to}",
+    "allRange": "for all time, up to {to}"
+  },
+  "meta": {
+    "center": "Center",
+    "specialist": "Specialist",
+    "date": "Report date",
+    "none": "—"
+  },
+  "did": {
+    "title": "What we did",
+    "lessons": "{count, plural, =0 {There were no sessions in this period.} one {There was # session in this period.} other {There were # sessions in this period.}}",
+    "exercises": "Exercises in the sessions:",
+    "notStarted": "Sessions haven’t started yet. The report will fill in after the first sessions."
+  },
+  "better": {
+    "title": "What is going better",
+    "note": "Based on the specialist’s observations in this period:",
+    "empty": "It’s too early to talk about changes — the specialist is still observing."
+  },
+  "working": {
+    "title": "What we keep working on",
+    "titleStart": "What we will work on"
+  },
+  "pauses": {
+    "title": "When we took a break",
+    "item": "“{exercise}”: {reason}.",
+    "note": "This happens. We choose the load carefully and will come back to the exercise later.",
+    "reasons": {
+      "discomfort": "we stopped because the child felt uncomfortable",
+      "tired": "we stopped because the child was tired",
+      "refusal": "we stopped because the child didn’t want to continue",
+      "safety": "we stopped to keep the session safe",
+      "other": "we stopped at the specialist’s decision"
+    }
+  },
+  "home": {
+    "title": "What to do at home",
+    "intro": "The specialist assigned these exercises for practice at home. If anything worries you, stop and tell the specialist.",
+    "none": "The specialist hasn’t assigned any exercises for home yet. When they do, instructions and safety rules will appear here.",
+    "how": "How to do it",
+    "safety": "Safety",
+    "stopIf": "Stop the exercise if",
+    "coach": "Coach: {name}",
+    "minutes": "{count, plural, one {# minute} other {# minutes}}",
+    "equipment": "You will need: {value}",
+    "note": "Specialist’s comment",
+    "done": "{count, plural, one {Checked off as “we did it”: # time in this period} other {Checked off as “we did it”: # times in this period}}",
+    "video": "Videos with the animal coach are in the NUKS Digital parent portal."
+  },
+  "demo": {
+    "tag": "demo",
+    "note": "Exercises marked “demo” come from a demonstration set and still need review by the authors of the NUKS method."
+  },
+  "disclaimer": "This report is based on the specialist’s observations. It is not a diagnosis or a medical report.",
+  "specialist": {
+    "title": "For the specialist",
+    "subtitle": "Digital profile and sessions for the period.",
+    "levels": {
+      "title": "Domain levels, 0–100",
+      "legend": "The bar shows the current level; the dark tick shows the level at the start of the period.",
+      "asOf": "Latest data: {date}",
+      "change": "{value} over the period",
+      "noChange": "no change",
+      "none": "The initial assessment hasn’t been done yet — no levels so far."
+    },
+    "lessons": {
+      "title": "Sessions in the period",
+      "date": "Date",
+      "rated": "Rated",
+      "stopped": "Stopped",
+      "avgQ": "Average rating 0–3",
+      "noScore": "—",
+      "none": "There were no sessions in this period.",
+      "shown": "Showing the latest {shown} of {total}."
+    },
+    "ai": "Levels 0–100 are calculated by the AI module from the specialist’s assessment (0–3 scale) and the session results. They are a working guide for planning, not a diagnosis or a norm. The specialist makes the decision at every step.",
+    "confidential": "Contains the child’s personal data. Store and share it with care.",
+    "parentPart": "Below is the same text as in the parent report."
+  },
+  "footer": {
+    "line": "{app} · {kind} · {name}",
+    "page": "Page {page} of {total}"
+  },
+  "download": {
+    "button": "Download PDF",
+    "buttonHint": "Parent PDF for the selected period",
+    "specialistTitle": "Specialist version",
+    "specialistText": "The same report plus the levels of all six domains and a list of sessions with the average 0⁠–⁠3 rating.",
+    "specialistButton": "Download specialist PDF"
+  },
+  "errors": {
+    "unauthorized": "Sign in to NUKS Digital to download the report.",
+    "notFound": "The report was not found, or you don’t have access to it.",
+    "stopped": "Processing of the child’s data has stopped: the legal guardian withdrew consent. No new report is generated.",
+    "badRequest": "Invalid report parameters.",
+    "failed": "Couldn’t prepare the PDF. Please try again in a minute."
+  }
+}

@@ -1,7 +1,8 @@
 import { Archive, CircleCheck, ShieldOff } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { CONSTRAINTS, GOALS, constraintSource, type ConstraintKey, type CoachKey } from "@nuks/engine";
+import { useLocale, useTranslations } from "next-intl";
+import { constraintName, constraintSource, goalName, type ConstraintKey, type CoachKey, type GoalKey } from "@nuks/engine";
 import { CoachImage } from "@/components/coach-image";
+import { toLang } from "@/components/lesson/format";
 import { cn } from "@/lib/utils";
 
 /** Заголовок страницы кабинета: h1, подзаголовок и действия справа (на телефоне — под заголовком). */
@@ -96,17 +97,15 @@ export function ChildStatusBadge({ status, className }: { status: string; classN
   );
 }
 
-const GOAL_NAME = new Map(GOALS.map((g) => [g.key as string, g.name]));
-const CONSTRAINT_NAME = new Map(CONSTRAINTS.map((c) => [c.key as string, c.name]));
-
-/** Цели семьи — мягкие джинсовые чипы. */
+/** Цели семьи — мягкие джинсовые чипы (незнакомый ключ выводится как есть). */
 export function GoalChips({ goals, className }: { goals: string[]; className?: string }) {
+  const lang = toLang(useLocale());
   if (goals.length === 0) return null;
   return (
     <ul className={cn("flex flex-wrap gap-1.5", className)}>
       {goals.map((g) => (
         <li key={g} className="rounded-full bg-accent px-2.5 py-1 text-xs font-medium text-accent-foreground">
-          {GOAL_NAME.get(g) ?? g}
+          {goalName(g as GoalKey, lang)}
         </li>
       ))}
     </ul>
@@ -123,14 +122,15 @@ export function ConstraintChips({
   withSource?: boolean;
   className?: string;
 }) {
+  const lang = toLang(useLocale());
   if (constraints.length === 0) return null;
   if (withSource) {
     return (
       <ul className={cn("space-y-2", className)}>
         {constraints.map((c) => (
           <li key={c} className="rounded-xl border bg-secondary/40 px-3 py-2">
-            <p className="text-sm font-medium">{CONSTRAINT_NAME.get(c) ?? c}</p>
-            <p className="text-xs text-muted-foreground">{constraintSource(c as ConstraintKey)}</p>
+            <p className="text-sm font-medium">{constraintName(c as ConstraintKey, lang)}</p>
+            <p className="text-xs text-muted-foreground">{constraintSource(c as ConstraintKey, lang)}</p>
           </li>
         ))}
       </ul>
@@ -140,7 +140,7 @@ export function ConstraintChips({
     <ul className={cn("flex flex-wrap gap-1.5", className)}>
       {constraints.map((c) => (
         <li key={c} className="rounded-full border border-border bg-secondary/60 px-2.5 py-1 text-xs font-medium text-foreground">
-          {CONSTRAINT_NAME.get(c) ?? c}
+          {constraintName(c as ConstraintKey, lang)}
         </li>
       ))}
     </ul>

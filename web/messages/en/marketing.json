@@ -1,0 +1,568 @@
+{
+  "meta": {
+    "landingTitle": "NUKS Digital — a digital development pathway based on the NUKS method",
+    "landingDescription": "A platform for special education teachers, psychologists and speech therapists working with children aged 4–10 with developmental delay: assessment, a digital profile, an AI plan that explains every decision, sessions led by an animal coach, and a clear report for parents.",
+    "loginTitle": "Sign in",
+    "loginDescription": "Sign in to the NUKS Digital specialist workspace.",
+    "registerTitle": "Sign up",
+    "registerDescription": "A NUKS Digital workspace for a center or an independent specialist.",
+    "demoTitle": "Demo",
+    "demoDescription": "Open your own demo center with three fictional children and a session history. No installation or sign-up needed.",
+    "privacyTitle": "Privacy",
+    "privacyDescription": "What data NUKS Digital stores, why, where and for how long, and what your rights are.",
+    "ogAlt": "NUKS Digital: eight felted-wool animal coaches on a shelf"
+  },
+  "skipLink": "Skip to content",
+  "optional": "optional",
+  "header": {
+    "home": "NUKS Digital — home",
+    "nav": "Site sections",
+    "menuOpen": "Open menu",
+    "menuClose": "Close menu",
+    "login": "Sign in",
+    "cabinet": "To workspace",
+    "demo": "Try the demo",
+    "demoShort": "Demo",
+    "links": {
+      "how": "How it works",
+      "forWhom": "Who it’s for",
+      "safety": "Safety",
+      "evidence": "Field testing",
+      "pricing": "Pricing",
+      "team": "Team",
+      "pilot": "Pilot"
+    }
+  },
+  "hero": {
+    "eyebrow": "The NUKS method · children aged 4–⁠10 with developmental delay",
+    "title": "A child’s digital development pathway: from assessment to the parent report",
+    "lead": "NUKS Digital helps special education teachers, psychologists and speech therapists run remedial and developmental sessions: assessment, a digital profile, an AI plan that explains every decision, and sessions where an animal coach demonstrates each exercise.",
+    "decides": "The specialist makes the decision at every step.",
+    "ctaDemo": "Try the demo",
+    "ctaPilot": "Apply for the pilot",
+    "note": "The demo opens in one click, with no sign-up or installation. The children in the demo are fictional.",
+    "shelfCaption": "Eight felted-wool animal coaches show the child each exercise “like a mirror”"
+  },
+  "problem": {
+    "eyebrow": "Why it matters",
+    "title": "Many children need support, and there are not enough specialists",
+    "children": "children with special educational needs in Kazakhstan",
+    "childrenValue": "237 217",
+    "childrenSource": "PMPC data",
+    "zpr": "the largest group — children with developmental delay (DD)",
+    "zprValue": "DD",
+    "teachers": "shortage of special education teachers",
+    "teachersValue": "3 408",
+    "answer": "NUKS Digital does not replace the specialist. It takes over preparation and record-keeping — choosing exercises with explanations, recording results, tracking progress and reporting to parents — so the specialist can focus on the child."
+  },
+  "how": {
+    "eyebrow": "How it works",
+    "title": "One cycle — from observation to the parent report",
+    "steps": {
+      "assessment": {
+        "title": "Assessment",
+        "text": "An 18-item observation checklist on a 0–⁠3 scale. It is the specialist’s structured observation, not a diagnostic test."
+      },
+      "profile": {
+        "title": "Digital profile",
+        "text": "Six domains: motor skills and balance, coordination, fine motor skills, attention, memory and self-regulation — each on a 0–⁠100 scale."
+      },
+      "plan": {
+        "title": "AI plan with explanations",
+        "text": "Strict safety rules come first, then exercises are matched to needs and a manageable level of difficulty. Every exercise comes with an explanation, and every exclusion with a reason. The specialist decides whether to accept, replace or remove."
+      },
+      "lesson": {
+        "title": "A session on two screens",
+        "text": "The specialist sees instructions, a timer, safety measures and “stop if”. The child sees an animal coach demonstrating the exercise “like a mirror”."
+      },
+      "measure": {
+        "title": "Every exercise is a measurement",
+        "text": "A 0–⁠3 rating, engagement, and a stop signal with a reason. Mini-games record their results automatically. The profile updates and the difficulty adjusts."
+      },
+      "report": {
+        "title": "Progress and the parent report",
+        "text": "Progress by domain and a report in plain language — no percentages or jargon. If the specialist changes, the child’s history is not lost."
+      }
+    },
+    "loop": "The cycle repeats: the results of each session update the profile, and the next plan takes them into account."
+  },
+  "audiences": {
+    "eyebrow": "Who it’s for",
+    "title": "For everyone around the child",
+    "specialists": {
+      "title": "Specialists",
+      "subtitle": "special education teachers, psychologists, speech therapists",
+      "points": [
+        "An AI session plan that explains every exercise — you make the call",
+        "Step-by-step guidance: instructions, a timer, safety measures",
+        "Progress tracking and the parent report are built from session results"
+      ]
+    },
+    "centers": {
+      "title": "Centers",
+      "subtitle": "heads and teams",
+      "points": [
+        "All of the center’s children and their history — in one place",
+        "The child’s history is kept when the specialist changes",
+        "An activity log: who opened a child’s profile and when"
+      ]
+    },
+    "parents": {
+      "title": "Parents",
+      "subtitle": "and legal guardians",
+      "points": [
+        "A report in plain language — no percentages or jargon",
+        "Consent can be withdrawn at any time — processing stops",
+        "Minimal data about the child: no diagnoses and no IIN"
+      ]
+    },
+    "children": {
+      "title": "Children aged 4–⁠10",
+      "subtitle": "including those who can’t read yet",
+      "points": [
+        "An animal coach demonstrates the exercise; instructions are read aloud",
+        "Only encouragement — no red crosses",
+        "Calm colors; nothing flashes"
+      ]
+    }
+  },
+  "kid": {
+    "eyebrow": "What the child sees",
+    "title": "The child’s screen: the animal shows rather than tells",
+    "lead": "Many children aged 4–⁠10 can’t read yet, and some are sensitive to sensory input. That’s why the child’s screen has minimal text, large buttons and calm colors.",
+    "points": [
+      "Every instruction is read aloud, with a “Listen again” button",
+      "The coach faces the child and shows the movement “like a mirror”",
+      "Only encouragement: no red crosses and never the word “wrong”",
+      "Nothing flashes, the “reduce motion” setting is respected, and sounds are soft and can be turned off",
+      "Only the child’s name is on the screen — no ads, external links or analytics",
+      "Leaving the session takes a long press and an adult’s code"
+    ],
+    "games": "The mini-games “Sharp Eye” and “Fireflies” record their results in the session automatically.",
+    "previewLabel": "Sample child screen",
+    "previewChild": "Amir",
+    "previewStation": "Station {current} of {total}",
+    "previewListen": "Listen again",
+    "previewDone": "Done",
+    "previewMirror": "like a mirror",
+    "previewNote": "Sample screen: the demo child is fictional and the exercise is for demonstration only."
+  },
+  "safety": {
+    "eyebrow": "Safety and ethics",
+    "title": "The specialist decides. The system helps and explains",
+    "items": {
+      "diagnosis": {
+        "title": "No diagnoses",
+        "text": "The system does not diagnose and is not a medical device."
+      },
+      "specialist": {
+        "title": "The specialist decides",
+        "text": "The AI module only suggests and explains. The specialist decides whether to accept, replace or remove an exercise — at every step."
+      },
+      "manual": {
+        "title": "Craniosacral techniques are not digitized",
+        "text": "They are performed in person only. The system does not plan them or share them with parents."
+      },
+      "explained": {
+        "title": "Every decision is explained",
+        "text": "Why an exercise is in the plan and why another was excluded — in plain language, for every item."
+      },
+      "tested": {
+        "title": "1 000 profiles, zero violations",
+        "text": "1 000 random test profiles — not a single safety rule violation. The check runs automatically (CI) on every code change."
+      },
+      "data": {
+        "title": "Minimal data",
+        "text": "First name or nickname, year and month of birth, goals, and limitations without diagnoses. We do not collect IINs. Data on real children is stored only on servers in Kazakhstan."
+      }
+    },
+    "privacyLink": "How we handle data"
+  },
+  "evidence": {
+    "eyebrow": "Field testing and documents",
+    "title": "What the method already has",
+    "approbation": "Field testing of the method",
+    "school": "School No. 14, Kokshetau, grade 1, 2023–⁠2024 school year",
+    "maturityValue": "6 of 7",
+    "maturity": "the level of school readiness rose in 6 of 7 children",
+    "selfEsteemValue": "0 of 5",
+    "selfEsteem": "children with low self-esteem: now 0 of 5 (previously 4)",
+    "rodina": "School in the village of Rodina — positive progress.",
+    "caveat": "This is field testing of the paper-based method in a small group without a control group, not proof that the platform is effective.",
+    "docsTitle": "Documents",
+    "docs": {
+      "directors": "Letters from school principals",
+      "reviews": "3 expert reviews",
+      "copyright": "Copyright certificate No. 57538",
+      "consent": "Written consent from both authors of the method"
+    }
+  },
+  "pricing": {
+    "eyebrow": "Pricing",
+    "title": "Prices after the pilot",
+    "badge": "preliminary",
+    "perMonth": "per month",
+    "center": {
+      "name": "Center",
+      "price": "19 900 ₸",
+      "text": "For a development center or school where several specialists work with children."
+    },
+    "private": {
+      "name": "Independent specialist",
+      "price": "from 3 900 ₸",
+      "text": "For a special education teacher, psychologist or speech therapist in private practice."
+    },
+    "pilot": {
+      "name": "Free pilot",
+      "price": "0 ₸",
+      "period": "February–⁠May 2027",
+      "text": "The pilot will run at 2 sites. Submit a request if you would like to take part or learn more.",
+      "cta": "Submit a request"
+    },
+    "note": "Prices are preliminary and may change after the pilot. There is no online payment: you submit a request and we activate the plan manually. The demo is free and needs no sign-up."
+  },
+  "team": {
+    "eyebrow": "Team",
+    "title": "Who builds NUKS Digital",
+    "members": {
+      "ulan": {
+        "name": "Ulan Zhazitov",
+        "role": "Team captain, project lead",
+        "initials": "UZ"
+      },
+      "gennadiy": {
+        "name": "Gennadiy Kozlov",
+        "role": "Project mentor",
+        "initials": "GK"
+      },
+      "zakhlebaeva": {
+        "name": "V. V. Zakhlebaeva",
+        "role": "Author of the NUKS method, consultant",
+        "initials": "VZ"
+      },
+      "panchuk": {
+        "name": "Yu. I. Panchuk",
+        "role": "Author of the NUKS method, consultant",
+        "initials": "YP"
+      }
+    },
+    "note": "The NUKS method was developed by V. V. Zakhlebaeva and Yu. I. Panchuk. It is being digitized with the written consent of both authors."
+  },
+  "pilot": {
+    "eyebrow": "Pilot",
+    "title": "Apply for the free pilot",
+    "lead": "The free pilot will run at 2 sites from February to May 2027. Leave your contact details — we will tell you more and answer your questions.",
+    "contactNote": "The form is the fastest way to reach the team.",
+    "formLabel": "Pilot application form",
+    "name": "Your name",
+    "org": "Organization",
+    "city": "City",
+    "role": "Your role",
+    "rolePlaceholder": "Choose a role",
+    "roles": {
+      "defectologist": "Special education teacher",
+      "psychologist": "Psychologist",
+      "speech": "Speech therapist",
+      "head": "Head of a center or school",
+      "private": "Independent specialist",
+      "parent": "Parent",
+      "other": "Other"
+    },
+    "contact": "How can we reach you",
+    "contactHint": "Phone, email or Telegram",
+    "message": "Message",
+    "messageHint": "What would you like to know or try",
+    "honeypot": "Website (leave this field empty)",
+    "consent": "By submitting this request, you agree that we will use this data only to reply about the pilot. <link>Privacy policy</link>",
+    "submit": "Submit request",
+    "pending": "Sending…",
+    "successTitle": "Thank you! Your request has been sent",
+    "successText": "We will contact you: {contact}",
+    "again": "Submit another request",
+    "errors": {
+      "invalid": "Check the fields marked below.",
+      "nameRequired": "Tell us how to address you",
+      "contactRequired": "Leave a phone number, email or Telegram",
+      "contactInvalid": "This doesn’t look like a phone number, email or Telegram",
+      "tooLong": "The text is too long",
+      "rateLimited": "Too many requests from this address. Please try again in an hour.",
+      "generic": "Could not send the request. Please try again."
+    }
+  },
+  "footer": {
+    "tagline": "A digital development pathway based on the NUKS method",
+    "disclaimer": "The system does not diagnose and is not a medical device. The specialist makes the decision at every step.",
+    "demoNote": "In the demo, the children’s data is fictional, and the exercises and checklist are for demonstration only and need review by the method’s authors.",
+    "method": "The NUKS method was developed by V. V. Zakhlebaeva and Yu. I. Panchuk. The method’s content belongs to its authors.",
+    "nav": "Service links",
+    "privacy": "Privacy",
+    "login": "Sign in",
+    "register": "Sign up",
+    "demo": "Demo",
+    "copyright": "© 2026 NUKS Digital"
+  },
+  "auth": {
+    "email": "Email",
+    "emailPlaceholder": "name@example.com",
+    "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "emailInvalid": "Enter an email address, for example name@example.com",
+    "checkFields": "Check the fields marked below.",
+    "rateLimited": "Too many attempts. Wait a few minutes and try again.",
+    "alreadySignedIn": "You are already signed in.",
+    "toCabinet": "Go to workspace"
+  },
+  "login": {
+    "title": "Sign in to your workspace",
+    "subtitle": "For specialists and center heads",
+    "nextNote": "Sign in to continue.",
+    "submit": "Sign in",
+    "pending": "Signing in…",
+    "errors": {
+      "invalidCredentials": "Incorrect email or password.",
+      "passwordRequired": "Enter your password",
+      "generic": "Could not sign in. Please try again."
+    },
+    "noAccount": "Don’t have an account?",
+    "register": "Sign up",
+    "tryDemo": "Want to look around first?",
+    "demo": "Open the demo"
+  },
+  "register": {
+    "title": "Sign up",
+    "subtitle": "A workspace for a center or an independent specialist. Right after signing up, you can add a child and carry out an initial assessment.",
+    "name": "First and last name",
+    "passwordHint": "At least 8 characters",
+    "kind": "Who are you",
+    "kindCenter": "Center",
+    "kindCenterHint": "head and specialists",
+    "kindPrivate": "Independent specialist",
+    "kindPrivateHint": "own practice",
+    "orgName": "Center name",
+    "orgPlaceholder": "For example: Balapan Development Center",
+    "city": "City",
+    "jobTitle": "Job title",
+    "jobTitleHint": "For example: special education teacher, psychologist, speech therapist",
+    "jobTitles": [
+      "Special education teacher",
+      "Psychologist",
+      "Speech therapist",
+      "Head of center"
+    ],
+    "agree": "I have read the <link>privacy policy</link> and will enter a child’s data only with the consent of their legal guardian.",
+    "submit": "Create account",
+    "pending": "Creating your workspace…",
+    "errors": {
+      "nameRequired": "Enter your first and last name",
+      "passwordShort": "The password must be at least 8 characters long",
+      "passwordLong": "The password is too long — 128 characters maximum",
+      "orgRequired": "Enter the center name",
+      "agreeRequired": "You need to accept the privacy policy",
+      "emailTaken": "An account with this email already exists. Sign in or use a different email.",
+      "tooLong": "The text is too long",
+      "rateLimited": "Too many sign-ups from this address. Please try again in an hour.",
+      "generic": "Could not create the account. Please try again."
+    },
+    "haveAccount": "Already have an account?",
+    "login": "Sign in"
+  },
+  "demo": {
+    "eyebrow": "A demo to explore",
+    "title": "Your own demo center in one click",
+    "lead": "Walk through the specialist’s whole journey: the child’s profile, the AI plan, a session with the child’s screen, progress tracking and the parent report.",
+    "points": {
+      "sandbox": {
+        "title": "Your own sandbox",
+        "text": "A demo center with three fictional children and a session history. Other visitors can’t see it."
+      },
+      "tour": {
+        "title": "A short tour",
+        "text": "Tips guide you through the main screens — you can close them at any time."
+      },
+      "expires": {
+        "title": "Deleted after 24 hours",
+        "text": "The sandbox and everything you do in it are deleted automatically."
+      },
+      "install": {
+        "title": "Nothing to install",
+        "text": "Works in the browser on a computer, tablet or phone. No sign-up required."
+      }
+    },
+    "childrenTitle": "Who is waiting in the demo",
+    "childrenNote": "The children are fictional",
+    "childSessions": "{count, plural, one {# session} other {# sessions}} in the history · a session today",
+    "childAssessed": "Assessment done, no sessions yet",
+    "submit": "Open the demo",
+    "pending": "Preparing your sandbox…",
+    "pendingHint": "This will take a few seconds",
+    "alreadyIn": "You are already in the demo workspace.",
+    "signedInNote": "You are currently signed in to your own workspace. The demo opens under a separate demo account — you will need to sign in to your workspace again afterwards.",
+    "badge": "No sign-up · deleted after 24 hours",
+    "backToCabinet": "Back to workspace",
+    "haveAccount": "Already have an account?",
+    "login": "Sign in",
+    "disclaimer": "Demo version: the children’s data is fictional and the exercises are for demonstration only. The system does not diagnose and is not a medical device.",
+    "errors": {
+      "disabled": "The demo is turned off on this server.",
+      "rateLimited": "Too many demo sign-ins from this address. Please try again in an hour.",
+      "generic": "Could not create the demo. Please try again."
+    }
+  },
+  "privacy": {
+    "eyebrow": "Privacy",
+    "title": "How we handle data",
+    "updated": "Version of 8 December 2026",
+    "intro": "NUKS Digital is a platform for specialists who work with children. We collect minimal data, and we store data on real children only in Kazakhstan. Here, in plain words: what we store, why, where and for how long, and what your rights are.",
+    "summaryTitle": "In brief",
+    "summary": [
+      "We collect the minimum: the child’s first name or nickname, year and month of birth, goals, limitations without diagnoses, and session results.",
+      "We do not collect IINs, diagnoses, photos, videos or geolocation; we never turn on the camera or microphone.",
+      "Data on real children is stored only on servers in Kazakhstan.",
+      "No ads, analytics or trackers — only technical cookies.",
+      "The legal guardian’s consent can be withdrawn at any time — processing stops."
+    ],
+    "tocTitle": "Contents",
+    "sections": {
+      "data": {
+        "title": "What data we store",
+        "childTitle": "About the child",
+        "child": [
+          "First name or nickname — so the specialist and the child see how to address the child on screen.",
+          "Year and month of birth, without the day — to match exercises to the child’s age.",
+          "The family’s goals, chosen from a list — to select exercises.",
+          "Load limitations without diagnoses (vestibular, physical, fatigue, sensitivity to sounds) and how they became known — for the safety rules.",
+          "Observation and session results: 0–⁠3 scores, engagement, stop signals, mini-game results — for the profile, the plan and the report."
+        ],
+        "consentTitle": "About consent",
+        "consent": "The version of the consent text, who gave consent and who entered it into the system, when and to what it was given, and any withdrawal of consent.",
+        "staffTitle": "About specialists",
+        "staff": "Name, email and password — stored as an argon2id hash; we never store the password itself.",
+        "journalTitle": "Activity log",
+        "journal": "Who did what in the system and when, including every view of a child’s profile.",
+        "requestsTitle": "Requests from the website",
+        "requests": "Name, organization, city, role, contact details and message — only to reply to you. We do not store IP addresses: to protect against spam, we use an anonymized hash instead."
+      },
+      "notCollected": {
+        "title": "What we do not collect",
+        "text": "IINs, diagnoses, photos, videos, geolocation, camera and microphone data. The child’s screen shows only the child’s name and the exercises."
+      },
+      "purpose": {
+        "title": "Why the data is needed",
+        "text": [
+          "Only to plan and run remedial and developmental sessions and to report to legal guardians. The legal basis is the legal guardian’s consent.",
+          "Children’s data is not sent to external services, including language models.",
+          "The system does not diagnose and is not a medical device. Decisions are made by the specialist."
+        ]
+      },
+      "storage": {
+        "title": "Where the data is stored",
+        "text": [
+          "Data on real children — only on a server in Kazakhstan, as required by Article 12 of the Law of the Republic of Kazakhstan “On Personal Data and Their Protection”. Backups and application logs are kept there too.",
+          "The public demo is hosted outside Kazakhstan and contains only fictional children. Each visitor’s sandbox is deleted after 24 hours."
+        ]
+      },
+      "access": {
+        "title": "Who can see the data",
+        "text": [
+          "A specialist sees only their own children; a center head sees the children of their center. Staff of other centers see nothing.",
+          "Access rights are checked on the server with every request. Every view of a child’s profile is recorded in the log."
+        ]
+      },
+      "retention": {
+        "title": "How long we keep data",
+        "text": [
+          "The child’s data — while consent is in effect and sessions continue. On request, we delete it completely.",
+          "Backups — 14 days, after which they are deleted automatically.",
+          "Demo sandboxes — 24 hours.",
+          "Requests from the website — while we discuss the pilot; we will delete them sooner if you ask."
+        ]
+      },
+      "rights": {
+        "title": "Your rights",
+        "text": [
+          "Withdraw consent at any time. The child’s profile will switch to the “processing stopped” status: the system will not allow new assessments, plans or sessions.",
+          "Get an export of the child’s data.",
+          "Delete the child’s data completely.",
+          "Give or refuse separate consent to the use of anonymized data to improve the rules. It is optional and does not affect the sessions."
+        ],
+        "how": "How to do this: ask the specialist or the center where the child has sessions — they will file the request in the system. A parent portal where you can do this yourself will be available later."
+      },
+      "cookies": {
+        "title": "Cookies and third-party services",
+        "text": [
+          "We use only technical cookies: your sign-in session and the interface language you chose.",
+          "No ads, analytics or trackers. Fonts and images are loaded from our own server — your browser does not contact third-party sites."
+        ]
+      },
+      "security": {
+        "title": "How we protect data",
+        "text": [
+          "Passwords are stored as an argon2id hash, and the number of sign-in attempts is limited.",
+          "Protection against request forgery (CSRF), a content security policy (CSP), and encrypted connections (HTTPS).",
+          "Isolation between organizations is checked by automated tests: a specialist at one center cannot see another center’s children."
+        ]
+      },
+      "contact": {
+        "title": "Questions",
+        "text": "If you have a question about your data, write to us using the <link>request form</link> on the home page or contact the specialist who works with your child."
+      }
+    }
+  },
+  "tour": {
+    "label": "Demo workspace tour",
+    "progress": "Tour · step {current} of {total}",
+    "next": "Next",
+    "back": "Back",
+    "finish": "Done",
+    "end": "End tour",
+    "minimize": "Minimize tour",
+    "expand": "Continue tour · {current} of {total}",
+    "count": "{current} of {total}",
+    "resume": "Continue tour",
+    "stepOf": "Step {current} of {total}",
+    "restart": "Take the tour",
+    "loading": "Opening…",
+    "offRoute": "This step is on another page.",
+    "goToStep": "Go to step",
+    "ended": "The tour is over. You can take it again from the workspace home page.",
+    "steps": {
+      "today": {
+        "title": "Specialist home",
+        "text": "Today’s sessions and reminders: stop signals and when it’s time to repeat an assessment. The working day starts here."
+      },
+      "children": {
+        "title": "Children",
+        "text": "All of the specialist’s children. A profile holds only a first name or nickname, year and month of birth, the family’s goals and limitations without diagnoses."
+      },
+      "profile": {
+        "title": "Digital profile",
+        "text": "Six domains on a 0–⁠100 scale, based on the initial assessment and the results of every session. This is the specialist’s observation, not a diagnosis."
+      },
+      "plan": {
+        "title": "AI session plan",
+        "text": "Five stages: data → safety → needs → difficulty → plan. Every exercise comes with an explanation. The specialist decides whether to accept, replace or remove."
+      },
+      "excluded": {
+        "title": "Safety filter",
+        "text": "The safety filter removed exercises and explained why: age, limitations from the profile, a pause after a stop signal. It runs before any matching."
+      },
+      "lesson": {
+        "title": "Running a session",
+        "text": "The specialist’s screen: instructions, a timer, safety measures and “stop if”. The 0–⁠3 rating and engagement are measurements; the profile updates after the session."
+      },
+      "kid": {
+        "title": "Child’s screen",
+        "text": "The child’s screen: the animal shows the exercise “like a mirror” and the instructions are read aloud. Open it on this device or connect a tablet."
+      },
+      "dynamics": {
+        "title": "Progress",
+        "text": "How domain levels changed from session to session. In the demo, the data is simulated by the program and is not the result of applying the method."
+      },
+      "report": {
+        "title": "Parent report",
+        "text": "In plain language, with no percentages or jargon: what we did, what is going well and what we are working on. This is the last step — explore the rest on your own."
+      }
+    }
+  }
+}

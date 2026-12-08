@@ -1,6 +1,6 @@
 import { exerciseText, formatReason, getExercise, type Lang, type Reason } from "@nuks/engine";
 
-/** Локаль next-intl → язык движка (kk-тексты движок пока берёт из ru). */
+/** Локаль next-intl → язык текстов движка (ru, kk, en; kk и en — черновики переводов). */
 export function toLang(locale: string): Lang {
   return locale === "kk" || locale === "en" ? locale : "ru";
 }

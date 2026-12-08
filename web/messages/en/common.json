@@ -1,0 +1,71 @@
+{
+  "appName": "NUKS Digital",
+  "tagline": "A digital development pathway based on the NUKS method",
+  "meta": {
+    "title": "NUKS Digital — a digital development pathway",
+    "description": "A platform for special education teachers, psychologists and speech therapists working with the NUKS method: assessment, a digital profile, an AI session plan with explanations, sessions with an animal coach, and a clear report for parents."
+  },
+  "demoBanner": "Demo: the children’s data is fictional and the exercises are for demonstration only. The system does not diagnose and is not a medical device.",
+  "demoBannerShort": "Demo: fictional data",
+  "demoBannerFull": "Demo: the children’s data is fictional; the exercises are for demonstration only and will be replaced with the authors’ NUKS materials. The system does not diagnose and is not a medical device.",
+  "demoBannerExpires": "The sandbox will be deleted in {hours} h.",
+  "demoBannerTour": "Take the tour",
+  "demoBannerLabel": "Demo mode",
+  "demoContent": "demo, needs review by the method’s authors",
+  "demoContentTitle": "Demo content: needs review by the method’s authors",
+  "demoLabel": "demo",
+  "aiBadge": "Suggested by the AI module · the specialist decides",
+  "disclaimer": "The system does not diagnose and is not a medical device.",
+  "i18nNote": "English translation is a draft.",
+  "shell": {
+    "title": "Workspace",
+    "home": "NUKS Digital — workspace home",
+    "skipLink": "Skip to content"
+  },
+  "actions": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "back": "Back",
+    "next": "Next",
+    "close": "Close",
+    "edit": "Edit",
+    "delete": "Delete",
+    "confirm": "Confirm",
+    "logout": "Log out",
+    "loading": "Loading…",
+    "retry": "Try again"
+  },
+  "nav": {
+    "dashboard": "Home",
+    "children": "Children",
+    "journal": "Journal",
+    "settings": "Settings",
+    "menu": "Menu",
+    "sections": "Workspace sections",
+    "team": "Team"
+  },
+  "domains": {
+    "MOT": "Gross motor skills and balance",
+    "CRS": "Reciprocal coordination",
+    "FIN": "Fine motor skills",
+    "ATT": "Attention",
+    "MEM": "Working memory",
+    "REG": "Self-regulation"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "notFound": "Page not found",
+    "forbidden": "Access denied"
+  },
+  "notFound": {
+    "title": "This page doesn’t exist",
+    "text": "The link may be out of date, or you may not have access to this data.",
+    "coachAlt": "Owl",
+    "toCabinet": "To workspace",
+    "toHome": "To home page"
+  },
+  "errorPage": {
+    "title": "Something went wrong",
+    "text": "We’ve logged the error. Please try again — the data you entered earlier has been saved."
+  }
+}

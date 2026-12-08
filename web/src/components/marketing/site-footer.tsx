@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { CoachImage } from "@/components/coach-image";
+import { LocaleSwitcher } from "@/components/locale-switcher";
 import { Container } from "./ui";
 
 /** Подвал публичных страниц: дисклеймер, авторство методики, служебные ссылки. Без внешних ссылок. */
@@ -30,20 +31,24 @@ export async function SiteFooter() {
           <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">{t("demoNote")}</p>
           <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">{t("method")}</p>
         </div>
-        <nav aria-label={t("nav")}>
-          <ul className="grid grid-cols-2 gap-1 sm:max-w-sm lg:grid-cols-1">
-            {links.map((l) => (
-              <li key={l.href}>
-                <Link
-                  href={l.href}
-                  className="inline-flex min-h-11 items-center rounded-lg px-2 font-medium text-foreground/85 underline-offset-4 hover:text-foreground hover:underline"
-                >
-                  {l.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <div className="space-y-5">
+          <nav aria-label={t("nav")}>
+            <ul className="grid grid-cols-2 gap-1 sm:max-w-sm lg:grid-cols-1">
+              {links.map((l) => (
+                <li key={l.href}>
+                  <Link
+                    href={l.href}
+                    className="inline-flex min-h-11 items-center rounded-lg px-2 font-medium text-foreground/85 underline-offset-4 hover:text-foreground hover:underline"
+                  >
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          {/* Пометка о черновом переводе — один раз на странице, здесь (в шапке для неё нет места). */}
+          <LocaleSwitcher note className="px-2" />
+        </div>
       </Container>
       <div className="border-t border-border/80">
         <Container className="py-4 text-sm text-muted-foreground">{t("copyright")}</Container>

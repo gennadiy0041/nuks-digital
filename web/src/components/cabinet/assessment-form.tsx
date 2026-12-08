@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { GitMerge, Info, Loader2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
   CHECKLIST,
@@ -17,6 +17,7 @@ import {
 } from "@nuks/engine";
 import { saveAssessmentAction } from "@/app/app/children/[id]/assessment/actions";
 import { DemoBadge } from "@/components/cabinet/demo-badge";
+import { toLang } from "@/components/lesson/format";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { DOMAIN_COLORS } from "@/lib/domains";
@@ -54,6 +55,7 @@ export function AssessmentForm({
   lastAssessmentText: string | null;
 }) {
   const t = useTranslations("cabinet");
+  const lang = toLang(useLocale());
   const router = useRouter();
   const [scores, setScores] = useState<Scores>({});
   const [pending, startTransition] = useTransition();
@@ -133,7 +135,7 @@ export function AssessmentForm({
                       style={{ backgroundColor: DOMAIN_COLORS[domain] }}
                       aria-hidden
                     />
-                    {domainName(domain, "ru")}
+                    {domainName(domain, lang)}
                   </h3>
                   <span
                     className={cn(
@@ -152,7 +154,7 @@ export function AssessmentForm({
                     <fieldset key={item.id} className="min-w-0">
                       <legend className="mb-2.5 text-[15px] leading-snug font-medium">
                         <span className="mr-1.5 align-[0.1em] text-xs font-semibold text-muted-foreground">{item.id}</span>
-                        {item.text}
+                        {(lang !== "ru" && item.i18n?.[lang]) || item.text}
                       </legend>
                       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                         {SCORES.map((score) => {
@@ -178,7 +180,9 @@ export function AssessmentForm({
                                 className="sr-only"
                               />
                               <span className="font-display text-xl leading-none font-bold">{score}</span>
-                              <span className={cn("text-xs leading-tight", checked ? "" : "text-muted-foreground")}>{SCORE_LABELS[score]}</span>
+                              <span className={cn("text-xs leading-tight", checked ? "" : "text-muted-foreground")}>
+                                {(lang !== "ru" && SCORE_LABELS.i18n[lang][score]) || SCORE_LABELS[score]}
+                              </span>
                             </label>
                           );
                         })}
@@ -202,7 +206,7 @@ export function AssessmentForm({
             {preview.map(({ d, level, merged, now }) => (
               <li key={d}>
                 <div className="flex items-baseline justify-between gap-2 text-sm">
-                  <span className="font-medium">{domainName(d, "ru", true)}</span>
+                  <span className="font-medium">{domainName(d, lang, true)}</span>
                   <span className="tabular-nums">
                     {level !== null ? <span className="font-semibold">{level}</span> : <span className="text-muted-foreground">—</span>}
                   </span>

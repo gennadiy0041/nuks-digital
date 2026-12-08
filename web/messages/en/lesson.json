@@ -1,0 +1,463 @@
+{
+  "roles": {
+    "warmup": "Warm-up",
+    "main": "Main block",
+    "game": "Game",
+    "finish": "Closing"
+  },
+  "units": {
+    "minutes": "{count} min",
+    "difficulty": "Difficulty {value} of 5",
+    "forecast": "Prediction {value}",
+    "exercises": "{count, plural, one {# exercise} other {# exercises}}"
+  },
+  "errors": {
+    "generic": "Couldn’t save. Check your connection and try again.",
+    "invalidInput": "Check the data you entered.",
+    "notPlanned": "The plan can only be changed before the session starts.",
+    "notActive": "The session hasn’t started yet — press “Start session”.",
+    "alreadyFinished": "The session has already been completed or cancelled.",
+    "itemNotFound": "This exercise wasn’t found in the session. Refresh the page.",
+    "itemRemoved": "The exercise was removed from the plan — restore it first.",
+    "alternativeNotAllowed": "This replacement is no longer available: the plan has changed. Open the replacement options again.",
+    "emptyPlan": "The plan has no exercises. Restore at least one or rebuild the plan.",
+    "nothingRated": "No exercise has been scored or stopped.",
+    "needsAssessment": "Run the initial assessment first.",
+    "invalidReason": "Give the reason for stopping.",
+    "processingStopped": "Data processing has stopped: the legal guardian withdrew consent."
+  },
+  "plan": {
+    "title": "AI session plan",
+    "subtitle": "Session: {date}",
+    "subtitleDraft": "Draft plan for the next session. It will appear in “Today’s sessions” once you start the session.",
+    "needsAssessment": {
+      "title": "Initial assessment first",
+      "text": "The AI module needs the child’s digital profile: 18 observation items on a 0–3 scale. After the assessment, the plan will appear here automatically.",
+      "cta": "Run assessment"
+    },
+    "stopped": {
+      "title": "Data processing stopped",
+      "text": "The legal guardian withdrew consent, or the profile is archived. No new plans or sessions are created."
+    },
+    "stale": {
+      "title": "The plan is based on outdated data",
+      "text": "Since the plan was created, the child’s profile (an assessment or a session) or your settings have changed. Rebuild the plan to take the changes into account — your decisions on this plan and the marks from the child’s screen will be reset.",
+      "action": "Rebuild plan"
+    },
+    "active": {
+      "title": "The session is already in progress",
+      "text": "The plan can only be changed before the session starts. Scores and stops are on the session screen."
+    },
+    "stages": {
+      "title": "How the AI module built the plan",
+      "subtitle": "Data → safety → needs → difficulty → plan. Every decision is explained.",
+      "data": {
+        "title": "Data",
+        "value": "{assessments, plural, one {# assessment} other {# assessments}} + {sessions, plural, one {# session} other {# sessions}}",
+        "hint": "{results, plural, one {# exercise result} other {# exercise results}} taken into account"
+      },
+      "safety": {
+        "title": "Safety",
+        "value": "{excluded} of {total} excluded",
+        "hint": "Strict rules apply before any selection"
+      },
+      "needs": {
+        "title": "Needs",
+        "hint": "Profile priorities · average level {avg}"
+      },
+      "difficulty": {
+        "title": "Difficulty",
+        "value": "Target success rate {target}",
+        "hint": "Prediction from the Elo model (1PL IRT): achievable, but with effort"
+      },
+      "plan": {
+        "title": "Plan",
+        "value": "{count, plural, one {# exercise} other {# exercises}} · {minutes} min",
+        "hint": "Session limit {limit} min",
+        "hintFatigue": "Limit {limit} min: tires quickly"
+      }
+    },
+    "items": {
+      "title": "Session plan",
+      "subtitle": "Warm-up → main block → game → closing. You decide on each exercise.",
+      "acceptAll": "Accept all",
+      "resetAi": "Restore AI plan",
+      "rebuild": "Rebuild plan",
+      "resetTitle": "Restore the AI plan?",
+      "resetText": "Replacements, removals and marks from the child’s screen will be reset, and the exercises will return to the AI module’s original recommendation.",
+      "rebuildTitle": "Rebuild the plan?",
+      "rebuildText": "The AI module will create a new plan based on the current profile, history and your settings. Your decisions on this plan and the marks from the child’s screen will be reset.",
+      "confirm": "Yes, continue",
+      "cancel": "Cancel",
+      "total": "{count, plural, one {# exercise} other {# exercises}} · {minutes} of {limit} min",
+      "overLimit": "{over} min over the limit — remove or replace an exercise.",
+      "notesTitle": "Plan-building notes",
+      "emptyTitle": "No exercises left in the plan",
+      "emptyText": "Restore the removed exercises or rebuild the plan.",
+      "announceAcceptedAll": "All exercises in the plan accepted.",
+      "announceReset": "AI plan restored.",
+      "announceRebuilt": "Plan rebuilt."
+    },
+    "item": {
+      "why": "Why this exercise",
+      "whyTitle": "This exercise is recommended because:",
+      "whySpecialist": "Characteristics of the chosen replacement:",
+      "adaptation": "Adaptation",
+      "accept": "Accept",
+      "accepted": "Accepted",
+      "replace": "Replace",
+      "remove": "Remove",
+      "restore": "Restore",
+      "removed": "Removed by the specialist",
+      "replacedBySpecialist": "Replaced by the specialist",
+      "replacedFrom": "instead of “{name}”",
+      "pending": "Awaiting decision",
+      "game": "The game result will come from the child’s screen",
+      "choose": "Choose",
+      "announceAccepted": "Exercise “{name}” accepted.",
+      "announceRemoved": "Exercise “{name}” removed from the plan.",
+      "announceRestored": "Exercise “{name}” returned to the plan.",
+      "announceReplaced": "Exercise replaced with “{name}”."
+    },
+    "replace": {
+      "title": "Replace “{name}”",
+      "description": "Up to 4 best alternatives for the “{role}” role. All of them passed the safety filters.",
+      "empty": "No suitable alternatives: the other exercises of this type are excluded by safety rules or are already in the plan.",
+      "choose": "Choose “{name}”"
+    },
+    "excluded": {
+      "title": "Excluded by the system",
+      "subtitle": "Strict safety rules apply before any selection. Every exclusion has a reason.",
+      "empty": "No exercises are excluded.",
+      "locked": "not digitized"
+    },
+    "candidates": {
+      "title": "Full candidate ranking",
+      "subtitle": "All eligible exercises, sorted by total score from highest to lowest. Total = {need}·need + {diff}·difficulty + {variety}·history + {eng}·engagement (the weights can be changed in settings).",
+      "exercise": "Exercise",
+      "p": "Prediction",
+      "need": "Need",
+      "diff": "Difficulty",
+      "variety": "History",
+      "eng": "Engagement",
+      "score": "Total",
+      "inPlan": "in plan"
+    },
+    "decisions": {
+      "title": "Specialist’s decisions",
+      "accept": "Accepted “{to}”",
+      "replace": "Replaced: “{from}” → “{to}”",
+      "remove": "Removed “{from}”",
+      "restore": "Restored “{to}”",
+      "reset": "AI plan restored or rebuilt"
+    },
+    "start": {
+      "button": "Start session",
+      "continue": "Continue session",
+      "starting": "Starting…"
+    }
+  },
+  "run": {
+    "title": "Session",
+    "children": "Children",
+    "toPlan": "To plan",
+    "stationOf": "Station {n} of {total}",
+    "status": {
+      "draft": "Draft",
+      "planned": "Scheduled",
+      "active": "In progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "planned": {
+      "title": "The session hasn’t started yet",
+      "text": "Check the plan and equipment. Scoring and the timer will work once the session starts, and the child’s screen once you connect it.",
+      "textDraft": "Check the plan and equipment. Scoring, the timer and the child’s screen will work once the session starts.",
+      "start": "Start session",
+      "editPlan": "Edit plan"
+    },
+    "halted": {
+      "title": "Data processing stopped",
+      "text": "The legal guardian withdrew consent: scores, notes and the child’s screen are no longer saved. Cancel the session, or record a new consent to continue.",
+      "consentAction": "Record new consent",
+      "archivedTitle": "Profile archived",
+      "archivedText": "While the profile is archived, the session can’t continue. Cancel the session or restore the profile from the archive.",
+      "archivedAction": "Restore from archive"
+    },
+    "completed": {
+      "title": "Session completed",
+      "text": "Scores saved; the child’s profile has been updated.",
+      "summary": "Session summary"
+    },
+    "cancelled": {
+      "title": "Session cancelled",
+      "text": "Scores from this session were not added to the profile.",
+      "plan": "New plan"
+    },
+    "elapsed": "Elapsed: {time}",
+    "stations": "Session route",
+    "stationStatus": {
+      "rated": "score {q}",
+      "stopped": "stopped",
+      "current": "now",
+      "pending": "upcoming"
+    },
+    "kid": {
+      "title": "Child’s screen",
+      "text": "The animal coach demonstrates the exercise “like a mirror” — on the child’s tablet or on this device.",
+      "open": "Open",
+      "paired": "Child’s screen connected",
+      "sheetDescription": "The child sees only their name, the animal and the current station."
+    },
+    "card": {
+      "goal": "Goal",
+      "instruction": "Instructions",
+      "equipment": "Equipment",
+      "safety": "Safety measures",
+      "stopIf": "Stop if",
+      "adaptation": "Adaptation",
+      "expected": "Expected result",
+      "criterion": "Completion criterion"
+    },
+    "timer": {
+      "title": "Exercise timer",
+      "start": "Start",
+      "pause": "Pause",
+      "resume": "Resume",
+      "reset": "Reset",
+      "done": "Time’s up — you can finish the exercise",
+      "short": "Timer"
+    },
+    "rating": {
+      "title": "Exercise result",
+      "q": "How it went",
+      "engagement": "Engagement",
+      "engagementLow": "low",
+      "engagementHigh": "high",
+      "engagementValue": "Engagement {value} of 5",
+      "note": "Note",
+      "notePlaceholder": "What you noticed: prompts, mood, what helped",
+      "noteSave": "Save note",
+      "noteSaved": "Note saved",
+      "clearQ": "Clear score",
+      "planned": "Scoring will be available once the session starts.",
+      "readOnly": "The session is completed — results are view-only.",
+      "stopped": "Data processing has stopped — new scores and notes are not saved."
+    },
+    "stop": {
+      "button": "Stop",
+      "title": "Stop the exercise",
+      "description": "Select the reason. After the session, the AI module will pause the exercise for 2 sessions; only a specialist can bring it back earlier.",
+      "reason": "Reason",
+      "other": "Other",
+      "details": "Details",
+      "detailsOptional": "Details (optional)",
+      "detailsPlaceholder": "Briefly, no diagnoses",
+      "confirm": "Stop the exercise",
+      "cancel": "Cancel",
+      "stoppedTitle": "Exercise stopped",
+      "stoppedReason": "Reason: {reason}",
+      "undo": "Undo stop"
+    },
+    "kidDone": "The child tapped “Done”",
+    "game": {
+      "title": "Game results from the child’s screen",
+      "waiting": "Waiting for the game result from the child’s screen. If you played without a tablet, score it manually.",
+      "accuracy": "Accuracy",
+      "hits": "Correct taps",
+      "falseAlarms": "Extra taps",
+      "meanRt": "Average response time",
+      "ms": "{value} ms",
+      "maxChain": "Longest sequence",
+      "attempts": "Attempts",
+      "stars": "Stars",
+      "of": "{value} of {total}",
+      "suggested": "Suggested score: {q} — {label}",
+      "thresholdsGonogo": "Accuracy thresholds: {q1} or more — 1, {q2} or more — 2, {q3} or more — 3.",
+      "thresholdsSequence": "Sequence thresholds: {q1} or more — 1, {q2} or more — 2, {q3} or more — 3.",
+      "apply": "Accept score {q}",
+      "applied": "Game score accepted — you can change it below."
+    },
+    "nav": {
+      "prev": "Previous",
+      "next": "Next",
+      "label": "Move between stations"
+    },
+    "complete": {
+      "button": "Finish session",
+      "title": "Finish the session?",
+      "text": "{rated} of {total} scored, {stopped} stopped. Unscored exercises won’t affect the profile.",
+      "confirm": "Finish and view summary",
+      "back": "Back to session",
+      "nothing": "No exercise has been scored or stopped — there’s nothing to finish yet. Score at least one exercise or cancel the session."
+    },
+    "cancel": {
+      "button": "Cancel session",
+      "title": "Cancel the session?",
+      "text": "Scores from this session won’t be added to the profile. The AI module will create a new plan.",
+      "textStopped": "Scores from this session won’t be added to the profile. A new plan will appear when data processing resumes.",
+      "confirm": "Cancel session",
+      "keep": "Don’t cancel"
+    },
+    "routeDone": "The child has completed the whole route — score the last exercises and finish the session.",
+    "lastStation": "This is the last station.",
+    "notFoundItems": "This session has no exercises.",
+    "breadcrumbs": "Breadcrumb"
+  },
+  "summary": {
+    "title": "Session summary",
+    "subtitle": "{name} · {date}",
+    "notCompleted": "The session isn’t completed yet.",
+    "backToLesson": "Back to session",
+    "cancelled": "The session was cancelled — there’s no summary.",
+    "tiles": {
+      "rated": "Scored",
+      "ratedValue": "{rated} of {total}",
+      "stopped": "Stopped",
+      "avgQ": "Average score",
+      "avgQValue": "{value} of 3",
+      "xp": "Child’s XP"
+    },
+    "table": {
+      "title": "Exercises",
+      "exercise": "Exercise",
+      "forecast": "Prediction",
+      "result": "Result",
+      "engagement": "Engagement",
+      "status": "Status",
+      "done": "done",
+      "stopped": "stopped: {reason}",
+      "skipped": "not done",
+      "specialist": "specialist’s replacement",
+      "resultValue": "{q} → {pct}",
+      "note": "Note"
+    },
+    "profile": {
+      "title": "How the profile changed",
+      "subtitle": "Domain levels (0–100) before and after the session.",
+      "unchanged": "no change",
+      "before": "before",
+      "after": "after"
+    },
+    "journal": {
+      "title": "How the system adapted the route",
+      "empty": "Results are close to the prediction — the difficulty stays the same."
+    },
+    "rewards": {
+      "title": "Child’s rewards",
+      "xp": "+{value} XP for the session",
+      "exercises": "Exercises: +{value}",
+      "session": "Completed session: +{value}",
+      "streak": "Session streak: +{value}",
+      "level": "Level “{name}”",
+      "levelUp": "New level!",
+      "progress": "{xp} XP · {left} XP to the next level",
+      "maxLevel": "{xp} XP · top level",
+      "badges": "New badges",
+      "noBadges": "No new badges this time — they can be earned in the next sessions.",
+      "streakCount": "Streak: {count, plural, one {# session} other {# sessions}} in a row"
+    },
+    "next": {
+      "title": "What’s next",
+      "plan": "Next session plan",
+      "dynamics": "Progress",
+      "report": "Report for parents"
+    }
+  },
+  "dynamics": {
+    "title": "Progress",
+    "subtitle": "Domain levels (0–100) after the assessment and after each session.",
+    "noAssessment": {
+      "title": "No progress data yet",
+      "text": "Run the initial assessment — the child’s development line will start from it.",
+      "cta": "Run assessment"
+    },
+    "noLessons": "Lines will appear after the first session. For now, the levels from the assessment are in the cards above and in the data table.",
+    "tiles": {
+      "title": "Now",
+      "since": "since {date}",
+      "unchanged": "no change",
+      "fromAssessment": "from the assessment on {date}"
+    },
+    "chart": {
+      "title": "Domain levels",
+      "legend": "Domains — hover or tap to highlight a line",
+      "all": "All domains",
+      "assessment": "Assessment",
+      "reassessment": "Reassessment",
+      "lesson": "Session",
+      "avgQ": "Average score {value} of 3",
+      "table": "Data table",
+      "date": "Date",
+      "event": "Event",
+      "ariaLabel": "Chart of the six domain levels by date. The same data is in the table below."
+    },
+    "q": {
+      "title": "Average score per session",
+      "subtitle": "0–3 scale for completed exercises, excluding stopped ones.",
+      "value": "{value} of 3",
+      "rated": "scored: {count}",
+      "stopped": "stopped: {count}",
+      "table": "Data table",
+      "ariaLabel": "Bar chart of the average score per session. The same data is in the table below."
+    },
+    "stops": {
+      "title": "Exercise stops",
+      "text": "After a stop, the exercise is paused for 2 sessions."
+    }
+  },
+  "report": {
+    "title": "Report for parents",
+    "heading": "How the sessions are going",
+    "for": "{name}",
+    "period": {
+      "label": "Report period",
+      "d14": "2 weeks",
+      "d30": "1 month",
+      "d90": "3 months",
+      "all": "All time",
+      "range": "{from} – {to}",
+      "allRange": "all time, through {to}"
+    },
+    "print": "Print",
+    "did": {
+      "title": "What we did",
+      "lessons": "{count, plural, =0 {There were no sessions in this period.} one {There was # session in this period.} other {There were # sessions in this period.}}",
+      "exercises": "Exercises in the sessions:"
+    },
+    "better": {
+      "title": "What is going better",
+      "note": "Based on the specialist’s observations over this period:",
+      "empty": "It’s too early to talk about changes — the specialist continues to observe."
+    },
+    "working": {
+      "title": "What we keep working on",
+      "titleStart": "What we will work on"
+    },
+    "pauses": {
+      "title": "When we took a break",
+      "item": "“{exercise}”: {reason}.",
+      "note": "This happens. We choose the load carefully and will come back to the exercise later.",
+      "reasons": {
+        "discomfort": "we stopped because the child felt uncomfortable",
+        "tired": "we stopped because the child was tired",
+        "refusal": "we stopped because the child didn’t want to continue",
+        "safety": "we stopped to keep the session safe",
+        "other": "we stopped at the specialist’s decision"
+      }
+    },
+    "home": {
+      "title": "What you can do at home",
+      "none": "Home activities will appear after the authors of the method review the exercises. For now, we don’t give exercises for home — it’s safer this way.",
+      "list": "The specialist has approved these exercises for home:"
+    },
+    "notStarted": "Sessions haven’t started yet. The report will fill in after the first sessions.",
+    "demoExercises": "The exercises come from a demonstration set (demo) and still need to be reviewed by the authors of the NUKS method.",
+    "footer": {
+      "specialist": "Specialist",
+      "center": "Center",
+      "date": "Report date"
+    },
+    "disclaimer": "This report is based on the specialist’s observations. It is not a diagnosis or a medical report."
+  }
+}

@@ -1,40 +1,68 @@
 import type { ConstraintInfo, ConstraintKey, DomainCode, GoalInfo, GoalKey, Lang } from "../types";
 import { deepFreeze } from "./freeze";
 
-/** §4. Цели семьи и их связь с доменами. */
+/** §4. Цели семьи и их связь с доменами. Переводы kk и en — черновики (kk: проверить носителем). */
 export const GOALS: readonly GoalInfo[] = deepFreeze<GoalInfo[]>([
-  { key: "attention", name: "Удержание внимания на занятиях", domains: ["ATT", "REG"], i18n: { en: "Sustaining attention during sessions" } },
-  { key: "school", name: "Подготовка к школе", domains: ["FIN", "MEM", "ATT"], i18n: { en: "School readiness" } },
-  { key: "coord", name: "Координация движений", domains: ["MOT", "CRS"], i18n: { en: "Movement coordination" } },
-  { key: "selfreg", name: "Саморегуляция и следование правилам", domains: ["REG"], i18n: { en: "Self-regulation and following rules" } },
-  { key: "hand", name: "Подготовка руки к письму", domains: ["FIN"], i18n: { en: "Preparing the hand for writing" } },
+  {
+    key: "attention",
+    name: "Удержание внимания на занятиях",
+    domains: ["ATT", "REG"],
+    i18n: { kk: "Сабақта зейінді ұстап тұру", en: "Sustaining attention during sessions" },
+  },
+  { key: "school", name: "Подготовка к школе", domains: ["FIN", "MEM", "ATT"], i18n: { kk: "Мектепке дайындық", en: "School readiness" } },
+  { key: "coord", name: "Координация движений", domains: ["MOT", "CRS"], i18n: { kk: "Қозғалыстарды үйлестіру", en: "Movement coordination" } },
+  {
+    key: "selfreg",
+    name: "Саморегуляция и следование правилам",
+    domains: ["REG"],
+    i18n: { kk: "Өзін-өзі реттеу және ережелерді сақтау", en: "Self-regulation and following rules" },
+  },
+  { key: "hand", name: "Подготовка руки к письму", domains: ["FIN"], i18n: { kk: "Қолды жазуға дайындау", en: "Preparing the hand for writing" } },
 ]);
 
-/** §4. Ограничения (без диагнозов). */
+const SOURCE_GUARDIAN = {
+  kk: "заңды өкілдің айтуы бойынша / дәрігердің ұсынымы бойынша",
+  en: "according to the legal guardian / on a doctor’s recommendation",
+} as const;
+const SOURCE_SPECIALIST = { kk: "маманның бақылауы", en: "specialist’s observation" } as const;
+
+/** §4. Ограничения (без диагнозов). Переводы kk и en — черновики (kk: проверить носителем). */
 export const CONSTRAINTS: readonly ConstraintInfo[] = deepFreeze<ConstraintInfo[]>([
   {
     key: "vestibular",
     name: "Ограничение вестибулярной нагрузки (кружения, перекаты)",
     source: "со слов законного представителя / по рекомендации врача",
-    i18n: { en: { name: "Limited vestibular load (spinning, rolling)", source: "according to the legal guardian / on a doctor's recommendation" } },
+    i18n: {
+      kk: { name: "Вестибулярлық жүктемені шектеу (айналу, домалау)", source: SOURCE_GUARDIAN.kk },
+      en: { name: "Limited vestibular load (spinning, rolling)", source: SOURCE_GUARDIAN.en },
+    },
   },
   {
     key: "physical",
     name: "Ограничение интенсивной физической нагрузки",
     source: "со слов законного представителя / по рекомендации врача",
-    i18n: { en: { name: "Limited intense physical load", source: "according to the legal guardian / on a doctor's recommendation" } },
+    i18n: {
+      kk: { name: "Қарқынды дене жүктемесін шектеу", source: SOURCE_GUARDIAN.kk },
+      en: { name: "Limited intense physical load", source: SOURCE_GUARDIAN.en },
+    },
   },
   {
     key: "fatigue",
     name: "Быстрая утомляемость — занятие не дольше 20 минут",
     source: "наблюдение специалиста",
-    i18n: { en: { name: "Tires quickly — session no longer than 20 minutes", source: "specialist's observation" } },
+    i18n: {
+      kk: { name: "Тез шаршағыштық — сабақ 20 минуттан аспайды", source: SOURCE_SPECIALIST.kk },
+      en: { name: "Tires quickly — session no longer than 20 minutes", source: SOURCE_SPECIALIST.en },
+    },
   },
   {
     key: "sound",
     name: "Чувствительность к громким звукам",
     source: "наблюдение специалиста",
-    i18n: { en: { name: "Sensitivity to loud sounds", source: "specialist's observation" } },
+    i18n: {
+      kk: { name: "Қатты дыбыстарға сезімталдық", source: SOURCE_SPECIALIST.kk },
+      en: { name: "Sensitivity to loud sounds", source: SOURCE_SPECIALIST.en },
+    },
   },
 ]);
 

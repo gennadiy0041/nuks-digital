@@ -1,6 +1,7 @@
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { DOMAIN_CODES, domainName, type DomainCode, type DomainLevels } from "@nuks/engine";
+import { toLang } from "@/components/lesson/format";
 import { DOMAIN_COLORS } from "@/lib/domains";
 import { cn } from "@/lib/utils";
 
@@ -17,12 +18,13 @@ function Bar({ value, code, className }: { value: number; code: DomainCode; clas
 /** Компактные полосы 6 доменов для карточки ребёнка: 2 колонки × 3 строки, короткие названия. */
 export function DomainMiniBars({ levels, className }: { levels: DomainLevels; className?: string }) {
   const t = useTranslations("cabinet");
+  const lang = toLang(useLocale());
   return (
     <ul className={cn("grid grid-cols-2 gap-x-4 gap-y-2", className)} aria-label={t("domains.listLabel")}>
       {DOMAIN_CODES.map((d) => (
         <li key={d} className="min-w-0">
           <div className="flex items-baseline justify-between gap-2 text-xs">
-            <span className="truncate text-muted-foreground">{domainName(d, "ru", true)}</span>
+            <span className="truncate text-muted-foreground">{domainName(d, lang, true)}</span>
             <span className="font-semibold tabular-nums">{levels[d]}</span>
           </div>
           <Bar value={levels[d]} code={d} className="mt-1" />
@@ -66,6 +68,7 @@ export function DomainLevelBars({
   priorities?: DomainCode[];
 }) {
   const t = useTranslations("cabinet");
+  const lang = toLang(useLocale());
   return (
     <ul className="space-y-4">
       {DOMAIN_CODES.map((d) => {
@@ -73,13 +76,13 @@ export function DomainLevelBars({
         return (
           <li key={d}>
             <div className="flex items-start justify-between gap-3">
-              <span className="min-w-0 flex-1 text-sm leading-snug font-medium" title={domainName(d, "ru")}>
+              <span className="min-w-0 flex-1 text-sm leading-snug font-medium" title={domainName(d, lang)}>
                 <span
                   className="mr-2 inline-block size-2.5 rounded-full align-[0.05em]"
                   style={{ backgroundColor: DOMAIN_COLORS[d] }}
                   aria-hidden
                 />
-                {domainName(d, "ru", true)}
+                {domainName(d, lang, true)}
                 {isPriority && (
                   <span className="ml-2 inline-block rounded-full bg-peach px-2 py-0.5 align-[0.1em] text-[11px] font-semibold tracking-wide text-ink uppercase">
                     {t("domains.priority")}

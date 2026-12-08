@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { auditDetails, auditLabel, isActionGroup } from "@/components/cabinet/audit-format";
 import { JournalFilters } from "@/components/cabinet/journal-filters";
 import { PageHeader } from "@/components/cabinet/ui";
 import { kzDayKey, relativeDay } from "@/components/cabinet/when";
+import { toLang } from "@/components/lesson/format";
 import { requireAuth } from "@/lib/auth/context";
 import { journalChildren, listJournal, type JournalEntry } from "@/lib/dal/journal";
 import { formatDate, formatTime } from "@/lib/format";
@@ -34,6 +35,7 @@ function pageHref(page: number, childId: string | null, group: string | null) {
 export default async function JournalPage({ searchParams }: { searchParams: SearchParams }) {
   const ctx = await requireAuth();
   const t = await getTranslations("cabinet");
+  const lang = toLang(await getLocale());
   const sp = await searchParams;
   const now = new Date();
 
@@ -90,7 +92,7 @@ export default async function JournalPage({ searchParams }: { searchParams: Sear
               </h2>
               <ol className="divide-y">
                 {day.items.map((e) => {
-                  const details = auditDetails(e, t);
+                  const details = auditDetails(e, t, lang);
                   const actor = e.isMe ? t("common.you") : (e.actorName ?? t("common.systemActor"));
                   return (
                     <li key={e.id} className="grid gap-1 py-3.5 sm:grid-cols-[4rem_minmax(0,1fr)_minmax(0,13rem)] sm:gap-4">

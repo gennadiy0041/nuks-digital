@@ -29,6 +29,15 @@
           "mirrored": false,
           "exerciseId": null
         },
+        "CG-REG-01": {
+          "mp4": "/coaches/bear/CG-REG-01.mp4",
+          "webm": "/coaches/bear/CG-REG-01.webm",
+          "poster": "/coaches/bear/CG-REG-01.jpg",
+          "durationSec": 6.042,
+          "loop": true,
+          "mirrored": true,
+          "exerciseId": "CG-REG-01"
+        },
         "NX-CRS-01": {
           "mp4": "/coaches/bear/NX-CRS-01.mp4",
           "webm": "/coaches/bear/NX-CRS-01.webm",
@@ -42,7 +51,7 @@
           "mp4": "/coaches/bear/NX-MOT-01.mp4",
           "webm": "/coaches/bear/NX-MOT-01.webm",
           "poster": "/coaches/bear/NX-MOT-01.jpg",
-          "durationSec": 8.042,
+          "durationSec": 6.833,
           "loop": true,
           "mirrored": true,
           "exerciseId": "NX-MOT-01"
@@ -55,6 +64,24 @@
           "loop": true,
           "mirrored": true,
           "exerciseId": "NX-MOT-05"
+        },
+        "explain": {
+          "mp4": "/coaches/bear/explain.mp4",
+          "webm": "/coaches/bear/explain.webm",
+          "poster": "/coaches/bear/explain.jpg",
+          "durationSec": 2.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
+        },
+        "wave": {
+          "mp4": "/coaches/bear/wave.mp4",
+          "webm": "/coaches/bear/wave.webm",
+          "poster": "/coaches/bear/wave.jpg",
+          "durationSec": 2.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
         }
       },
       "temporary": false
@@ -103,6 +130,33 @@
           "loop": true,
           "mirrored": true,
           "exerciseId": "NX-FIN-01"
+        },
+        "NX-FIN-02": {
+          "mp4": "/coaches/monkey/NX-FIN-02.mp4",
+          "webm": "/coaches/monkey/NX-FIN-02.webm",
+          "poster": "/coaches/monkey/NX-FIN-02.jpg",
+          "durationSec": 6.25,
+          "loop": true,
+          "mirrored": true,
+          "exerciseId": "NX-FIN-02"
+        },
+        "explain": {
+          "mp4": "/coaches/monkey/explain.mp4",
+          "webm": "/coaches/monkey/explain.webm",
+          "poster": "/coaches/monkey/explain.jpg",
+          "durationSec": 2.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
+        },
+        "wave": {
+          "mp4": "/coaches/monkey/wave.mp4",
+          "webm": "/coaches/monkey/wave.webm",
+          "poster": "/coaches/monkey/wave.jpg",
+          "durationSec": 2.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
         }
       },
       "temporary": false
@@ -151,6 +205,24 @@
           "loop": true,
           "mirrored": true,
           "exerciseId": "NX-MOT-03"
+        },
+        "explain": {
+          "mp4": "/coaches/rabbit/explain.mp4",
+          "webm": "/coaches/rabbit/explain.webm",
+          "poster": "/coaches/rabbit/explain.jpg",
+          "durationSec": 2.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
+        },
+        "wave": {
+          "mp4": "/coaches/rabbit/wave.mp4",
+          "webm": "/coaches/rabbit/wave.webm",
+          "poster": "/coaches/rabbit/wave.jpg",
+          "durationSec": 2.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
         }
       },
       "temporary": false
@@ -182,6 +254,15 @@
           "mirrored": false,
           "exerciseId": null
         },
+        "CG-ATT-02": {
+          "mp4": "/coaches/fox/CG-ATT-02.mp4",
+          "webm": "/coaches/fox/CG-ATT-02.webm",
+          "poster": "/coaches/fox/CG-ATT-02.jpg",
+          "durationSec": 4.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": "CG-ATT-02"
+        },
         "NX-MOT-02": {
           "mp4": "/coaches/fox/NX-MOT-02.mp4",
           "webm": "/coaches/fox/NX-MOT-02.webm",
@@ -190,6 +271,24 @@
           "loop": true,
           "mirrored": true,
           "exerciseId": "NX-MOT-02"
+        },
+        "explain": {
+          "mp4": "/coaches/fox/explain.mp4",
+          "webm": "/coaches/fox/explain.webm",
+          "poster": "/coaches/fox/explain.jpg",
+          "durationSec": 2.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
+        },
+        "wave": {
+          "mp4": "/coaches/fox/wave.mp4",
+          "webm": "/coaches/fox/wave.webm",
+          "poster": "/coaches/fox/wave.jpg",
+          "durationSec": 2.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
         }
       },
       "temporary": false
@@ -238,6 +337,24 @@
           "loop": true,
           "mirrored": true,
           "exerciseId": "NX-REL-01"
+        },
+        "explain": {
+          "mp4": "/coaches/turtle/explain.mp4",
+          "webm": "/coaches/turtle/explain.webm",
+          "poster": "/coaches/turtle/explain.jpg",
+          "durationSec": 2.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
+        },
+        "wave": {
+          "mp4": "/coaches/turtle/wave.mp4",
+          "webm": "/coaches/turtle/wave.webm",
+          "poster": "/coaches/turtle/wave.jpg",
+          "durationSec": 2.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
         }
       },
       "temporary": false
@@ -264,6 +381,33 @@
           "mp4": "/coaches/hedgehog/happy.mp4",
           "webm": "/coaches/hedgehog/happy.webm",
           "poster": "/coaches/hedgehog/happy.jpg",
+          "durationSec": 2.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
+        },
+        "NX-CRS-04": {
+          "mp4": "/coaches/hedgehog/NX-CRS-04.mp4",
+          "webm": "/coaches/hedgehog/NX-CRS-04.webm",
+          "poster": "/coaches/hedgehog/NX-CRS-04.jpg",
+          "durationSec": 3.25,
+          "loop": true,
+          "mirrored": true,
+          "exerciseId": "NX-CRS-04"
+        },
+        "explain": {
+          "mp4": "/coaches/hedgehog/explain.mp4",
+          "webm": "/coaches/hedgehog/explain.webm",
+          "poster": "/coaches/hedgehog/explain.jpg",
+          "durationSec": 2.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
+        },
+        "wave": {
+          "mp4": "/coaches/hedgehog/wave.mp4",
+          "webm": "/coaches/hedgehog/wave.webm",
+          "poster": "/coaches/hedgehog/wave.jpg",
           "durationSec": 2.042,
           "loop": true,
           "mirrored": false,
@@ -307,6 +451,33 @@
           "loop": true,
           "mirrored": false,
           "exerciseId": "CG-ATT-01"
+        },
+        "CG-MEM-02": {
+          "mp4": "/coaches/owl/CG-MEM-02.mp4",
+          "webm": "/coaches/owl/CG-MEM-02.webm",
+          "poster": "/coaches/owl/CG-MEM-02.jpg",
+          "durationSec": 4.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": "CG-MEM-02"
+        },
+        "explain": {
+          "mp4": "/coaches/owl/explain.mp4",
+          "webm": "/coaches/owl/explain.webm",
+          "poster": "/coaches/owl/explain.jpg",
+          "durationSec": 2.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
+        },
+        "wave": {
+          "mp4": "/coaches/owl/wave.mp4",
+          "webm": "/coaches/owl/wave.webm",
+          "poster": "/coaches/owl/wave.jpg",
+          "durationSec": 2.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
         }
       },
       "temporary": false
@@ -346,6 +517,24 @@
           "loop": true,
           "mirrored": false,
           "exerciseId": "CG-MEM-01"
+        },
+        "explain": {
+          "mp4": "/coaches/firefly/explain.mp4",
+          "webm": "/coaches/firefly/explain.webm",
+          "poster": "/coaches/firefly/explain.jpg",
+          "durationSec": 2.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
+        },
+        "wave": {
+          "mp4": "/coaches/firefly/wave.mp4",
+          "webm": "/coaches/firefly/wave.webm",
+          "poster": "/coaches/firefly/wave.jpg",
+          "durationSec": 2.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
         }
       },
       "temporary": false

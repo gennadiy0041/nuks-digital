@@ -10,6 +10,7 @@
  "base": "stand",
  "framing": "motion",
  "fill": 0.78,
+ "soft_edges": 0.05,
  "camera_dir": [
   0.95,
   -1.0,
@@ -32,22 +33,22 @@
    "t": 0.0,
    "pose": {
     "upper_arm.R": {
-     "fwd": 22
+     "fwd": 31.9
     },
     "forearm.R": {
-     "fwd": -8
+     "fwd": -10.8
     },
     "thigh.L": {
-     "fwd": 22
+     "fwd": 31.9
     },
     "shin.L": {
-     "fwd": -8
+     "fwd": -10.8
     },
     "upper_arm.L": {
-     "fwd": -18
+     "fwd": -26.1
     },
     "thigh.R": {
-     "fwd": -18
+     "fwd": -26.1
     },
     "body": {
      "out": 1.5
@@ -61,16 +62,16 @@
    "t": 0.6,
    "pose": {
     "upper_arm.L": {
-     "fwd": 4
+     "fwd": 5.8
     },
     "forearm.L": {
-     "fwd": -34
+     "fwd": -45.9
     },
     "thigh.R": {
-     "fwd": 4
+     "fwd": 5.8
     },
     "shin.R": {
-     "fwd": -34
+     "fwd": -45.9
     },
     "body": {
      "loc": [
@@ -88,22 +89,22 @@
    "t": 1.2,
    "pose": {
     "upper_arm.L": {
-     "fwd": 22
+     "fwd": 31.9
     },
     "forearm.L": {
-     "fwd": -8
+     "fwd": -10.8
     },
     "thigh.R": {
-     "fwd": 22
+     "fwd": 31.9
     },
     "shin.R": {
-     "fwd": -8
+     "fwd": -10.8
     },
     "upper_arm.R": {
-     "fwd": -18
+     "fwd": -26.1
     },
     "thigh.L": {
-     "fwd": -18
+     "fwd": -26.1
     },
     "body": {
      "out": -1.5
@@ -117,16 +118,16 @@
    "t": 1.8,
    "pose": {
     "upper_arm.R": {
-     "fwd": 4
+     "fwd": 5.8
     },
     "forearm.R": {
-     "fwd": -34
+     "fwd": -45.9
     },
     "thigh.L": {
-     "fwd": 4
+     "fwd": 5.8
     },
     "shin.L": {
-     "fwd": -34
+     "fwd": -45.9
     },
     "body": {
      "loc": [

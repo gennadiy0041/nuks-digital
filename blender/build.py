@@ -4,6 +4,8 @@ Run in the background (one render at a time):
   "%BLENDER_PATH%" -b -P blender/build.py -- gpu
   "%BLENDER_PATH%" -b -P blender/build.py -- still bear [monkey ...|all] [--preview] [--samples 256] [--res 1024]
   "%BLENDER_PATH%" -b -P blender/build.py -- anim bear idle [happy NX-MOT-01 ...|all] [--res 720] [--samples 32]
+  "%BLENDER_PATH%" -b -P blender/build.py -- poses bear NX-MOT-01   (key poses, Cycles 360 px, contact sheet)
+  "%BLENDER_PATH%" -b -P blender/build.py -- encode monkey NX-FIN-01 (soft edges + MP4/WebM/poster from rendered frames)
   "%BLENDER_PATH%" -b -P blender/build.py -- blend bear          (save blender/out/tmp/bear.blend to inspect)
 Post-processing runs with Python 3.13 + Pillow (blender/tools/*.py) and ffmpeg; `still`/`anim` call them.
 """
@@ -146,7 +148,7 @@ def gpu(args):
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser(prog="build.py")
-    ap.add_argument("cmd", choices=["gpu", "still", "anim", "blend", "poses"])
+    ap.add_argument("cmd", choices=["gpu", "still", "anim", "blend", "poses", "encode"])
     ap.add_argument("names", nargs="*")
     ap.add_argument("--preview", action="store_true")
     ap.add_argument("--samples", type=int, default=0)
@@ -164,6 +166,9 @@ def main():
     if args.cmd == "poses":
         from lib import animate
         return animate.posecheck(args)
+    if args.cmd == "encode":
+        from lib import animate
+        return animate.reencode(args)
     names = characters.ALL if (not args.names or args.names == ["all"]) else args.names
     if len(names) > 1:
         # one Blender process per coach: resetting the scene inside one session can crash Blender

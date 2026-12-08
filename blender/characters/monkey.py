@@ -192,11 +192,13 @@ def build(coll):
     table = {"torso": {"fwd": 6}, "head": {"fwd": 10},
              "upper_arm.L": {"fwd": 30, "out": 6}, "forearm.L": {"fwd": 62, "out": -8}, "hand.L": {"twist": 90, "fwd": -8}}
     work = {"upper_arm.R": {"fwd": 34, "out": 8}, "forearm.R": {"fwd": 60, "out": -10}}
-    curl = {"finger%d.R" % k: {"out": -125} for k in range(4)}
+    curl = {"finger%d.R" % k: {"out": -115} for k in range(4)}
     ch.poses["table"] = table
-    ch.poses["fist_R"] = dict(work, **{"hand.R": {"twist": 90, "fwd": -18}}, **curl, **{"thumb.R": {"out": -45, "fwd": 20}})
-    ch.poses["edge_R"] = dict(work, **{"hand.R": {"twist": 0, "fwd": -22}})
-    ch.poses["palm_R"] = dict(work, **{"hand.R": {"twist": 90, "fwd": -30}}, **{"finger%d.R" % k: {"out": 8 * (k - 1.5)} for k in range(4)},
+    # fist: palm down (twist +90, as the resting paw), fingers rolled under; edge: little-finger side down,
+    # thumb up; palm: flat, palm down. The wrist stays near the forearm line: a big "fwd" bends the paw into the table.
+    ch.poses["fist_R"] = dict(work, **{"hand.R": {"twist": 90, "fwd": 10}}, **curl, **{"thumb.R": {"out": -45, "fwd": 20}})
+    ch.poses["edge_R"] = dict(work, **{"hand.R": {"twist": 0, "fwd": -8}}, **{"thumb.R": {"out": 35}})
+    ch.poses["palm_R"] = dict(work, **{"hand.R": {"twist": 90, "fwd": -10}}, **{"finger%d.R" % k: {"out": 8 * (k - 1.5)} for k in range(4)},
                               **{"thumb.R": {"out": 30}})
     # Ухо — нос (child frame): A = left paw on the nose tip, right paw on the LEFT ear (across the face)
     nose_L = {"upper_arm.L": {"fwd": 70, "out": -26}, "forearm.L": {"fwd": 118, "out": -36}, "hand.L": {"fwd": 18},

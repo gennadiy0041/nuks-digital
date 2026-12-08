@@ -20,17 +20,17 @@
    "t": 0.8,
    "pose": {
     "thigh.R": {
-     "fwd": 84
+     "fwd": 98
     },
     "shin.R": {
-     "fwd": -72
+     "fwd": -82
     },
     "foot.R": {
      "up": 8
     },
     "torso": {
-     "twist": -22,
-     "fwd": 18,
+     "twist": -28,
+     "fwd": 22,
      "out": 2
     },
     "head": {
@@ -64,17 +64,17 @@
    "t": 2.4,
    "pose": {
     "thigh.L": {
-     "fwd": 84
+     "fwd": 98
     },
     "shin.L": {
-     "fwd": -72
+     "fwd": -82
     },
     "foot.L": {
      "up": 8
     },
     "torso": {
-     "twist": 22,
-     "fwd": 18,
+     "twist": 28,
+     "fwd": 22,
      "out": -2
     },
     "head": {
@@ -107,5 +107,10 @@
  ],
  "blinks": [
   1.55
+ ],
+ "camera_dir": [
+  0.3,
+  -1.0,
+  0.15
  ]
 }

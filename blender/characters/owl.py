@@ -175,6 +175,8 @@ def build(coll):
         **look(18, 6),
     }
     ch.avatar_radius = 0.085
+    # the shared idle/happy/wave/explain frame is wider than the body: a wing held out to the side must fit
+    ch.card_width = 1.08
     for s_ in (bs, hs, ds):
         s_.free()
     return ch

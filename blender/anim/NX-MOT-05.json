@@ -10,6 +10,7 @@
   "base": "catch_ready",
   "framing": "motion",
   "fill": 0.82,
+  "soft_edges": 0.05,
   "camera_dir": [0.75, -1.0, 0.16],
   "props": [{"type": "ball", "radius": 0.032, "color": "#e2a83a", "stripe": "#5f8fb0",
              "keys": [[0.0, [0.0, -0.62, 0.13]], [0.5, [0.0, -0.36, 0.3]], [0.95, [0.0, -0.105, 0.205]],

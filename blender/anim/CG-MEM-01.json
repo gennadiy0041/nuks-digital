@@ -12,18 +12,18 @@
   "fill": 0.8,
   "keys": [
     {"t": 0.0, "pose": {}},
-    {"t": 1.0, "pose": {"root": {"loc_h": [0.32, 0.0, 0.12]}, "body": {"out": -10, "fwd": 4}, "head": {"twist": -14}}},
+    {"t": 1.0, "pose": {"root": {"loc_h": [0.224, 0.0, 0.084]}, "body": {"out": -10, "fwd": 4}, "head": {"twist": -14}}},
     {"t": 2.0, "pose": {"root": {"loc_h": [0.0, 0.0, 0.0]}, "body": {"out": 0}}},
-    {"t": 3.0, "pose": {"root": {"loc_h": [-0.32, 0.0, 0.12]}, "body": {"out": 10, "fwd": 4}, "head": {"twist": 14}}},
+    {"t": 3.0, "pose": {"root": {"loc_h": [-0.224, 0.0, 0.084]}, "body": {"out": 10, "fwd": 4}, "head": {"twist": 14}}},
     {"t": 4.0, "same_as": 0}
   ],
   "blinks": [2.1],
   "osc": [
-    {"bone": "wing0.L", "channel": "out", "amp": 18, "freq": 3, "phase": 0.0},
-    {"bone": "wing0.R", "channel": "out", "amp": 18, "freq": 3, "phase": 0.0},
-    {"bone": "wing1.L", "channel": "out", "amp": 15, "freq": 3, "phase": 0.12},
-    {"bone": "wing1.R", "channel": "out", "amp": 15, "freq": 3, "phase": 0.12},
-    {"bone": "antenna.L", "channel": "out", "amp": 8, "freq": 1, "phase": 0.0},
-    {"bone": "antenna.R", "channel": "out", "amp": 8, "freq": 1, "phase": 0.5}
+    {"bone": "wing0.L", "channel": "out", "amp": 13, "freq": 1, "phase": 0.0},
+    {"bone": "wing0.R", "channel": "out", "amp": 13, "freq": 1, "phase": 0.0},
+    {"bone": "wing1.L", "channel": "out", "amp": 11, "freq": 1, "phase": 0.12},
+    {"bone": "wing1.R", "channel": "out", "amp": 11, "freq": 1, "phase": 0.12},
+    {"bone": "antenna.L", "channel": "out", "amp": 7, "freq": 0.5, "phase": 0.0},
+    {"bone": "antenna.R", "channel": "out", "amp": 7, "freq": 0.5, "phase": 0.5}
   ]
 }

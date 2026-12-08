@@ -111,11 +111,9 @@ def build(coll):
     ch.felt(head, "head", "head", palette_key="leg", mat="turtle.head", **SKIN)
     hs = Surface(head)
     bp, bn = hs.ray((0.0, -0.3, 0.14), (0, 1, 0))
-    beak = C.meta("turtle_beak", [
-        {"type": "ELLIPSOID", "co": bp + Vector((0, 0.006, 0.002)), "r": 0.014, "size": (1.25, 1.0, 0.85)},
-        {"type": "ELLIPSOID", "co": bp + Vector((0, -0.006, -0.002)), "r": 0.009, "size": (1.0, 1.0, 0.85)},
-        {"co": bp + Vector((0, -0.012, -0.006)), "r": 0.0045},
-    ], res=0.0007, coll=coll, seed=7)
+    # small pointed upper beak (hooked down), not a round nose
+    beak = C.sweep("turtle_beak", [bp + Vector((0, 0.008, 0.004)), bp + Vector((0, -0.006, 0.001)), bp + Vector((0, -0.016, -0.006))],
+                   [0.0145, 0.0098, 0.0028], sides=18, samples=14, flat=0.72, up=(1, 0, 0), coll=coll, cap_rings=4)
     ch.felt(beak, "head", "beak", fuzz_density=150000.0, fuzz_len=0.0008, sheen=0.4)
     mpts = [hs.ray((x, -0.3, z), (0, 1, 0), lift=0.0006)[0] for x, z in ((-0.032, 0.137), (-0.019, 0.129), (0.0, 0.1255), (0.019, 0.129), (0.032, 0.137))]
     ch.part(Pt.mouth(coll, "turtle_mouth", mpts, thick=0.0011), "head")

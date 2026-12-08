@@ -18,7 +18,7 @@
   ],
   "blinks": [1.7],
   "chars": {
-    "owl": {"extra": [{}, {"wing.L": {"out": 62}}, {"wing.L": {"out": 64}}, {"wing.L": {"out": 40}}, {}]},
+    "owl": {"extra": [{}, {"wing.L": {"out": 52, "fwd": 18}}, {"wing.L": {"out": 56, "fwd": 18}}, {"wing.L": {"out": 34, "fwd": 10}}, {}]},
     "turtle": {
       "keys": [
         {"t": 0.0, "pose": {}},
@@ -39,10 +39,10 @@
         {"t": 2.0, "same_as": 0}
       ],
       "osc": [
-        {"bone": "wing0.L", "channel": "out", "amp": 18, "freq": 3, "phase": 0.0},
-        {"bone": "wing0.R", "channel": "out", "amp": 18, "freq": 3, "phase": 0.0},
-        {"bone": "wing1.L", "channel": "out", "amp": 15, "freq": 3, "phase": 0.12},
-        {"bone": "wing1.R", "channel": "out", "amp": 15, "freq": 3, "phase": 0.12}
+        {"bone": "wing0.L", "channel": "out", "amp": 13, "freq": 1, "phase": 0.0},
+        {"bone": "wing0.R", "channel": "out", "amp": 13, "freq": 1, "phase": 0.0},
+        {"bone": "wing1.L", "channel": "out", "amp": 11, "freq": 1, "phase": 0.12},
+        {"bone": "wing1.R", "channel": "out", "amp": 11, "freq": 1, "phase": 0.12}
       ]
     }
   }

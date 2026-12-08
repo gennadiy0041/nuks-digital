@@ -162,6 +162,14 @@ def main():
         from lib import animate
         return animate.run(args)
     names = characters.ALL if (not args.names or args.names == ["all"]) else args.names
+    if len(names) > 1:
+        # one Blender process per coach: resetting the scene inside one session can crash Blender
+        rest = [a for a in argv[1:] if a not in names and a != "all"]
+        for n in names:
+            cmd = [bpy.app.binary_path, "-b", "-P", os.path.abspath(__file__), "--", args.cmd, n] + rest
+            log("spawn", n)
+            subprocess.run(cmd, check=True)
+        return
     for n in names:
         if args.cmd == "still":
             still(n, args)

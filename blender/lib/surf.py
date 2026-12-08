@@ -18,9 +18,14 @@ class Surface:
         return loc + nrm * lift, nrm
 
     def ray(self, origin, direction, lift=0.0):
-        loc, nrm, idx, dist = self.bvh.ray_cast(Vector(origin), Vector(direction).normalized())
+        o = Vector(origin)
+        d = Vector(direction).normalized()
+        loc, nrm, idx, dist = self.bvh.ray_cast(o, d)
         if loc is None:
-            return None, None
+            # missed the silhouette: fall back to the nearest surface point to the ray's closest approach
+            centre = sum((v.co for v in self.bm.verts), Vector()) / len(self.bm.verts)
+            t = (centre - o).dot(d)
+            return self.snap(o + d * t, lift)
         return loc + nrm * lift, nrm
 
     def path(self, pts, lift=0.0):

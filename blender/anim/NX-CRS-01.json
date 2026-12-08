@@ -1,0 +1,28 @@
+{
+  "id": "NX-CRS-01",
+  "exerciseId": "NX-CRS-01",
+  "title": "Перекрёстный марш: шаг на месте, локоть касается противоположного колена",
+  "coach": "bear",
+  "duration": 3.2,
+  "fps": 24,
+  "loop": true,
+  "mirrored": true,
+  "base": "march",
+  "framing": "motion",
+  "fill": 0.86,
+  "_note": "Позы для тела ребёнка: правое колено + левый локоть, затем левое колено + правый локоть. Скрипт зеркалит.",
+  "keys": [
+    {"t": 0.0, "pose": {}},
+    {"t": 0.8, "pose": {"thigh.R": {"fwd": 78}, "shin.R": {"fwd": -70}, "foot.R": {"up": 8},
+                        "torso": {"twist": -16, "fwd": 13, "out": 2}, "head": {"twist": 10, "fwd": -6},
+                        "upper_arm.L": {"fwd": 34, "out": -26}, "forearm.L": {"fwd": 112}, "hand.L": {"fwd": 10},
+                        "upper_arm.R": {"fwd": -22, "out": 12}, "forearm.R": {"fwd": 40}}},
+    {"t": 1.6, "pose": {}},
+    {"t": 2.4, "pose": {"thigh.L": {"fwd": 78}, "shin.L": {"fwd": -70}, "foot.L": {"up": 8},
+                        "torso": {"twist": 16, "fwd": 13, "out": -2}, "head": {"twist": -10, "fwd": -6},
+                        "upper_arm.R": {"fwd": 34, "out": -26}, "forearm.R": {"fwd": 112}, "hand.R": {"fwd": 10},
+                        "upper_arm.L": {"fwd": -22, "out": 12}, "forearm.L": {"fwd": 40}}},
+    {"t": 3.2, "same_as": 0}
+  ],
+  "blinks": [1.55]
+}

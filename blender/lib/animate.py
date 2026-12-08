@@ -1,0 +1,298 @@
+"""Data-driven animation: key poses from blender/anim/*.json -> keyframes -> EEVEE frames -> MP4/WebM/poster.
+
+JSON (see blender/anim/README.md):
+  {"id", "title", "duration" (s), "loop": true, "mirrored": bool, "base": "stand",
+   "keys": [{"t": 0.0, "pose": {bone: {fwd/up/out/twist/rx/ry/rz/loc/loc_h/scale}}}, ..., {"t": D, "same_as": 0}],
+   "blinks": [t, ...], "framing": "card" | "motion", "props": [...],
+   "chars": {"<coach>": {...overrides of the same fields for that coach...}}}
+Poses of mirrored animations are written for the CHILD's body (R = child's right) and mirrored here:
+the coach faces the child, so the child's right hand is the coach's left paw, on the right of the screen.
+The loop is seamless: the key at t = duration equals the first key and the rendered range is
+frames 1..duration*fps+1, i.e. the first frame equals the last frame.
+"""
+import json
+import math
+import os
+import subprocess
+import time
+
+import bpy
+from mathutils import Vector
+
+from . import core, fuzz, studio
+from . import materials as M
+from .rig import fix_quaternion_continuity, merge, mirror_pose
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ANIM_DIR = os.path.join(HERE, "anim")
+OUT = os.path.join(HERE, "out")
+
+
+def log(*a):
+    print("[anim]", *a, flush=True)
+
+
+def load_spec(anim_id, coach):
+    with open(os.path.join(ANIM_DIR, anim_id + ".json"), encoding="utf-8") as f:
+        spec = json.load(f)
+    over = spec.get("chars", {}).get(coach)
+    if over:
+        spec = dict(spec)
+        spec.update(over)
+    return spec
+
+
+def resolve(spec, ch):
+    """List of (frame, pose) with base merged, loc_h converted and mirroring applied."""
+    fps = spec.get("fps", 24)
+    base = ch.poses.get(spec.get("base", "stand"), {})
+    keys = spec["keys"]
+    extra = spec.get("extra", [])
+    out = []
+    poses = []
+    for i, k in enumerate(keys):
+        if "same_as" in k:
+            pose = poses[k["same_as"]]
+        else:
+            pose = k.get("pose", {})
+            if isinstance(pose, str):
+                pose = ch.poses[pose]
+            pose = merge(base, pose)
+            if i < len(extra) and extra[i]:
+                pose = merge(pose, extra[i])
+            for b, sp in pose.items():
+                if "loc_h" in sp:
+                    sp["loc"] = [v * ch.height for v in sp.pop("loc_h")]
+            if spec.get("mirrored"):
+                pose = mirror_pose(pose)
+        poses.append(pose)
+        out.append((1 + round(k["t"] * fps), pose))
+    return out
+
+
+def key_blinks(ch, spec, fps):
+    rig = ch.rig
+    eyes = [b for b in ("eye.L", "eye.R") if b in rig.obj.pose.bones]
+    if not eyes:
+        return
+    for tb in spec.get("blinks", []):
+        f = 1 + round(tb * fps)
+        for frame, s in ((f - 2, 1.0), (f, 0.1), (f + 1, 0.1), (f + 3, 1.0)):
+            for e in eyes:
+                pb = rig.obj.pose.bones[e]
+                pb.scale = (1.0, s, 1.0)
+                pb.keyframe_insert("scale", frame=frame, group=e)
+
+
+def key_osc(ch, spec, keyed):
+    """Oscillators: {"bone", "channel", "amp", "freq", "phase", "offset"} -> sine keys every 1/8 period.
+    freq * duration must be an integer so the loop closes."""
+    fps = spec.get("fps", 24)
+    last = keyed[-1][0]
+    rig = ch.rig
+    for o in spec.get("osc", []):
+        bone = o["bone"]
+        if bone not in rig.obj.pose.bones:
+            continue
+        pb = rig.obj.pose.bones[bone]
+        step = max(1.0, fps / (o["freq"] * 8.0))
+        f = 1.0
+        while f <= last + 0.01:
+            t = (f - 1) / fps
+            v = o.get("offset", 0.0) + o["amp"] * math.sin(2 * math.pi * (o["freq"] * t + o.get("phase", 0.0)))
+            spec_b = {o["channel"]: v}
+            spec_b.update(o.get("static", {}))
+            pb.rotation_quaternion = rig._rot(bone, spec_b)
+            pb.keyframe_insert("rotation_quaternion", frame=round(f), group=bone)
+            f += step
+
+
+def bake_keys(ch, keyed, spec):
+    rig = ch.rig
+    rig.obj.animation_data_create()
+    osc_bones = {o["bone"] for o in spec.get("osc", [])}
+    bones = [pb.name for pb in rig.obj.pose.bones if pb.name not in osc_bones]
+    for frame, pose in keyed:
+        rig.apply(pose)
+        rig.key(frame, bones=bones)
+    act = rig.obj.animation_data.action
+    key_osc(ch, spec, keyed)
+    fix_quaternion_continuity(act)
+    key_blinks(ch, spec, spec.get("fps", 24))
+    # eased keys (auto-clamped Bezier): the loop point is a held pose, so the repeated frame is invisible
+    for fc in act.fcurves:
+        for kp in fc.keyframe_points:
+            kp.interpolation = 'BEZIER'
+            kp.handle_left_type = 'AUTO_CLAMPED'
+            kp.handle_right_type = 'AUTO_CLAMPED'
+        fc.update()
+    return act
+
+
+def shadow_follow(ch, shadow, keyed, radius):
+    """Key the contact shadow under the root: it follows the root on the floor and fades when airborne."""
+    rig = ch.rig
+    mat = shadow.data.materials[0]
+    for frame, pose in keyed:
+        rig.apply(pose)
+        p = rig.obj.matrix_world @ rig.obj.pose.bones["root"].head
+        hop = max(0.0, p.z)
+        k = max(0.45, 1.0 - hop / (ch.height * 0.45))
+        shadow.location = (p.x, p.y, 0.0004)
+        shadow.scale = (radius * (0.8 + 0.2 * k), radius * 0.8 * (0.8 + 0.2 * k), 1.0)
+        shadow.keyframe_insert("location", frame=frame)
+        shadow.keyframe_insert("scale", frame=frame)
+
+
+def motion_points(ch, coll, keyed):
+    pts = []
+    for frame, pose in keyed:
+        ch.rig.apply(pose)
+        pts.append(studio.visible_points(list(coll.all_objects)))
+    import numpy as np
+    return np.concatenate(pts)
+
+
+def card_points(ch, coll):
+    """Framing shared by idle/happy: the stand pose with headroom for raised paws and hops."""
+    import numpy as np
+    ch.rig.apply(ch.poses.get("stand", {}))
+    p = studio.visible_points(list(coll.all_objects))
+    lo = p.min(axis=0)
+    hi = p.max(axis=0)
+    h = hi[2] - lo[2]
+    w = max(hi[0] - lo[0], h * 0.62)
+    cx = (hi[0] + lo[0]) / 2
+    cy = (hi[1] + lo[1]) / 2
+    box = []
+    for x in (cx - w * 0.62, cx + w * 0.62):
+        for y in (lo[1], hi[1]):
+            for z in (min(lo[2], 0.0), hi[2] + h * 0.16):
+                box.append((x, y, z))
+    return np.concatenate([p, np.array(box)])
+
+
+def encode(frames_dir, n, out_base, fps):
+    os.makedirs(os.path.dirname(out_base), exist_ok=True)
+    src = os.path.join(frames_dir, "%04d.png")
+    common = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-start_number", "1", "-i", src, "-frames:v", str(n)]
+    subprocess.run(common + ["-c:v", "libx264", "-preset", "slow", "-crf", "20", "-pix_fmt", "yuv420p",
+                             "-movflags", "+faststart", "-an", out_base + ".mp4"], check=True)
+    subprocess.run(common + ["-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "34", "-pix_fmt", "yuv420p", "-row-mt", "1",
+                             "-deadline", "good", "-cpu-used", "2", "-an", out_base + ".webm"], check=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", os.path.join(frames_dir, "0001.png"), "-q:v", "3",
+                    out_base + ".jpg"], check=True)
+
+
+def add_props(spec, ch, coll):
+    """Simple felt props an exercise needs (table, tape line, ball)."""
+    made = {}
+    for p in spec.get("props", []):
+        kind = p["type"]
+        if kind == "table":
+            top_z = p["height"] * ch.height
+            y = p.get("y", -0.08)
+            top = core.blob("prop_table_top", (p["width"] / 2, p["depth"] / 2, 0.008), loc=(0, y, top_z - 0.008),
+                            shape=core.superellipsoid_shape(0.25), coll=coll)
+            M.assign(top, M.wood("table_wood", "#c99a5e"))
+            for sx in (1, -1):
+                for sy in (1, -1):
+                    leg = core.sweep("prop_table_leg", [(sx * (p["width"] / 2 - 0.012), y + sy * (p["depth"] / 2 - 0.012), top_z - 0.012),
+                                                        (sx * (p["width"] / 2 - 0.014), y + sy * (p["depth"] / 2 - 0.014), 0.0)],
+                                     0.006, sides=10, samples=4, coll=coll)
+                    M.assign(leg, M.wood("table_wood", "#c99a5e"))
+            made["table"] = top
+        elif kind == "tape":
+            # painter's tape line on the floor; its cross marks slide backwards (treadmill) for walking in place
+            bm_len = p.get("length", 1.2)
+            w = p.get("width", 0.012)
+            top = core.blob("prop_tape", (w / 2, bm_len / 2, 0.0006), loc=(0, p.get("y", 0.0), 0.0006),
+                            shape=core.superellipsoid_shape(0.2), coll=coll)
+            M.assign(top, M.felt("tape", p.get("color", "#e9c26a"), bump=0.1, fibre=0.3))
+            made["tape"] = top
+            step = p.get("marks", 0.0)
+            if step:
+                marks = []
+                n = int(bm_len / step)
+                for i in range(-n // 2 - 2, n // 2 + 1):
+                    mk = core.blob("prop_mark%d" % i, (w * 0.75, 0.0022, 0.0009), loc=(0, i * step, 0.0012), coll=coll)
+                    marks.append(mk)
+                mo = core.join("prop_marks", marks, coll)
+                M.assign(mo, M.felt("tape_mark", "#b9873e", bump=0.1, fibre=0.3))
+                dur = spec["duration"]
+                fps = spec.get("fps", 24)
+                mo.location = (0, 0, 0)
+                mo.keyframe_insert("location", frame=1)
+                mo.location = (0, p.get("speed", 0.03) * dur, 0)
+                mo.keyframe_insert("location", frame=1 + round(dur * fps))
+                for fc in mo.animation_data.action.fcurves:
+                    for kp in fc.keyframe_points:
+                        kp.interpolation = 'LINEAR'
+                made["marks"] = mo
+    return made
+
+
+def run(args):
+    import characters
+    if len(args.names) < 2:
+        raise SystemExit("usage: anim <coach> <anim_id> [<anim_id> ...]")
+    name = args.names[0]
+    anims = args.names[1:]
+    if len(anims) > 1:
+        # one Blender process per animation (scene resets inside one session can crash Blender)
+        import sys
+        argv = sys.argv[sys.argv.index("--") + 1:]
+        rest = [a for a in argv[1:] if a not in anims and a != name]
+        for a in anims:
+            cmd = [bpy.app.binary_path, "-b", "-P", os.path.join(HERE, "build.py"), "--", "anim", name, a] + rest
+            log("spawn", name, a)
+            subprocess.run(cmd, check=True)
+        return
+    for anim_id in anims:
+        t0 = time.time()
+        sc = core.reset()
+        fuzz.DENSITY_SCALE = 0.4
+        studio.build('anim')
+        cam = studio.camera(lens=85.0)
+        coll = core.collection(name)
+        ch = characters.load(name).build(coll)
+        spec = load_spec(anim_id, name)
+        fps = spec.get("fps", 24)
+        keyed = resolve(spec, ch)
+        last = keyed[-1][0]
+        # framing: idle/happy share the 'card' framing; exercises fit their whole motion (props excluded)
+        if spec.get("framing", "card") == "card":
+            pts = card_points(ch, coll)
+        else:
+            pts = motion_points(ch, coll, keyed)
+        add_props(spec, ch, coll)
+        studio.frame(cam, pts, direction=spec.get("camera_dir", (0.0, -1.0, 0.12)), fill=spec.get("fill", 0.9))
+        shadow = studio.blob_shadow(radius=spec.get("shadow_r", 0.5) * ch.height)
+        bake_keys(ch, keyed, spec)
+        shadow_follow(ch, shadow, keyed, spec.get("shadow_r", 0.5) * ch.height)
+        studio.eevee_anim(sc, res=args.res or 720, samples=args.samples or 32, fps=fps)
+        sc.frame_start = 1
+        sc.frame_end = last
+        if args.frames:
+            a, b = (int(x) for x in args.frames.split("-"))
+            sc.frame_start, sc.frame_end = a, b
+        out_dir = os.path.join(OUT, "frames", name, anim_id)
+        os.makedirs(out_dir, exist_ok=True)
+        for f in os.listdir(out_dir):
+            if f.endswith(".png"):
+                os.remove(os.path.join(out_dir, f))
+        sc.render.filepath = os.path.join(out_dir, "")
+        sc.render.use_file_extension = True
+        log("render %s/%s frames %d-%d" % (name, anim_id, sc.frame_start, sc.frame_end))
+        bpy.ops.render.render(animation=True)
+        log("rendered in %.0fs" % (time.time() - t0))
+        if args.save_blend:
+            bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "tmp", "%s_%s.blend" % (name, anim_id)))
+        if not args.no_encode and not args.frames:
+            base = os.path.join(OUT, "tmp", "video", name, anim_id)
+            encode(out_dir, last, base, fps)
+            meta = {"durationSec": round((last - 1) / fps, 3), "frames": last, "fps": fps, "loop": spec.get("loop", True),
+                    "mirrored": bool(spec.get("mirrored")), "exerciseId": spec.get("exerciseId"), "title": spec.get("title")}
+            with open(base + ".json", "w", encoding="utf-8") as fh:
+                json.dump(meta, fh, ensure_ascii=False, indent=1)
+            log("encoded", base)

@@ -220,6 +220,16 @@ def build(coll):
 
     # ---------------------------------------------------------------- poses
     ch.poses["stand"] = {}
+    # hands on hips (Цапля): elbows out, paws on the sides of the belly
+    hips = {}
+    for side in ("L", "R"):
+        hips["upper_arm." + side] = {"out": 38, "fwd": -6}
+        hips["forearm." + side] = {"out": -62, "fwd": 14}
+        hips["hand." + side] = {"out": -18}
+    ch.poses["hips"] = hips
+    # ready to march: elbows bent, paws in front
+    ch.poses["march"] = {"upper_arm.L": {"out": 10, "fwd": 8}, "upper_arm.R": {"out": 10, "fwd": 8},
+                         "forearm.L": {"fwd": 48, "out": -6}, "forearm.R": {"fwd": 48, "out": -6}}
     ch.poses["still"] = {
         "root": {"twist": 24},
         "torso": {"out": -1.5},

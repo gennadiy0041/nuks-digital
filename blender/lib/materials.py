@@ -430,10 +430,10 @@ def glow(name, color="#ffb347", strength=5.0, segments=7.0):
     # brighter where we look straight in, warmer/darker at the rim and in the grooves
     core = b.math('SUBTRACT', 1.0, lw.outputs["Facing"], clamp=True)
     k = b.math('MULTIPLY', b.math('SUBTRACT', 1.0, b.math('MULTIPLY', groove, 0.55)), b.math('ADD', 0.35, b.math('MULTIPLY', core, 0.75)))
-    em = b.mix_rgb(k, lin_scale(base, 0.45), lin_mix(base, (1.0, 0.95, 0.75, 1), 0.45))
+    em = b.mix_rgb(k, lin_scale(base, 0.5), lin_mix(base, (1.0, 0.86, 0.45, 1), 0.55))
     p = b.n("ShaderNodeBsdfPrincipled", Roughness=0.6)
-    p.inputs["Base Color"].default_value = lin_mix(base, (1, 1, 1), 0.2)
-    p.inputs["Subsurface Weight"].default_value = 0.4
+    p.inputs["Base Color"].default_value = lin_scale(base, 0.8)
+    p.inputs["Subsurface Weight"].default_value = 0.25
     p.inputs["Subsurface Scale"].default_value = 0.01
     b.link(em, p.inputs["Emission Color"])
     p.inputs["Emission Strength"].default_value = strength

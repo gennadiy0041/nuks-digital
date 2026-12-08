@@ -1,0 +1,52 @@
+{
+  "id": "idle",
+  "title": "Ожидание: дыхание, моргание, лёгкое покачивание",
+  "duration": 4.0,
+  "fps": 24,
+  "loop": true,
+  "mirrored": false,
+  "base": "stand",
+  "framing": "card",
+  "keys": [
+    {"t": 0.0, "pose": {}},
+    {"t": 1.0, "pose": {"torso": {"scale": [1.022, 1.01, 1.022], "out": 1.2}, "head": {"out": 3.5, "fwd": -2},
+                        "upper_arm.L": {"out": 2.5}, "upper_arm.R": {"out": 2.5}}},
+    {"t": 2.0, "pose": {"head": {"twist": 5, "fwd": 1}}},
+    {"t": 3.0, "pose": {"torso": {"scale": [1.022, 1.01, 1.022], "out": -1.2}, "head": {"out": -3, "fwd": -2},
+                        "upper_arm.L": {"out": 2.5}, "upper_arm.R": {"out": 2.5}}},
+    {"t": 4.0, "same_as": 0}
+  ],
+  "blinks": [2.5],
+  "chars": {
+    "monkey": {"extra": [{}, {"tail": {"out": 6}}, {}, {"tail": {"out": -6}}, {}]},
+    "rabbit": {"extra": [{}, {"ear.L": {"fwd": -5}, "ear.R": {"out": 4}}, {}, {"ear_tip.R": {"out": 10}, "ear.L": {"out": -3}}, {}]},
+    "fox": {"extra": [{}, {"tail1": {"out": 5}, "tail2": {"out": 4}}, {}, {"tail1": {"out": -5}, "tail2": {"out": -4}}, {}]},
+    "owl": {"extra": [{}, {"wing.L": {"out": 3}, "wing.R": {"out": 3}}, {}, {"wing.L": {"out": 3}, "wing.R": {"out": 3}}, {}]},
+    "turtle": {
+      "keys": [
+        {"t": 0.0, "pose": {}},
+        {"t": 1.2, "pose": {"body": {"scale": [1.02, 1.01, 1.02]}, "neck": {"up": 6}, "head": {"twist": -6, "up": 3}}},
+        {"t": 2.2, "pose": {"neck": {"up": 2}, "head": {"twist": 4}}},
+        {"t": 3.2, "pose": {"body": {"scale": [1.02, 1.01, 1.02]}, "neck": {"up": 5}, "head": {"twist": 7, "up": 2}}},
+        {"t": 4.0, "same_as": 0}
+      ]
+    },
+    "firefly": {
+      "keys": [
+        {"t": 0.0, "pose": {}},
+        {"t": 1.0, "pose": {"root": {"loc_h": [0, 0, 0.05]}, "body": {"fwd": 3}, "head": {"out": 4}}},
+        {"t": 2.0, "pose": {"root": {"loc_h": [0, 0, 0.0]}, "head": {"twist": 5}}},
+        {"t": 3.0, "pose": {"root": {"loc_h": [0, 0, 0.05]}, "body": {"fwd": -3}, "head": {"out": -4}}},
+        {"t": 4.0, "same_as": 0}
+      ],
+      "osc": [
+        {"bone": "wing0.L", "channel": "out", "amp": 18, "freq": 3, "phase": 0.0},
+        {"bone": "wing0.R", "channel": "out", "amp": 18, "freq": 3, "phase": 0.0},
+        {"bone": "wing1.L", "channel": "out", "amp": 15, "freq": 3, "phase": 0.12},
+        {"bone": "wing1.R", "channel": "out", "amp": 15, "freq": 3, "phase": 0.12},
+        {"bone": "antenna.L", "channel": "out", "amp": 6, "freq": 0.5, "phase": 0.0},
+        {"bone": "antenna.R", "channel": "out", "amp": 6, "freq": 0.5, "phase": 0.5}
+      ]
+    }
+  }
+}

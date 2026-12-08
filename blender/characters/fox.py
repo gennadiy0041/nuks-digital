@@ -161,6 +161,17 @@ def build(coll):
     rig.build()
     ch.attach_all()
 
+    ch.poses["stand"] = {}
+    # standing on the hind legs (Канатоходец): hips lifted, legs straight, paws out, tail swung behind
+    rope = {"root": {"loc_h": [0, 0, 0.11]}, "head": {"fwd": 8},
+            "tail1": {"rz": -35, "up": -10}, "tail2": {"rz": -70}, "tail3": {"rz": -60}}
+    for side in ("L", "R"):
+        rope["thigh." + side] = {"fwd": -50}
+        rope["shin." + side] = {"fwd": 113}
+        rope["foot." + side] = {"up": -63}
+        rope["upper_arm." + side] = {"out": 82}
+        rope["forearm." + side] = {"out": 4}
+    ch.poses["rope"] = rope
     ch.poses["still"] = {
         "root": {"twist": 22},
         "head": {"twist": 14, "out": -9, "fwd": -8},

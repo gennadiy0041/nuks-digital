@@ -55,8 +55,8 @@ def check_anim(d):
 
 
 def main():
-    lines = ["# QA (автоматические проверки)", "", "| тренер | анимация | кадров | |1−N| | шаг через стык | типичный шаг (p90) | угол кадра | пульсации яркости, Гц |",
-             "|---|---|---|---|---|---|---|---|"]
+    lines = ["# QA (автоматические проверки)", "", "| тренер | анимация | кадров | разница 1-го и последнего кадра | шаг через стык | типичный шаг (p90) | угол кадра | пульсации яркости, Гц | итог |",
+             "|---|---|---|---|---|---|---|---|---|"]
     ok = True
     for name in ORDER:
         base = os.path.join(FRAMES, name)
@@ -68,7 +68,7 @@ def main():
                 continue
             good = r["loop_eq"] < 0.5 and r["across"] <= max(r["typical"] * 1.25, 0.6) and np.abs(r["corner"] - CARD).max() <= 2 and r["flash_hz"] <= 3
             ok &= good
-            lines.append("| %s | %s | %d | %.2f | %.2f | %.2f | #%02x%02x%02x | %.1f | %s" % (
+            lines.append("| %s | %s | %d | %.2f | %.2f | %.2f | #%02x%02x%02x | %.1f | %s |" % (
                 NAMES[name], anim, r["frames"], r["loop_eq"], r["across"], r["typical"], *[int(round(c)) for c in r["corner"]],
                 r["flash_hz"], "ок" if good else "**проверить**"))
     # silhouettes at 128 px

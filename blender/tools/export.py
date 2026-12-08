@@ -26,8 +26,9 @@ ANIM_ORDER = ["idle", "happy"]
 def avatar(still_png, meta, dst):
     im = Image.open(still_png).convert("RGBA")
     cx, cy = meta["avatar_center"]
-    r = meta["avatar_radius"]
-    box = (round(cx - r), round(cy - r * 1.02), round(cx + r), round(cy + r * 0.98))
+    r = meta["avatar_radius"] * 1.32          # head with ears plus the shoulders
+    cy += r * 0.12
+    box = (round(cx - r), round(cy - r), round(cx + r), round(cy + r))
     canvas = Image.new("RGBA", (box[2] - box[0], box[3] - box[1]), (0, 0, 0, 0))
     canvas.paste(im.crop((max(0, box[0]), max(0, box[1]), min(im.width, box[2]), min(im.height, box[3]))),
                  (max(0, -box[0]), max(0, -box[1])))
@@ -67,7 +68,8 @@ def export(name, manifest):
             "mp4": "/coaches/%s/%s.mp4" % (name, key),
             "webm": "/coaches/%s/%s.webm" % (name, key),
             "poster": "/coaches/%s/%s.jpg" % (name, key),
-            "durationSec": vm["durationSec"],
+            # length of the file (frames / fps, as video.duration reports it); the loop period is one frame shorter
+            "durationSec": round(vm["frames"] / vm["fps"], 3),
             "loop": vm["loop"],
             "mirrored": vm["mirrored"],
             "exerciseId": vm.get("exerciseId"),

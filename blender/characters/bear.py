@@ -239,6 +239,12 @@ def build(coll):
     ch.poses["throw"] = {"upper_arm.L": {"fwd": 82, "out": -2}, "upper_arm.R": {"fwd": 82, "out": -2},
                          "forearm.L": {"fwd": 12, "out": -8}, "forearm.R": {"fwd": 12, "out": -8},
                          "torso": {"fwd": -4}, "head": {"fwd": -6}}
+    # «несъедобное»: paws hidden behind the back, head shakes «нет»
+    hide = {"upper_arm.L": {"fwd": -38, "out": 16}, "upper_arm.R": {"fwd": -38, "out": 16},
+            "forearm.L": {"fwd": 34, "out": -24}, "forearm.R": {"fwd": 34, "out": -24}, "torso": {"fwd": -3}}
+    ch.poses["hide"] = hide
+    ch.poses["hide_l"] = dict(hide, head={"twist": 16, "fwd": -3})
+    ch.poses["hide_r"] = dict(hide, head={"twist": -16, "fwd": -3})
     # ready to march: elbows bent, paws in front
     ch.poses["march"] = {"upper_arm.L": {"out": 10, "fwd": 8}, "upper_arm.R": {"out": 10, "fwd": 8},
                          "forearm.L": {"fwd": 48, "out": -6}, "forearm.R": {"fwd": 48, "out": -6}}

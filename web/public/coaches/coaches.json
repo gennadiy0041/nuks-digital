@@ -1,94 +1,354 @@
 {
   "version": 1,
-  "source": "temporary cutouts from assets/references/characters_sheet.png (replace with Blender renders in phase 2)",
+  "source": "Blender renders (blender/build.py): stills Cycles 1024px, animations EEVEE 720x720 24fps on #FFF6EA",
   "coaches": {
     "bear": {
       "name": "Медвежонок",
       "still": "/coaches/bear/still.webp",
       "stillSize": [
-        574,
-        768
+        1024,
+        1024
       ],
       "avatar": "/coaches/bear/avatar.webp",
-      "animations": {},
-      "temporary": true
+      "animations": {
+        "idle": {
+          "mp4": "/coaches/bear/idle.mp4",
+          "webm": "/coaches/bear/idle.webm",
+          "poster": "/coaches/bear/idle.jpg",
+          "durationSec": 4.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
+        },
+        "happy": {
+          "mp4": "/coaches/bear/happy.mp4",
+          "webm": "/coaches/bear/happy.webm",
+          "poster": "/coaches/bear/happy.jpg",
+          "durationSec": 2.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
+        },
+        "NX-CRS-01": {
+          "mp4": "/coaches/bear/NX-CRS-01.mp4",
+          "webm": "/coaches/bear/NX-CRS-01.webm",
+          "poster": "/coaches/bear/NX-CRS-01.jpg",
+          "durationSec": 3.25,
+          "loop": true,
+          "mirrored": true,
+          "exerciseId": "NX-CRS-01"
+        },
+        "NX-MOT-01": {
+          "mp4": "/coaches/bear/NX-MOT-01.mp4",
+          "webm": "/coaches/bear/NX-MOT-01.webm",
+          "poster": "/coaches/bear/NX-MOT-01.jpg",
+          "durationSec": 8.042,
+          "loop": true,
+          "mirrored": true,
+          "exerciseId": "NX-MOT-01"
+        },
+        "NX-MOT-05": {
+          "mp4": "/coaches/bear/NX-MOT-05.mp4",
+          "webm": "/coaches/bear/NX-MOT-05.webm",
+          "poster": "/coaches/bear/NX-MOT-05.jpg",
+          "durationSec": 3.042,
+          "loop": true,
+          "mirrored": true,
+          "exerciseId": "NX-MOT-05"
+        }
+      },
+      "temporary": false
     },
     "monkey": {
       "name": "Обезьянка",
       "still": "/coaches/monkey/still.webp",
       "stillSize": [
-        576,
-        768
+        1024,
+        1024
       ],
       "avatar": "/coaches/monkey/avatar.webp",
-      "animations": {},
-      "temporary": true
+      "animations": {
+        "idle": {
+          "mp4": "/coaches/monkey/idle.mp4",
+          "webm": "/coaches/monkey/idle.webm",
+          "poster": "/coaches/monkey/idle.jpg",
+          "durationSec": 4.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
+        },
+        "happy": {
+          "mp4": "/coaches/monkey/happy.mp4",
+          "webm": "/coaches/monkey/happy.webm",
+          "poster": "/coaches/monkey/happy.jpg",
+          "durationSec": 2.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
+        },
+        "NX-CRS-03": {
+          "mp4": "/coaches/monkey/NX-CRS-03.mp4",
+          "webm": "/coaches/monkey/NX-CRS-03.webm",
+          "poster": "/coaches/monkey/NX-CRS-03.jpg",
+          "durationSec": 4.042,
+          "loop": true,
+          "mirrored": true,
+          "exerciseId": "NX-CRS-03"
+        },
+        "NX-FIN-01": {
+          "mp4": "/coaches/monkey/NX-FIN-01.mp4",
+          "webm": "/coaches/monkey/NX-FIN-01.webm",
+          "poster": "/coaches/monkey/NX-FIN-01.jpg",
+          "durationSec": 4.833,
+          "loop": true,
+          "mirrored": true,
+          "exerciseId": "NX-FIN-01"
+        }
+      },
+      "temporary": false
     },
     "rabbit": {
       "name": "Зайчик",
       "still": "/coaches/rabbit/still.webp",
       "stillSize": [
-        488,
-        768
+        1024,
+        1024
       ],
       "avatar": "/coaches/rabbit/avatar.webp",
-      "animations": {},
-      "temporary": true
+      "animations": {
+        "idle": {
+          "mp4": "/coaches/rabbit/idle.mp4",
+          "webm": "/coaches/rabbit/idle.webm",
+          "poster": "/coaches/rabbit/idle.jpg",
+          "durationSec": 4.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
+        },
+        "happy": {
+          "mp4": "/coaches/rabbit/happy.mp4",
+          "webm": "/coaches/rabbit/happy.webm",
+          "poster": "/coaches/rabbit/happy.jpg",
+          "durationSec": 2.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
+        },
+        "CG-REG-02": {
+          "mp4": "/coaches/rabbit/CG-REG-02.mp4",
+          "webm": "/coaches/rabbit/CG-REG-02.webm",
+          "poster": "/coaches/rabbit/CG-REG-02.jpg",
+          "durationSec": 6.042,
+          "loop": true,
+          "mirrored": true,
+          "exerciseId": "CG-REG-02"
+        },
+        "NX-MOT-03": {
+          "mp4": "/coaches/rabbit/NX-MOT-03.mp4",
+          "webm": "/coaches/rabbit/NX-MOT-03.webm",
+          "poster": "/coaches/rabbit/NX-MOT-03.jpg",
+          "durationSec": 6.042,
+          "loop": true,
+          "mirrored": true,
+          "exerciseId": "NX-MOT-03"
+        }
+      },
+      "temporary": false
     },
     "fox": {
       "name": "Лиса",
       "still": "/coaches/fox/still.webp",
       "stillSize": [
-        537,
-        768
+        1024,
+        1024
       ],
       "avatar": "/coaches/fox/avatar.webp",
-      "animations": {},
-      "temporary": true
+      "animations": {
+        "idle": {
+          "mp4": "/coaches/fox/idle.mp4",
+          "webm": "/coaches/fox/idle.webm",
+          "poster": "/coaches/fox/idle.jpg",
+          "durationSec": 4.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
+        },
+        "happy": {
+          "mp4": "/coaches/fox/happy.mp4",
+          "webm": "/coaches/fox/happy.webm",
+          "poster": "/coaches/fox/happy.jpg",
+          "durationSec": 2.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
+        },
+        "NX-MOT-02": {
+          "mp4": "/coaches/fox/NX-MOT-02.mp4",
+          "webm": "/coaches/fox/NX-MOT-02.webm",
+          "poster": "/coaches/fox/NX-MOT-02.jpg",
+          "durationSec": 2.458,
+          "loop": true,
+          "mirrored": true,
+          "exerciseId": "NX-MOT-02"
+        }
+      },
+      "temporary": false
     },
     "turtle": {
       "name": "Черепаха",
       "still": "/coaches/turtle/still.webp",
       "stillSize": [
-        768,
-        585
+        1024,
+        1024
       ],
       "avatar": "/coaches/turtle/avatar.webp",
-      "animations": {},
-      "temporary": true
+      "animations": {
+        "idle": {
+          "mp4": "/coaches/turtle/idle.mp4",
+          "webm": "/coaches/turtle/idle.webm",
+          "poster": "/coaches/turtle/idle.jpg",
+          "durationSec": 4.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
+        },
+        "happy": {
+          "mp4": "/coaches/turtle/happy.mp4",
+          "webm": "/coaches/turtle/happy.webm",
+          "poster": "/coaches/turtle/happy.jpg",
+          "durationSec": 2.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
+        },
+        "NX-CRS-02": {
+          "mp4": "/coaches/turtle/NX-CRS-02.mp4",
+          "webm": "/coaches/turtle/NX-CRS-02.webm",
+          "poster": "/coaches/turtle/NX-CRS-02.jpg",
+          "durationSec": 2.458,
+          "loop": true,
+          "mirrored": true,
+          "exerciseId": "NX-CRS-02"
+        },
+        "NX-REL-01": {
+          "mp4": "/coaches/turtle/NX-REL-01.mp4",
+          "webm": "/coaches/turtle/NX-REL-01.webm",
+          "poster": "/coaches/turtle/NX-REL-01.jpg",
+          "durationSec": 5.042,
+          "loop": true,
+          "mirrored": true,
+          "exerciseId": "NX-REL-01"
+        }
+      },
+      "temporary": false
     },
     "hedgehog": {
       "name": "Ёжик",
       "still": "/coaches/hedgehog/still.webp",
       "stillSize": [
-        647,
-        768
+        1024,
+        1024
       ],
       "avatar": "/coaches/hedgehog/avatar.webp",
-      "animations": {},
-      "temporary": true
+      "animations": {
+        "idle": {
+          "mp4": "/coaches/hedgehog/idle.mp4",
+          "webm": "/coaches/hedgehog/idle.webm",
+          "poster": "/coaches/hedgehog/idle.jpg",
+          "durationSec": 4.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
+        },
+        "happy": {
+          "mp4": "/coaches/hedgehog/happy.mp4",
+          "webm": "/coaches/hedgehog/happy.webm",
+          "poster": "/coaches/hedgehog/happy.jpg",
+          "durationSec": 2.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
+        }
+      },
+      "temporary": false
     },
     "owl": {
       "name": "Сова",
       "still": "/coaches/owl/still.webp",
       "stillSize": [
-        541,
-        768
+        1024,
+        1024
       ],
       "avatar": "/coaches/owl/avatar.webp",
-      "animations": {},
-      "temporary": true
+      "animations": {
+        "idle": {
+          "mp4": "/coaches/owl/idle.mp4",
+          "webm": "/coaches/owl/idle.webm",
+          "poster": "/coaches/owl/idle.jpg",
+          "durationSec": 4.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
+        },
+        "happy": {
+          "mp4": "/coaches/owl/happy.mp4",
+          "webm": "/coaches/owl/happy.webm",
+          "poster": "/coaches/owl/happy.jpg",
+          "durationSec": 2.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
+        },
+        "CG-ATT-01": {
+          "mp4": "/coaches/owl/CG-ATT-01.mp4",
+          "webm": "/coaches/owl/CG-ATT-01.webm",
+          "poster": "/coaches/owl/CG-ATT-01.jpg",
+          "durationSec": 4.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": "CG-ATT-01"
+        }
+      },
+      "temporary": false
     },
     "firefly": {
       "name": "Светлячок",
       "still": "/coaches/firefly/still.webp",
       "stillSize": [
-        768,
-        695
+        1024,
+        1024
       ],
       "avatar": "/coaches/firefly/avatar.webp",
-      "animations": {},
-      "temporary": true
+      "animations": {
+        "idle": {
+          "mp4": "/coaches/firefly/idle.mp4",
+          "webm": "/coaches/firefly/idle.webm",
+          "poster": "/coaches/firefly/idle.jpg",
+          "durationSec": 4.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
+        },
+        "happy": {
+          "mp4": "/coaches/firefly/happy.mp4",
+          "webm": "/coaches/firefly/happy.webm",
+          "poster": "/coaches/firefly/happy.jpg",
+          "durationSec": 2.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": null
+        },
+        "CG-MEM-01": {
+          "mp4": "/coaches/firefly/CG-MEM-01.mp4",
+          "webm": "/coaches/firefly/CG-MEM-01.webm",
+          "poster": "/coaches/firefly/CG-MEM-01.jpg",
+          "durationSec": 4.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": "CG-MEM-01"
+        }
+      },
+      "temporary": false
     }
   }
 }

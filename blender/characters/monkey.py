@@ -214,6 +214,18 @@ def build(coll):
     from lib.rig import mirror_pose as _mp
     ch.poses["nose_R"] = _mp(nose_L)
     ch.poses["nose_R_ik"] = {"hand.R": {"to": "nose", "chain": 3}, "hand.L": {"to": "ear.R", "chain": 3}}
+    # Колечко (child frame, right paw raised in front of the shoulder, palm to the viewer):
+    # the thumb tip meets each fingertip in turn (IK on the thumb), the touched finger bends towards it
+    for side in ("L", "R"):
+        for k, (base_, tip_) in enumerate(arm[side + "_f"]):
+            ch.points["tip%d.%s" % (k, side)] = ("finger%d.%s" % (k, side), tuple(tip_))
+    ring_base = {"upper_arm.R": {"fwd": 36, "out": 20}, "forearm.R": {"fwd": 122, "out": -10}, "hand.R": {"twist": 75, "fwd": -6},
+                 "thumb.R": {"out": 25}, "head": {"fwd": 6, "twist": -6}}
+    ch.poses["ring_base"] = ring_base
+    for k in range(4):
+        pose = {"finger%d.R" % k: {"out": -42, "fwd": 16}}
+        ch.poses["ring%d" % k] = pose
+        ch.poses["ring%d_ik" % k] = {"thumb.R": {"to": "tip%d.R" % k, "chain": 1}}
     ch.poses["switch"] = {"upper_arm.L": {"fwd": 40, "out": -8}, "upper_arm.R": {"fwd": 40, "out": -8},
                           "forearm.L": {"fwd": 60}, "forearm.R": {"fwd": 60}, "head": {"fwd": 3}}
     ch.poses["still"] = {

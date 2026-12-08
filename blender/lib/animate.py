@@ -227,6 +227,25 @@ def add_props(spec, ch, coll):
                                      0.006, sides=10, samples=4, coll=coll)
                     M.assign(leg, M.wood("table_wood", "#c99a5e"))
             made["table"] = top
+        elif kind == "marker":
+            # felt marker held in a paw: built at the paw tip in the rest pose, then rigidly attached to the bone
+            from mathutils import Vector as _V
+            for side, col in (("L", p.get("color_l", "#4f8fc0")), ("R", p.get("color_r", "#d9534f"))):
+                bone = ch.rig.obj.data.bones["hand." + side]
+                tip = _V(bone.tail_local)
+                d = (_V(bone.tail_local) - _V(bone.head_local)).normalized()
+                body = core.sweep("prop_marker_%s" % side, [tip - d * 0.012, tip + d * 0.016], [0.0042, 0.0042], sides=12, samples=4,
+                                  coll=coll, cap_rings=2)
+                M.assign(body, M.felt("prop_marker_" + side, col, bump=0.1, fibre=0.3))
+                ch.rig.attach(body, "hand." + side)
+                nib = core.blob("prop_nib_%s" % side, (0.0022, 0.0022, 0.0022), loc=tip + d * 0.0185, coll=coll)
+                M.assign(nib, M.flat("prop_nib", "#3b3b3b"))
+                ch.rig.attach(nib, "hand." + side)
+        elif kind == "paper":
+            top_z = p["height"] * ch.height
+            sheet = core.blob("prop_paper", (p["width"] / 2, p["depth"] / 2, 0.0008), loc=(0, p.get("y", -0.08), top_z + 0.0008),
+                              shape=core.superellipsoid_shape(0.15), coll=coll)
+            M.assign(sheet, M.flat("prop_paper", "#fbf6ee", rough=0.95))
         elif kind == "ball":
             # felt ball flying along keyed positions (metres, armature space; mirrored with the poses)
             r = p.get("radius", 0.03)

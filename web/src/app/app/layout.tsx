@@ -39,7 +39,7 @@ export default async function CabinetLayout({ children }: { children: React.Reac
   const tour = ctx.org.isDemo ? await demoTourTargets(ctx.org.id) : null;
 
   return (
-    <IntlScope namespaces={["common", "cabinet", "lesson", "marketing.tour", "kid.launch"]}>
+    <IntlScope namespaces={["common", "cabinet", "lesson", "marketing.tour", "kid.launch", "pwa.runner"]}>
     <div className="min-h-dvh">
       <a
         href="#main"

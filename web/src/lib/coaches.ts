@@ -35,6 +35,17 @@ export const COACHES: Record<CoachKey, CoachInfo> = {
   firefly: { key: "firefly", name: "Светлячок", role: "игра «Светлячки», подсказки и награды", still: "/coaches/firefly/ref-still.webp", avatar: "/coaches/firefly/ref-avatar.webp", width: 768, height: 695, accent: "#2f7f76", soft: "#e0f0ee" },
 };
 
+/** Имена зверушек на kk и en (черновик перевода, имена утверждаются вместе с командой). */
+const COACH_NAMES_I18N: Record<"kk" | "en", Record<CoachKey, string>> = {
+  kk: { bear: "Қонжық", monkey: "Маймыл", rabbit: "Қоян", fox: "Түлкі", turtle: "Тасбақа", hedgehog: "Кірпі", owl: "Үкі", firefly: "Жарқырауық" },
+  en: { bear: "Bear cub", monkey: "Monkey", rabbit: "Bunny", fox: "Fox", turtle: "Turtle", hedgehog: "Hedgehog", owl: "Owl", firefly: "Firefly" },
+};
+
+/** Имя зверушки на языке интерфейса (ru — COACHES[key].name). */
+export function coachName(key: CoachKey, locale: string = "ru"): string {
+  return locale === "kk" || locale === "en" ? COACH_NAMES_I18N[locale][key] : COACHES[key].name;
+}
+
 export const COACH_KEYS = Object.keys(COACHES) as CoachKey[];
 
 export function isCoachKey(value: string | null | undefined): value is CoachKey {

@@ -1,18 +1,14 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { formatAgeText } from "@/lib/format";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-/** Возраст «7 лет», «5 лет 11 мес.» для интерфейса специалиста. */
-export function formatAge(birthYear: number, birthMonth: number, now = new Date()): string {
-  let months = (now.getFullYear() - birthYear) * 12 + (now.getMonth() + 1 - birthMonth);
-  if (months < 0) months = 0;
-  const y = Math.floor(months / 12);
-  const m = months % 12;
-  const yWord = pluralRu(y, "год", "года", "лет");
-  return m === 0 ? `${y} ${yWord}` : `${y} ${yWord} ${m} мес.`;
+/** Возраст по году и месяцу рождения на языке интерфейса (см. formatAgeText в lib/format.ts). */
+export function formatAge(birthYear: number, birthMonth: number, now = new Date(), locale: string = "ru"): string {
+  return formatAgeText(birthYear, birthMonth, now, locale);
 }
 
 export function pluralRu(n: number, one: string, few: string, many: string): string {

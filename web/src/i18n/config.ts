@@ -9,7 +9,7 @@ export const TIME_ZONE = "Asia/Almaty";
  * Пространства сообщений: по одному JSON на область (messages/<locale>/<ns>.json).
  * Отсутствующие в kk/en ключи берутся из ru.
  */
-export const NAMESPACES = ["common", "marketing", "cabinet", "lesson", "kid"] as const;
+export const NAMESPACES = ["common", "marketing", "cabinet", "lesson", "kid", "parent", "team", "pwa", "pdf"] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 
 export function isLocale(value: string | undefined | null): value is Locale {

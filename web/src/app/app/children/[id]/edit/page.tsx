@@ -6,9 +6,11 @@ import { ArchivePanel } from "@/components/cabinet/archive-panel";
 import { ChildEditForm } from "@/components/cabinet/child-edit-form";
 import { CONSTRAINT_KEYS, GOAL_KEYS, kzYearMonth, orderedUnique } from "@/components/cabinet/child-rules";
 import { ConsentPanel } from "@/components/cabinet/consent-panel";
+import { DataRightsPanel } from "@/components/cabinet/data-rights-panel";
 import { requireAuth } from "@/lib/auth/context";
 import { isCoachKey } from "@/lib/coaches";
 import { getChildForEdit } from "@/lib/dal/children";
+import { logChildView } from "@/lib/dal/lessons";
 import { formatDate } from "@/lib/format";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,6 +22,8 @@ export default async function EditChildPage({ params }: { params: Promise<{ id: 
   const { id } = await params;
   const ctx = await requireAuth();
   const { child, activeConsent, consents } = await getChildForEdit(ctx, id);
+  // Профиль, законный представитель и история согласий — доступ к данным ребёнка пишется в журнал.
+  await logChildView(ctx, child.id, "edit");
   const t = await getTranslations("cabinet");
   const now = new Date();
   const writable = child.status === "active";
@@ -75,6 +79,8 @@ export default async function EditChildPage({ params }: { params: Promise<{ id: 
       />
 
       <ArchivePanel childId={child.id} childName={child.displayName} status={child.status} />
+
+      <DataRightsPanel childId={child.id} childName={child.displayName} canDelete={ctx.isHead} />
     </div>
   );
 }

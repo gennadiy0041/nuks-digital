@@ -53,41 +53,56 @@ function greetingKey(now: Date): "morning" | "day" | "evening" | "night" {
 async function StatsRow({ ctx, now }: { ctx: AuthContext; now: Date }) {
   const t = await getTranslations("cabinet");
   const [stats, reminders] = await Promise.all([getDashboardStats(ctx, now), getReminders(ctx, now)]);
+  const week = stats.weekDone + stats.weekPlanned;
+  // Подпись согласуется с числом («3 ребёнка в работе», «5 занятий на этой неделе») и читается после него.
   const tiles = [
-    { key: "children", icon: Users, value: stats.children, label: t("dashboard.stats.children") },
+    {
+      key: "children",
+      icon: Users,
+      value: stats.children,
+      label: t("dashboard.stats.children", { count: stats.children }),
+      hint: stats.stopped > 0 ? t("dashboard.stats.childrenStopped", { count: stats.stopped }) : undefined,
+    },
     {
       key: "week",
       icon: CalendarDays,
-      value: stats.weekDone + stats.weekPlanned,
-      label: t("dashboard.stats.week"),
+      value: week,
+      label: t("dashboard.stats.week", { count: week }),
       hint: t("dashboard.stats.weekHint", { done: stats.weekDone, planned: stats.weekPlanned }),
     },
-    { key: "completed", icon: CheckCircle2, value: stats.completedTotal, label: t("dashboard.stats.completed") },
+    {
+      key: "completed",
+      icon: CheckCircle2,
+      value: stats.completedTotal,
+      label: t("dashboard.stats.completed", { count: stats.completedTotal }),
+    },
     {
       key: "attention",
       icon: BellRing,
       value: reminders.length,
-      label: t("dashboard.stats.attention"),
+      label: t("dashboard.stats.attention", { count: reminders.length }),
       hint: reminders.length > 0 ? t("dashboard.stats.attentionHint") : undefined,
       accent: reminders.length > 0,
     },
   ];
   return (
     <section aria-label={t("dashboard.stats.label")}>
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {tiles.map(({ key, icon: Icon, value, label, hint, accent }) => (
-          <div key={key} className={cn("flex flex-col rounded-2xl border bg-card p-4 shadow-sm", accent && "border-warning/40 bg-warning-soft/40")}>
-            <dt className="order-2 mt-1 flex items-start gap-1.5 text-sm leading-snug text-muted-foreground">
-              <Icon className={cn("mt-0.5 size-4 shrink-0", accent ? "text-warning" : "text-denim")} aria-hidden />
-              <span>
-                {label}
-                {hint && <span className="block text-xs">{hint}</span>}
+          <li key={key} className={cn("rounded-2xl border bg-card p-4 shadow-sm", accent && "border-warning/40 bg-warning-soft/40")}>
+            <p>
+              <span className="block font-display text-3xl font-bold tabular-nums">{value}</span>
+              <span className="mt-1 flex items-start gap-1.5 text-sm leading-snug text-muted-foreground">
+                <Icon className={cn("mt-0.5 size-4 shrink-0", accent ? "text-warning" : "text-denim")} aria-hidden />
+                <span>
+                  {label}
+                  {hint && <span className="block text-xs">{hint}</span>}
+                </span>
               </span>
-            </dt>
-            <dd className="order-1 font-display text-3xl font-bold tabular-nums">{value}</dd>
-          </div>
+            </p>
+          </li>
         ))}
-      </dl>
+      </ul>
     </section>
   );
 }
@@ -138,12 +153,15 @@ async function TodaySection({ ctx, now }: { ctx: AuthContext; now: Date }) {
                   </span>
                   <ChildAvatar coach={l.child.coach} size={48} />
                   <div className="min-w-0">
-                    <p className="truncate font-semibold">
-                      {l.child.displayName}
-                      <span className="font-normal text-muted-foreground"> · {l.child.ageText}</span>
-                    </p>
+                    {/* Возраст — в строке подробностей: она переносится целыми частями, на узкой колонке ничего не обрезается */}
+                    <p className="font-semibold break-words">{l.child.displayName}</p>
                     <p className="text-sm text-muted-foreground">
-                      {t("dashboard.today.meta", { exercises: t("common.exercises", { count: l.exerciseCount }), minutes: l.minutes })}
+                      {t.rich("dashboard.today.meta", {
+                        age: l.child.ageText,
+                        exercises: t("common.exercises", { count: l.exerciseCount }),
+                        minutes: l.minutes,
+                        nw: (chunks) => <span className="whitespace-nowrap">{chunks}</span>,
+                      })}
                     </p>
                     {active && (
                       <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2 py-0.5 text-xs font-semibold">

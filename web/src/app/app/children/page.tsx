@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { UserPlus } from "lucide-react";
+import { CheckCircle2, UserPlus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { ChildrenList, type ChildCardData } from "@/components/cabinet/children-list";
 import { PageHeader } from "@/components/cabinet/ui";
@@ -14,10 +14,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("children.title") };
 }
 
-export default async function ChildrenPage() {
+export default async function ChildrenPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const ctx = await requireAuth();
   const t = await getTranslations("cabinet");
   const now = new Date();
+  // Сюда переводит удаление данных ребёнка по запросу (edit/actions.ts); в адресе — только флаг, без данных.
+  const deleted = (await searchParams).deleted === "1";
   const children = await listChildren(ctx, now);
   const items: ChildCardData[] = children.map((c) => ({
     id: c.id,
@@ -31,7 +33,8 @@ export default async function ChildrenPage() {
     lastLessonText: c.lastLessonAt ? formatDate(c.lastLessonAt, now) : null,
     pausedCount: c.pausedCount,
   }));
-  const inWork = children.filter((c) => c.status !== "archived").length;
+  // «В работе» — только с действующим согласием: при остановленной обработке занятия не проводятся (как на главной).
+  const inWork = children.filter((c) => c.status === "active").length;
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -49,6 +52,12 @@ export default async function ChildrenPage() {
           ) : undefined
         }
       />
+      {deleted && (
+        <p role="status" className="flex items-start gap-2.5 rounded-xl border border-success/30 bg-success-soft/60 px-4 py-3 text-sm">
+          <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
+          {t("dataRights.deleted")}
+        </p>
+      )}
       <ChildrenList items={items} />
     </div>
   );

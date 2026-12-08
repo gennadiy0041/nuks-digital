@@ -131,7 +131,8 @@ export function ChildrenList({ items }: { items: ChildCardData[] }) {
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t("children.searchPlaceholder")}
           autoComplete="off"
-          className="h-12 rounded-xl bg-card pr-11 pl-11 text-base"
+          // Своя кнопка «Очистить поиск» ниже — встроенный «×» браузера (Chrome, Edge, Safari) скрываем, чтобы не было двух.
+          className="h-12 rounded-xl bg-card pr-11 pl-11 text-base [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-cancel-button]:appearance-none"
         />
         {query && (
           <button

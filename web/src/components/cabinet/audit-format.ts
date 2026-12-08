@@ -6,13 +6,14 @@ import { exerciseText, getExercise } from "@nuks/engine";
 
 /** Группы для фильтра журнала: точные действия и/или префиксы (просмотры — отдельно, их много). */
 export const ACTION_GROUPS: readonly { key: string; actions?: readonly string[]; prefixes?: readonly string[] }[] = [
-  { key: "children", actions: ["child.create", "child.update", "child.archive", "child.transfer"] },
+  // Выгрузка и удаление данных ребёнка (data.*) — вместе с профилями детей.
+  { key: "children", actions: ["child.create", "child.update", "child.archive", "child.transfer"], prefixes: ["data."] },
   { key: "views", actions: ["child.view"] },
   { key: "consent", prefixes: ["consent."] },
   { key: "assessment", prefixes: ["assessment."] },
   { key: "plan", prefixes: ["plan."] },
   { key: "lesson", prefixes: ["lesson.", "kid."] },
-  { key: "system", prefixes: ["settings.", "account.", "demo.", "data."] },
+  { key: "system", prefixes: ["settings.", "account.", "demo."] },
 ];
 
 export type ActionGroupKey = string;
@@ -145,6 +146,18 @@ export function auditDetails(entry: { action: string; payload: unknown }, t: Tra
     const minutes = num(p.sessionMin);
     if (target !== null) out.push(t("audit.details.target", { value: Math.round(target * 100) }));
     if (minutes !== null) out.push(t("audit.details.sessionMin", { value: minutes }));
+  }
+
+  if (entry.action === "data.export" && str(p.format) === "json") out.push(t("audit.details.exportJson"));
+  if (entry.action === "data.delete") {
+    const consents = num(p.consents);
+    const assessments = num(p.assessments);
+    const lessons = num(p.lessons);
+    if (consents !== null && assessments !== null && lessons !== null) {
+      out.push(t("audit.details.deleted", { consents, assessments, lessons }));
+    }
+    const journal = num(p.journal);
+    if (journal) out.push(t("audit.details.journalCleared", { count: journal }));
   }
 
   if (entry.action === "child.update" && str(p.kind) === "unarchive") {

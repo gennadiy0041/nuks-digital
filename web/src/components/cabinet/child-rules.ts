@@ -57,3 +57,10 @@ export function orderedUnique<T extends string>(values: readonly string[], order
   const set = new Set(values);
   return order.filter((v) => set.has(v));
 }
+
+/** Подтверждение удаления данных именем ребёнка: без учёта регистра, лишних пробелов и «ё»/«е». */
+export function sameChildName(typed: string, displayName: string): boolean {
+  const norm = (s: string) => s.trim().replace(/\s+/g, " ").toLocaleLowerCase("ru").replace(/ё/g, "е");
+  const a = norm(typed);
+  return a !== "" && a === norm(displayName);
+}

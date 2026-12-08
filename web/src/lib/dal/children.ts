@@ -12,14 +12,27 @@ import {
   type DomainLevels,
 } from "@nuks/engine";
 import { z } from "zod";
-import { CONSTRAINT_KEYS, GOAL_KEYS, GUARDIAN_MAX, GUARDIAN_MIN, NAME_MAX, NOTE_MAX, isAllowedAge, kzYearMonth, orderedUnique } from "@/components/cabinet/child-rules";
-import { logAudit } from "@/lib/audit";
+import { auditDetails, auditLabel, type Translate } from "@/components/cabinet/audit-format";
+import {
+  CONSTRAINT_KEYS,
+  GOAL_KEYS,
+  GUARDIAN_MAX,
+  GUARDIAN_MIN,
+  NAME_MAX,
+  NOTE_MAX,
+  isAllowedAge,
+  kzYearMonth,
+  orderedUnique,
+  sameChildName,
+} from "@/components/cabinet/child-rules";
+import { Prisma } from "@/generated/prisma/client";
+import { logAudit, type AuditAction } from "@/lib/audit";
 import { childScope, type AuthContext } from "@/lib/auth/context";
 import { COACH_KEYS } from "@/lib/coaches";
 import { CONSENT_VERSION, GUARDIAN_RELATIONS } from "@/lib/consent";
 import { prisma } from "@/lib/db";
 import { assertChildWritable, getAccessibleChild } from "@/lib/dal/access";
-import { constraintKeySchema, goalKeySchema, modelFromRow, toJson } from "@/lib/engine-adapter";
+import { constraintKeySchema, goalKeySchema, isoDate, modelFromRow, toJson } from "@/lib/engine-adapter";
 import { formatAge } from "@/lib/utils";
 
 /* ───────────────────────── Валидация ───────────────────────── */
@@ -60,7 +73,7 @@ const levelsSchema = z.object(
 
 /* ───────────────────────── Ошибки записи ───────────────────────── */
 
-export type ChildWriteErrorCode = "validation" | "age" | "stopped" | "archived" | "notPaused";
+export type ChildWriteErrorCode = "validation" | "age" | "stopped" | "archived" | "notPaused" | "forbidden" | "confirm";
 
 /** Ошибка записи с кодом: Server Action превращает её в понятное сообщение. */
 export class ChildWriteError extends Error {
@@ -432,14 +445,221 @@ export async function unarchiveChild(ctx: AuthContext, childId: string): Promise
 export async function releasePause(ctx: AuthContext, childId: string, exerciseId: string) {
   const child = await getAccessibleChild(ctx, childId);
   assertWritable(child);
+  // Только упражнения каталога и только собственные ключи записи: «constructor», «__proto__», «toString»
+  // нашлись бы в прототипе объекта и испортили бы модель ребёнка (её потом не прочитать).
+  if (!getExercise(exerciseId)) throw new ChildWriteError("notPaused");
   const row = await prisma.childModel.findUnique({ where: { childId: child.id } });
   const model = safeModel(row);
-  const rec = model?.stop[exerciseId];
+  const rec = model && Object.hasOwn(model.stop, exerciseId) ? model.stop[exerciseId] : undefined;
   if (!model || !rec || rec.remaining <= 0) throw new ChildWriteError("notPaused");
-  const stop = { ...model.stop, [exerciseId]: { ...rec, remaining: 0 } };
+  // Новый объект без обращений к прототипу (Object.fromEntries создаёт собственные свойства).
+  const stop = Object.fromEntries(
+    Object.entries(model.stop).map(([id, s]) => [id, id === exerciseId ? { ...s, remaining: 0 } : s]),
+  );
   await prisma.childModel.update({ where: { childId: child.id }, data: { stop: toJson(stop) } });
   await logAudit(ctx, "child.update", {
     childId: child.id,
     payload: { kind: "pause.release", exerciseId, remainingBefore: rec.remaining },
+  });
+}
+
+/* ───────────────────────── Выгрузка и удаление по запросу ───────────────────────── */
+
+export interface ChildDataFile {
+  fileName: string;
+  content: string;
+}
+
+/** Имя файла без символов, недопустимых в Windows, macOS и Linux. */
+function safeFileName(name: string): string {
+  const clean = name
+    .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 120);
+  return clean || "nuks-export";
+}
+
+/**
+ * Выгрузка всех данных ребёнка одним JSON-файлом по запросу законного представителя (PROMPT §10):
+ * профиль, согласия, оценки, цифровой профиль, занятия с результатами и решениями по плану, журнал действий.
+ * Без служебных секретов (токен и код детского экрана). Сама выгрузка пишется в журнал.
+ */
+export async function exportChildData(ctx: AuthContext, childId: string, now: Date, t: Translate): Promise<ChildDataFile> {
+  const child = await getAccessibleChild(ctx, childId);
+  const [consents, assessments, modelRow, lessons, journal] = await Promise.all([
+    prisma.consent.findMany({ where: { childId: child.id }, orderBy: { grantedAt: "asc" } }),
+    prisma.assessment.findMany({ where: { childId: child.id }, orderBy: { createdAt: "asc" } }),
+    prisma.childModel.findUnique({ where: { childId: child.id } }),
+    prisma.lesson.findMany({
+      where: { childId: child.id },
+      orderBy: [{ plannedFor: "asc" }, { createdAt: "asc" }],
+      select: {
+        status: true,
+        plannedFor: true,
+        startedAt: true,
+        completedAt: true,
+        note: true,
+        plan: true,
+        modelBefore: true,
+        modelAfter: true,
+        outcome: true,
+        items: {
+          orderBy: { position: "asc" },
+          select: {
+            position: true,
+            exerciseId: true,
+            role: true,
+            source: true,
+            decision: true,
+            predicted: true,
+            score: true,
+            reasons: true,
+            adaptations: true,
+            removed: true,
+            q: true,
+            engagement: true,
+            note: true,
+            stopped: true,
+            stopReason: true,
+            gameMetrics: true,
+            kidDoneAt: true,
+            completedAt: true,
+          },
+        },
+        decisions: {
+          orderBy: { createdAt: "asc" },
+          select: { type: true, position: true, fromExercise: true, toExercise: true, createdAt: true },
+        },
+      },
+    }),
+    prisma.auditLog.findMany({
+      where: { organizationId: ctx.org.id, childId: child.id },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      select: { createdAt: true, action: true, payload: true, actorId: true },
+    }),
+  ]);
+
+  const actorIds = [...new Set(journal.map((e) => e.actorId).filter((x): x is string => !!x))];
+  const actors = actorIds.length
+    ? await prisma.member.findMany({
+        where: { organizationId: ctx.org.id, userId: { in: actorIds } },
+        select: { userId: true, user: { select: { name: true } } },
+      })
+    : [];
+  const actorName = new Map(actors.map((a) => [a.userId, a.user.name]));
+  const model = safeModel(modelRow);
+
+  const data = {
+    format: "nuks-digital/child-data",
+    version: 1,
+    exportedAt: now.toISOString(),
+    notice: t("dataRights.fileNotice"),
+    organization: ctx.org.name,
+    child: {
+      id: child.id,
+      displayName: child.displayName,
+      birthYear: child.birthYear,
+      birthMonth: child.birthMonth,
+      goals: child.goals,
+      constraints: child.constraints,
+      excludedExercises: child.blocked.map((id) => ({ id, name: exerciseName(id) })),
+      note: child.note,
+      favoriteCoach: child.coach,
+      status: child.status,
+      demo: child.isDemo,
+      createdAt: child.createdAt,
+      updatedAt: child.updatedAt,
+    },
+    consents: consents.map((c) => ({
+      version: c.version,
+      guardianName: c.guardianName,
+      relation: c.relation,
+      processing: c.processing,
+      research: c.research,
+      grantedAt: c.grantedAt,
+      revokedAt: c.revokedAt,
+    })),
+    assessments: assessments.map((a) => ({
+      kind: a.kind,
+      createdAt: a.createdAt,
+      scores: a.scores,
+      levels: a.levels,
+      levelsAfter: a.levelsAfter,
+    })),
+    digitalProfile: modelRow
+      ? {
+          levels: model ? levelsFromModel(model) : null,
+          theta: modelRow.theta,
+          delta: modelRow.delta,
+          pauses: modelRow.stop,
+          xp: modelRow.xp,
+          badges: modelRow.badges,
+          counts: modelRow.counts,
+          updatedAt: modelRow.updatedAt,
+        }
+      : null,
+    lessons: lessons.map((l) => ({
+      status: l.status,
+      plannedFor: l.plannedFor,
+      startedAt: l.startedAt,
+      completedAt: l.completedAt,
+      note: l.note,
+      items: l.items.map((i) => ({ ...i, exerciseName: exerciseName(i.exerciseId) })),
+      planDecisions: l.decisions,
+      aiPlan: l.plan,
+      modelBefore: l.modelBefore,
+      modelAfter: l.modelAfter,
+      outcome: l.outcome,
+    })),
+    journal: journal.map((e) => ({
+      at: e.createdAt,
+      action: e.action,
+      label: auditLabel(e, t),
+      details: auditDetails(e, t),
+      by: e.actorId ? (actorName.get(e.actorId) ?? t("common.unknownActor")) : t("common.systemActor"),
+    })),
+  };
+
+  await logAudit(ctx, "data.export", { childId: child.id, payload: { format: "json" } });
+  return {
+    fileName: `${safeFileName(t("dataRights.fileName", { name: child.displayName, date: isoDate(now) }))}.json`,
+    content: JSON.stringify(data, null, 2),
+  };
+}
+
+/**
+ * Полное удаление данных ребёнка по запросу законного представителя (PROMPT §10). Только руководитель или старший
+ * специалист и только с подтверждением именем ребёнка. Каскадом удаляются согласия, оценки, цифровой профиль,
+ * занятия с результатами и решениями по плану. Журнал остаётся (кто, когда и что делал), но из записей о ребёнке
+ * убираются подробности (уровни, оценки, причины остановок). Запись об удалении — без личных данных, только счётчики.
+ */
+export async function deleteChildData(ctx: AuthContext, childId: string, confirmName: string): Promise<void> {
+  if (!ctx.isHead) throw new ChildWriteError("forbidden");
+  const child = await getAccessibleChild(ctx, childId);
+  if (!sameChildName(confirmName, child.displayName)) throw new ChildWriteError("confirm");
+  const action: AuditAction = "data.delete";
+
+  await prisma.$transaction(async (tx) => {
+    const [consents, assessments, lessons] = await Promise.all([
+      tx.consent.count({ where: { childId: child.id } }),
+      tx.assessment.count({ where: { childId: child.id } }),
+      tx.lesson.count({ where: { childId: child.id } }),
+    ]);
+    const journal = await tx.auditLog.updateMany({
+      where: { organizationId: ctx.org.id, childId: child.id },
+      data: { payload: Prisma.DbNull },
+    });
+    await tx.child.delete({ where: { id: child.id, organizationId: ctx.org.id } });
+    // Запись об удалении — в той же транзакции: удалить данные без следа в журнале нельзя.
+    await tx.auditLog.create({
+      data: {
+        organizationId: ctx.org.id,
+        actorId: ctx.user.id,
+        childId: child.id,
+        action,
+        payload: { consents, assessments, lessons, journal: journal.count },
+      },
+    });
   });
 }

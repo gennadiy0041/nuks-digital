@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { requireAuth } from "@/lib/auth/context";
+import { refreshUndecidedPlans } from "@/lib/dal/lessons";
 import { settingsInputSchema, updateSettings, type SettingsInput } from "@/lib/dal/settings";
 
 export type SaveSettingsResult = { ok: true } | { ok: false; error: string };
@@ -28,6 +29,8 @@ export async function saveSettingsAction(input: SettingsInput): Promise<SaveSett
     target: Math.round(parsed.data.target * 100) / 100,
     weights: { need: norm(w.need), diff: norm(w.diff), var: norm(w.var), eng: norm(w.eng) },
   });
+  // Не начатые планы без решений специалиста пересобираются по новым весам и лимиту — иначе «Занятия на сегодня» устареют.
+  await refreshUndecidedPlans(ctx);
   revalidatePath("/app", "layout");
   return { ok: true };
 }

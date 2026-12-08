@@ -16,6 +16,8 @@ export interface JournalEntry {
   /** Ребёнок, если он доступен в контексте (иначе запись показывается без ссылки). */
   child: { id: string; displayName: string } | null;
   hadChild: boolean;
+  /** Данные ребёнка удалены по запросу законного представителя (в журнале есть запись data.delete). */
+  childDeleted: boolean;
 }
 
 /**
@@ -47,6 +49,18 @@ async function decorate(
   ]);
   const actorName = new Map(actors.map((a) => [a.userId, a.user.name]));
   const childById = new Map(children.map((c) => [c.id, c]));
+  // Ребёнка нет в выборке: либо он недоступен в контексте, либо его данные удалены по запросу.
+  const missing = childIds.filter((id) => !childById.has(id));
+  const deleted = new Set(
+    missing.length
+      ? (
+          await prisma.auditLog.findMany({
+            where: { organizationId: ctx.org.id, action: "data.delete", childId: { in: missing } },
+            select: { childId: true },
+          })
+        ).map((r) => r.childId)
+      : [],
+  );
   return rows.map((r) => ({
     id: r.id,
     createdAt: r.createdAt,
@@ -56,6 +70,7 @@ async function decorate(
     actorName: r.actorId ? (actorName.get(r.actorId) ?? null) : null,
     child: r.childId ? (childById.get(r.childId) ?? null) : null,
     hadChild: !!r.childId,
+    childDeleted: !!r.childId && !childById.has(r.childId) && deleted.has(r.childId),
   }));
 }
 

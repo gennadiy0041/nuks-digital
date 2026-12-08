@@ -134,8 +134,12 @@ export const getReminders = cache(async (ctx: AuthContext, now: Date): Promise<R
 /* ───────────────────────── Короткая статистика ───────────────────────── */
 
 export interface DashboardStats {
+  /** В работе — только дети с действующим согласием (status = active). */
   children: number;
+  /** Обработка остановлена (согласие отозвано): не «в работе», показываются отдельно. */
+  stopped: number;
   weekDone: number;
+  /** Впереди — только занятия детей в работе: при остановленной обработке занятие провести нельзя. */
   weekPlanned: number;
   completedTotal: number;
 }
@@ -143,13 +147,20 @@ export interface DashboardStats {
 export async function getDashboardStats(ctx: AuthContext, now: Date): Promise<DashboardStats> {
   const { start, end } = kzWeekBounds(now);
   const scope = { child: { ...childScope(ctx) } };
-  const [children, weekDone, weekPlanned, completedTotal] = await Promise.all([
-    prisma.child.count({ where: { ...childScope(ctx), status: { in: ["active", "stopped"] } } }),
+  const [children, stopped, weekDone, weekPlanned, completedTotal] = await Promise.all([
+    prisma.child.count({ where: { ...childScope(ctx), status: "active" } }),
+    prisma.child.count({ where: { ...childScope(ctx), status: "stopped" } }),
     prisma.lesson.count({ where: { ...scope, status: "completed", completedAt: { gte: start, lt: end } } }),
-    prisma.lesson.count({ where: { ...scope, status: { in: ["planned", "active"] }, plannedFor: { gte: start, lt: end } } }),
+    prisma.lesson.count({
+      where: {
+        child: { ...childScope(ctx), status: "active" },
+        status: { in: ["planned", "active"] },
+        plannedFor: { gte: start, lt: end },
+      },
+    }),
     prisma.lesson.count({ where: { ...scope, status: "completed" } }),
   ]);
-  return { children, weekDone, weekPlanned, completedTotal };
+  return { children, stopped, weekDone, weekPlanned, completedTotal };
 }
 
 /** Есть ли у специалиста дети вообще (для приветственного экрана нового аккаунта). */

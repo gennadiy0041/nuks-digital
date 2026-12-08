@@ -1,18 +1,23 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
+import { NAME_MAX } from "@/components/cabinet/child-rules";
 import { requireAuth } from "@/lib/auth/context";
 import { ProcessingStoppedError } from "@/lib/dal/access";
 import {
   ChildWriteError,
   archiveChild,
+  deleteChildData,
+  exportChildData,
   grantConsent,
   releasePause,
   revokeConsent,
   unarchiveChild,
   updateChild,
+  type ChildDataFile,
   type ChildEditInput,
   type ConsentInput,
 } from "@/lib/dal/children";
@@ -86,7 +91,8 @@ export async function unarchiveChildAction(childId: string): Promise<ActionResul
 export async function releasePauseAction(childId: string, exerciseId: string): Promise<ActionResult> {
   const ctx = await requireAuth();
   const id = idSchema.parse(childId);
-  const ex = z.string().trim().min(1).max(32).parse(exerciseId);
+  // Формат id упражнения каталога; принадлежность каталогу и записи о паузе проверяет DAL.
+  const ex = z.string().trim().regex(/^[A-Za-z0-9_-]{1,32}$/).parse(exerciseId);
   try {
     await releasePause(ctx, id, ex);
     refresh();
@@ -94,4 +100,30 @@ export async function releasePauseAction(childId: string, exerciseId: string): P
   } catch (e) {
     return toError(e);
   }
+}
+
+/** Выгрузка всех данных ребёнка (запрос законного представителя): файл JSON, событие пишется в журнал. */
+export async function exportChildDataAction(childId: string): Promise<ActionResult<ChildDataFile>> {
+  const ctx = await requireAuth();
+  const id = idSchema.parse(childId);
+  const t = await getTranslations("cabinet");
+  const file = await exportChildData(ctx, id, new Date(), t);
+  return { ok: true, ...file };
+}
+
+/**
+ * Полное удаление данных ребёнка по запросу законного представителя: руководитель или старший специалист,
+ * подтверждение именем ребёнка. При успехе — переход к списку детей (страница ребёнка больше не существует).
+ */
+export async function deleteChildDataAction(childId: string, confirmName: string): Promise<ActionResult> {
+  const ctx = await requireAuth();
+  const id = idSchema.parse(childId);
+  const name = z.string().max(NAME_MAX * 2).parse(confirmName);
+  try {
+    await deleteChildData(ctx, id, name);
+  } catch (e) {
+    return toError(e);
+  }
+  refresh();
+  redirect("/app/children?deleted=1");
 }

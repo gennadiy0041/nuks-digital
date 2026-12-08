@@ -106,6 +106,8 @@ export default async function JournalPage({ searchParams }: { searchParams: Sear
                           <Link href={`/app/children/${e.child.id}`} className="font-medium text-primary hover:underline">
                             {e.child.displayName}
                           </Link>
+                        ) : e.childDeleted ? (
+                          <span className="text-muted-foreground">{t("journal.deletedChild")}</span>
                         ) : e.hadChild ? (
                           <span className="text-muted-foreground">{t("journal.unavailableChild")}</span>
                         ) : null}

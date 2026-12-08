@@ -19,7 +19,7 @@ import { getTranslations } from "next-intl/server";
 import { DEMO_DATA_NOTE, averageLevel, domainName } from "@nuks/engine";
 import { DemoBadge } from "@/components/cabinet/demo-badge";
 import { DomainLevelBars } from "@/components/cabinet/domain-bars";
-import { DomainRadar } from "@/components/cabinet/domain-radar";
+import { DomainRadarLazy } from "@/components/cabinet/domain-radar-lazy";
 import { ReleasePauseButton } from "@/components/cabinet/release-pause-button";
 import { ConstraintChips, EmptyState, GoalChips, Section } from "@/components/cabinet/ui";
 import { formatScore, formatWhen } from "@/components/cabinet/when";
@@ -153,7 +153,7 @@ export default async function ChildProfilePage({ params }: { params: Promise<{ i
               <div className="space-y-5">
                 <div className="grid items-center gap-6 @xl:grid-cols-[minmax(0,1fr)_minmax(0,300px)] @2xl:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
                   <DomainLevelBars levels={levels} baseline={firstLevels} priorities={priorities} />
-                  <DomainRadar levels={levels} baseline={firstLevels} />
+                  <DomainRadarLazy levels={levels} baseline={firstLevels} />
                 </div>
                 <div className="grid gap-3 rounded-xl bg-secondary/50 p-4 text-sm sm:grid-cols-2">
                   <p>

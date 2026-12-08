@@ -6,6 +6,7 @@ import { AssessmentForm } from "@/components/cabinet/assessment-form";
 import { Button } from "@/components/ui/button";
 import { requireAuth } from "@/lib/auth/context";
 import { getAssessmentPageData } from "@/lib/dal/assessments";
+import { logChildView } from "@/lib/dal/lessons";
 import { formatDate } from "@/lib/format";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,6 +18,8 @@ export default async function AssessmentPage({ params }: { params: Promise<{ id:
   const { id } = await params;
   const ctx = await requireAuth();
   const data = await getAssessmentPageData(ctx, id);
+  // Уровни ребёнка и прошлая оценка — доступ к данным ребёнка пишется в журнал.
+  await logChildView(ctx, data.child.id, "assessment");
   const t = await getTranslations("cabinet");
   const now = new Date();
 

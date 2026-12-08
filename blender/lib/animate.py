@@ -83,6 +83,16 @@ def resolve(spec, ch):
     return out
 
 
+def frame_bones_of(spec):
+    fb = spec.get("frame_bones")
+    if not fb:
+        return None
+    if spec.get("mirrored"):
+        from .rig import mirror_name
+        fb = [mirror_name(b) for b in fb]
+    return set(fb)
+
+
 def pose_apply(ch, pose):
     """Apply a resolved pose, then solve its IK targets (if any)."""
     ik = pose.get("__ik__")
@@ -165,11 +175,15 @@ def shadow_follow(ch, shadow, keyed, radius):
         shadow.keyframe_insert("scale", frame=frame)
 
 
-def motion_points(ch, coll, keyed, frame_z=None):
+def motion_points(ch, coll, keyed, frame_z=None, frame_bones=None):
+    """Points of the visible parts over all key poses (optionally only parts on `frame_bones`: close-ups)."""
+    objs = list(coll.all_objects)
+    if frame_bones:
+        objs = [o for o in objs if o.parent_bone in frame_bones]
     pts = []
     for frame, pose in keyed:
         pose_apply(ch, pose)
-        pts.append(studio.visible_points(list(coll.all_objects)))
+        pts.append(studio.visible_points(objs))
     import numpy as np
     p = np.concatenate(pts)
     if frame_z:
@@ -329,7 +343,7 @@ def run(args):
         if spec.get("framing", "card") == "card":
             pts = card_points(ch, coll)
         else:
-            pts = motion_points(ch, coll, keyed, spec.get("frame_z"))
+            pts = motion_points(ch, coll, keyed, spec.get("frame_z"), frame_bones_of(spec))
         add_props(spec, ch, coll)
         studio.frame(cam, pts, direction=spec.get("camera_dir", (0.0, -1.0, 0.12)), fill=spec.get("fill", 0.9))
         bake_keys(ch, keyed, spec)
@@ -377,7 +391,7 @@ def posecheck(args):
     if spec.get("framing", "card") == "card":
         pts = card_points(ch, coll)
     else:
-        pts = motion_points(ch, coll, keyed, spec.get("frame_z"))
+        pts = motion_points(ch, coll, keyed, spec.get("frame_z"), frame_bones_of(spec))
     add_props(spec, ch, coll)
     studio.frame(cam, pts, direction=spec.get("camera_dir", (0.0, -1.0, 0.12)), fill=spec.get("fill", 0.9))
     studio.cycles_still(sc, res=args.res or 360, samples=args.samples or 24, transparent=False)

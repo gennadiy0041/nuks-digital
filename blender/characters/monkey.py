@@ -219,8 +219,8 @@ def build(coll):
     for side in ("L", "R"):
         for k, (base_, tip_) in enumerate(arm[side + "_f"]):
             ch.points["tip%d.%s" % (k, side)] = ("finger%d.%s" % (k, side), tuple(tip_))
-    ring_base = {"upper_arm.R": {"fwd": 36, "out": 20}, "forearm.R": {"fwd": 122, "out": -10}, "hand.R": {"twist": 75, "fwd": -6},
-                 "thumb.R": {"out": 25}, "head": {"fwd": 6, "twist": -6}}
+    ring_base = {"upper_arm.R": {"out": 50, "fwd": 24}, "forearm.R": {"fwd": 100}, "hand.R": {"twist": 75, "fwd": -4},
+                 "thumb.R": {"out": 25}, "head": {"twist": -10, "out": -4}, "look.L": {"out": -16}, "look.R": {"out": 16}}
     ch.poses["ring_base"] = ring_base
     for k in range(4):
         pose = {"finger%d.R" % k: {"out": -42, "fwd": 16}}

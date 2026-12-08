@@ -7,6 +7,7 @@ import { ChildEditForm } from "@/components/cabinet/child-edit-form";
 import { CONSTRAINT_KEYS, GOAL_KEYS, kzYearMonth, orderedUnique } from "@/components/cabinet/child-rules";
 import { ConsentPanel } from "@/components/cabinet/consent-panel";
 import { DataRightsPanel } from "@/components/cabinet/data-rights-panel";
+import { ChildTransferLink } from "@/components/team/child-transfer-link";
 import { requireAuth } from "@/lib/auth/context";
 import { isCoachKey } from "@/lib/coaches";
 import { getChildForEdit } from "@/lib/dal/children";
@@ -77,6 +78,9 @@ export default async function EditChildPage({ params }: { params: Promise<{ id: 
             closedText: c.revokedAt ? t("consent.revokedAt", { date: formatDate(c.revokedAt, now) }) : null,
           }))}
       />
+
+      {/* Руководителю и старшему специалисту: кто ведёт ребёнка и «Передать другому специалисту». */}
+      <ChildTransferLink ctx={ctx} childId={child.id} />
 
       <ArchivePanel childId={child.id} childName={child.displayName} status={child.status} />
 

@@ -1,17 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
-import { Footprints, Home, Leaf, PauseCircle, Sprout, Sun } from "lucide-react";
+import { getLocale, getTranslations } from "next-intl/server";
+import { Download, FileChartColumn, Footprints, Home, Leaf, PauseCircle, Sprout, Sun } from "lucide-react";
 import { DEMO_DATA_NOTE } from "@nuks/engine";
 import { CoachImage } from "@/components/coach-image";
+import { toLang } from "@/components/lesson/format";
 import { Notice } from "@/components/lesson/notice";
 import { PrintButton } from "@/components/lesson/print-button";
+import { Button } from "@/components/ui/button";
 import { TIME_ZONE } from "@/i18n/config";
 import { requireAuth } from "@/lib/auth/context";
 import { COACHES, coachForExercise, isCoachKey } from "@/lib/coaches";
 import { logChildView } from "@/lib/dal/lessons";
 import { getParentReport, parseReportPeriod, REPORT_PERIODS, type ReportPeriod } from "@/lib/dal/reports";
 import { DOMAIN_PARENT_TEXT } from "@/lib/domains";
+import { pdfTranslator } from "@/lib/pdf/messages";
+import { reportPdfHref, resolvePdfLocale } from "@/lib/pdf/params";
 import { cn } from "@/lib/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -87,14 +91,17 @@ export default async function ParentReportPage({
   const ctx = await requireAuth();
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const period = parseReportPeriod(sp.days);
-  const { child, report } = await getParentReport(ctx, id, period);
+  const { child, report } = await getParentReport(ctx, id, period, toLang(await getLocale()));
   await logChildView(ctx, child.id, "report", { period: String(period) });
   if (child.status === "stopped") {
     // Отзыв согласия останавливает обработку: новый документ для родителей не формируем.
     const tp = await getTranslations("lesson.plan.stopped");
     return <Notice coach="turtle" headingLevel={2} title={tp("title")} text={tp("text")} />;
   }
-  const t = await getTranslations("lesson.report");
+  const [t, tp] = await Promise.all([
+    getTranslations("lesson.report"),
+    getLocale().then((locale) => pdfTranslator(resolvePdfLocale(null, locale))),
+  ]);
 
   const to = dateFmt.format(new Date(report.to));
   const range = report.from ? t("period.range", { from: dateFmt.format(new Date(report.from)), to }) : t("period.allRange", { to });
@@ -143,7 +150,22 @@ export default async function ParentReportPage({
             })}
           </ul>
         </nav>
-        <PrintButton label={t("print")} />
+        <div className="flex flex-wrap items-center gap-2">
+          <PrintButton label={t("print")} />
+          {/* PDF той же версии, что на экране (для родителя), за выбранный период. Обычная ссылка: файл отдаёт сервер. */}
+          <Button asChild className="h-11 rounded-xl px-4">
+            <a
+              href={reportPdfHref(child.id, "parent", report.period)}
+              download
+              type="application/pdf"
+              title={tp("download.buttonHint")}
+              data-testid="report-pdf"
+            >
+              <Download aria-hidden />
+              {tp("download.button")}
+            </a>
+          </Button>
+        </div>
       </div>
 
       <article
@@ -263,6 +285,32 @@ export default async function ParentReportPage({
           {child.isDemo && <p className="text-xs text-muted-foreground">{DEMO_DATA_NOTE}</p>}
         </footer>
       </article>
+
+      <aside
+        aria-labelledby="report-pdf-specialist-title"
+        className="mx-auto flex max-w-3xl flex-col gap-3 rounded-2xl border bg-secondary/50 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 print:hidden"
+      >
+        <div className="flex gap-3">
+          <FileChartColumn className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+          <div className="space-y-1">
+            <h2 id="report-pdf-specialist-title" className="font-semibold">
+              {tp("download.specialistTitle")}
+            </h2>
+            <p className="text-sm text-muted-foreground">{tp("download.specialistText")}</p>
+          </div>
+        </div>
+        <Button asChild variant="outline" className="h-11 shrink-0 rounded-xl px-4">
+          <a
+            href={reportPdfHref(child.id, "specialist", report.period)}
+            download
+            type="application/pdf"
+            data-testid="report-pdf-specialist"
+          >
+            <Download aria-hidden />
+            {tp("download.specialistButton")}
+          </a>
+        </Button>
+      </aside>
     </div>
   );
 }

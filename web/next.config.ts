@@ -36,6 +36,10 @@ const nextConfig: NextConfig = {
   // Docker-образ для сервера в РК собирается с NEXT_OUTPUT=standalone; Railway запускает обычный next start.
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   outputFileTracingRoot: repoRoot,
+  // PDF-отчёты: шрифты Noto Sans (с казахскими буквами) читаются с диска — без этого standalone-сборка их не несёт.
+  outputFileTracingIncludes: { "/api/reports/*": ["./assets/fonts/*.ttf"] },
+  // @react-pdf/renderer исполняется в Node без бандлинга (есть и в списке Next по умолчанию — держим явно).
+  serverExternalPackages: ["@react-pdf/renderer"],
   turbopack: { root: repoRoot },
   // Позволяет параллельно запускать несколько dev-серверов из одной папки (у каждого свой distDir).
   distDir: process.env.NEXT_DIST_DIR || ".next",

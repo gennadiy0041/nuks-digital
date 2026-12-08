@@ -40,7 +40,11 @@ export function hoursUntil(date: Date | null | undefined, now = new Date()): num
   return Math.max(0, Math.round((date.getTime() - now.getTime()) / 3_600_000));
 }
 
-/** Проценты для специалиста: 0.734 → «73 %». Родителю проценты не показываем. */
+/**
+ * Проценты для специалиста: 0.734 → «73%». Без пробела — как в шаблонах объяснений AI-модуля (NUKS_SPEC §6.3–§6.4:
+ * «прогноз самостоятельного выполнения P%», «результат X% при прогнозе P%»), которые стоят рядом на тех же экранах.
+ * Родителю проценты не показываем.
+ */
 export function formatPercent(x: number): string {
-  return `${Math.round(x * 100)} %`;
+  return `${Math.round(x * 100)}%`;
 }

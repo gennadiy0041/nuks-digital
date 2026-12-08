@@ -255,7 +255,7 @@ model Lesson {
   childId          String
   /// User.id специалиста, который ведёт занятие
   specialistUserId String
-  /// planned | active | completed | cancelled
+  /// draft (план открыт, но не назначен) | planned | active | completed | cancelled
   status           String    @default("planned")
   plannedFor       DateTime  @default(now())
   startedAt        DateTime?

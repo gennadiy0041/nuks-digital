@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LogOut } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { DemoBanner } from "@/components/demo-banner";
 import { MobileNav, SidebarNav } from "@/components/app-shell/sidebar-nav";
 import { CoachImage } from "@/components/coach-image";
@@ -11,10 +12,15 @@ import { prisma } from "@/lib/db";
 import { hoursUntil } from "@/lib/format";
 import { logout } from "./actions";
 
-export const metadata: Metadata = {
-  title: "Кабинет",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("common");
+  return {
+    // Шаблон нужен и здесь: строковый title без шаблона сбрасывает шаблон корневого layout для вложенных страниц
+    // (тогда вкладка «Дети» вместо «Дети · NUKS Digital»). default тоже проходит через корневой шаблон.
+    title: { default: t("shell.title"), template: `%s · ${t("appName")}` },
+    robots: { index: false, follow: false },
+  };
+}
 
 /** Для демо-тура: ребёнок с историей занятий (Амир) и его занятие на сегодня. */
 async function demoTourTargets(orgId: string) {
@@ -28,15 +34,22 @@ async function demoTourTargets(orgId: string) {
 
 export default async function CabinetLayout({ children }: { children: React.ReactNode }) {
   const ctx = await requireAuth();
+  const t = await getTranslations("common");
   const tour = ctx.org.isDemo ? await demoTourTargets(ctx.org.id) : null;
 
   return (
     <IntlScope namespaces={["common", "cabinet", "lesson", "marketing.tour", "kid.launch"]}>
     <div className="min-h-dvh">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >
+        {t("shell.skipLink")}
+      </a>
       {ctx.org.isDemo && <DemoBanner hoursLeft={hoursUntil(ctx.org.demoExpiresAt)} />}
       <div className="mx-auto flex max-w-[1400px]">
         <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-6 border-r bg-card/60 px-4 py-6 lg:flex">
-          <Link href="/app" className="flex items-center gap-2 px-2" aria-label="NUKS Digital — главная кабинета">
+          <Link href="/app" className="flex items-center gap-2 px-2" aria-label={t("shell.home")}>
             <span className="size-9 overflow-hidden rounded-full bg-peach">
               <CoachImage coach="bear" variant="avatar" sizes="36px" alt="" />
             </span>
@@ -57,7 +70,7 @@ export default async function CabinetLayout({ children }: { children: React.Reac
                 className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-[15px] font-medium text-foreground/80 hover:bg-secondary"
               >
                 <LogOut className="size-5" aria-hidden />
-                Выйти
+                {t("actions.logout")}
               </button>
             </form>
           </div>
@@ -65,7 +78,7 @@ export default async function CabinetLayout({ children }: { children: React.Reac
 
         <div className="min-w-0 flex-1">
           <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b bg-background/90 px-4 py-3 backdrop-blur lg:hidden">
-            <Link href="/app" className="flex items-center gap-2" aria-label="NUKS Digital — главная кабинета">
+            <Link href="/app" className="flex items-center gap-2" aria-label={t("shell.home")}>
               <span className="size-8 overflow-hidden rounded-full bg-peach">
                 <CoachImage coach="bear" variant="avatar" sizes="32px" alt="" />
               </span>
@@ -74,11 +87,11 @@ export default async function CabinetLayout({ children }: { children: React.Reac
             <form action={logout}>
               <button type="submit" className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium hover:bg-secondary">
                 <LogOut className="size-4" aria-hidden />
-                Выйти
+                {t("actions.logout")}
               </button>
             </form>
           </header>
-          <main id="main" className="px-4 pt-6 pb-28 sm:px-6 lg:px-10 lg:pb-12">
+          <main id="main" tabIndex={-1} className="px-4 pt-6 pb-28 outline-none sm:px-6 lg:px-10 lg:pb-12">
             {children}
           </main>
         </div>

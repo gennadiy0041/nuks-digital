@@ -18,6 +18,8 @@
   --popover-foreground: #2b1b12;
   --primary: #a8533a;
   --primary-foreground: #fff8f0;
+  /* Наведение — темнее, а не прозрачнее: primary/90 на светлом фоне давал 4.2:1 с текстом (ниже AA), здесь 6.0:1. */
+  --primary-hover: #954a33;
   --secondary: #f2e7d9;
   --secondary-foreground: #2b1b12;
   --muted: #f4ede3;
@@ -82,6 +84,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);

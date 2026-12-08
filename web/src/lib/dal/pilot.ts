@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
+import { clientIp } from "@/lib/auth/client-ip";
 import { prisma } from "@/lib/db";
 
 /**
@@ -64,8 +65,8 @@ function secretHash(value: string): string {
 
 /** Обезличенный ключ клиента по IP (за прокси — первый адрес из x-forwarded-for). */
 export function clientKey(h: Headers): string {
-  const ip = (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "local").trim() || "local";
-  return secretHash(`ip:${ip}`);
+  // Только адрес, который ставит наш прокси (X-Real-IP): X-Forwarded-For задаёт сам клиент (lib/auth/client-ip.ts).
+  return secretHash(`ip:${clientIp(h)}`);
 }
 
 /** Обезличенный ключ аккаунта (email в таблице счётчиков не хранится). */

@@ -1,8 +1,9 @@
 import "server-only";
-import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { DEMO_SPECIALIST } from "@nuks/engine";
+import { createHash, randomBytes, randomInt, randomUUID } from "node:crypto";
+import { DEFAULT_SETTINGS, DEMO_SPECIALIST } from "@nuks/engine";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
+import { clientIp } from "@/lib/auth/client-ip";
 import { prisma } from "@/lib/db";
 import { seedDemoOrganization } from "@/lib/demo-seed";
 
@@ -10,10 +11,22 @@ import { seedDemoOrganization } from "@/lib/demo-seed";
 export const DEMO_TTL_HOURS = 24;
 /** Не больше N демо-входов в час с одного адреса. */
 export const DEMO_MAX_PER_HOUR = 15;
+/**
+ * Общий потолок демо-входов в час со всех адресов: каждая песочница — три ребёнка с историей занятий,
+ * и база не должна заполняться ими быстрее, чем их удаляет суточная очистка (даже если адреса подменяют).
+ */
+export const DEMO_GLOBAL_MAX_PER_HOUR = 120;
 
 export class DemoRateLimitError extends Error {
+  constructor(message = "Слишком много демо-входов с этого адреса. Попробуйте через час.") {
+    super(message);
+  }
+}
+
+/** Общий потолок демо-входов исчерпан (наследует DemoRateLimitError: для посетителя — «попробуйте через час»). */
+export class DemoCapacityError extends DemoRateLimitError {
   constructor() {
-    super("Слишком много демо-входов с этого адреса. Попробуйте через час.");
+    super("Слишком много демо-входов за последний час. Попробуйте позже.");
   }
 }
 
@@ -35,8 +48,12 @@ function slugify(value: string): string {
   );
 }
 
-function clientIp(h: Headers): string {
-  return (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "local").trim();
+/** Случайный 4-значный код выхода из детского режима (без очевидных «1234», «0000» и т. п.). */
+function randomExitPin(): string {
+  const weak = new Set(["1234", "0000", "1111", "4321", "1212", "2580"]);
+  let pin = "1234";
+  while (weak.has(pin)) pin = String(randomInt(0, 10_000)).padStart(4, "0");
+  return pin;
 }
 
 export interface RegisterInput {
@@ -85,6 +102,19 @@ export async function registerAccount(input: RegisterInput) {
         },
       }),
       prisma.auditLog.create({ data: { organizationId, actorId: res.user.id, action: "account.register" } }),
+      // Код выхода из детского режима — случайный, а не общий «1234» (его видно в панели «Экран для ребёнка» и в Настройках).
+      prisma.specialistSettings.create({
+        data: {
+          userId: res.user.id,
+          organizationId,
+          weights: { ...DEFAULT_SETTINGS.weights },
+          target: DEFAULT_SETTINGS.target,
+          sessionMin: DEFAULT_SETTINGS.sessionMin,
+          gamification: DEFAULT_SETTINGS.gamification,
+          showScores: DEFAULT_SETTINGS.showScores,
+          kidExitPin: randomExitPin(),
+        },
+      }),
     ]);
   } catch (e) {
     // Без организации аккаунт бесполезен (и email уже занят) — откатываем пользователя целиком.
@@ -110,6 +140,15 @@ export async function cleanupExpiredDemos(now = new Date()) {
   const userCutoff = new Date(now.getTime() - (DEMO_TTL_HOURS + 1) * 3_600_000);
   await prisma.user.deleteMany({ where: { isDemo: true, createdAt: { lt: userCutoff } } });
   await prisma.demoLogin.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - 48 * 3_600_000) } } });
+  // docs/PRIVACY.md: IP-адреса не храним. Новые сессии пишутся без адреса и User-Agent (lib/auth/index.ts);
+  // здесь — просроченные сессии и то, что успело сохраниться в старых строках, а также счётчики старше самого
+  // длинного окна (1 ч), включая прежние ключи Better Auth вида «адрес|путь».
+  await prisma.session.deleteMany({ where: { expiresAt: { lt: now } } });
+  await prisma.session.updateMany({
+    where: { OR: [{ ipAddress: { not: null } }, { userAgent: { not: null } }] },
+    data: { ipAddress: null, userAgent: null },
+  });
+  await prisma.rateLimit.deleteMany({ where: { lastRequest: { lt: BigInt(now.getTime() - 3_600_000) } } });
   return { organizations: expired.length };
 }
 
@@ -124,10 +163,13 @@ export async function createDemoAccount() {
     .digest("hex")
     .slice(0, 32);
 
-  const recent = await prisma.demoLogin.count({
-    where: { ipHash, createdAt: { gte: new Date(Date.now() - 3_600_000) } },
-  });
+  const hourAgo = new Date(Date.now() - 3_600_000);
+  const [recent, recentAll] = await Promise.all([
+    prisma.demoLogin.count({ where: { ipHash, createdAt: { gte: hourAgo } } }),
+    prisma.demoLogin.count({ where: { createdAt: { gte: hourAgo } } }),
+  ]);
   if (recent >= DEMO_MAX_PER_HOUR) throw new DemoRateLimitError();
+  if (recentAll >= DEMO_GLOBAL_MAX_PER_HOUR) throw new DemoCapacityError();
 
   await cleanupExpiredDemos();
 

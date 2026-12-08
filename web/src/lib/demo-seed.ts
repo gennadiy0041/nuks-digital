@@ -4,7 +4,7 @@
  * Без "server-only": используется и демо-входом, и сидом.
  */
 import { DEMO_CHILDREN, simulateDemoChild, type CoachKey, type Plan } from "@nuks/engine";
-import { CONSENT_VERSION } from "@/lib/consent";
+import { DEMO_CONSENT_VERSION } from "@/lib/consent";
 import type { Db } from "@/lib/db-client";
 import { dateAtKz, isoDate, modelToRow, toJson } from "@/lib/engine-adapter";
 
@@ -63,10 +63,11 @@ export async function seedDemoOrganization(
         },
       });
 
+      // Согласие — до первой оценки (обработка не начинается без него); версия — демо-пометка (см. DEMO_CONSENT_VERSION).
       await tx.consent.create({
         data: {
           childId: child.id,
-          version: CONSENT_VERSION,
+          version: DEMO_CONSENT_VERSION,
           guardianName: "Демо: законный представитель",
           relation: "законный представитель",
           processing: true,

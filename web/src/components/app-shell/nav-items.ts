@@ -1,10 +1,11 @@
 import { BookOpenText, Home, Settings, Users } from "lucide-react";
 
+/** Разделы кабинета. Подписи — common.nav.<key> (next-intl). */
 export const NAV_ITEMS = [
-  { href: "/app", label: "Главная", icon: Home, exact: true },
-  { href: "/app/children", label: "Дети", icon: Users, exact: false },
-  { href: "/app/journal", label: "Журнал", icon: BookOpenText, exact: false },
-  { href: "/app/settings", label: "Настройки", icon: Settings, exact: false },
+  { href: "/app", key: "dashboard", icon: Home, exact: true },
+  { href: "/app/children", key: "children", icon: Users, exact: false },
+  { href: "/app/journal", key: "journal", icon: BookOpenText, exact: false },
+  { href: "/app/settings", key: "settings", icon: Settings, exact: false },
 ] as const;
 
 export function isActive(pathname: string, href: string, exact: boolean) {

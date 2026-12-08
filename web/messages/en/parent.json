@@ -36,6 +36,7 @@
   "noAccess": {
     "title": "No access to the child’s profile yet",
     "text": "The specialist may not have sent an invitation yet, may have closed access, or the data may have been deleted at your request. Ask the specialist to send you an invitation link — it will open your portal.",
+    "staffHint": "If you are a center specialist and were removed from the team, ask the head of the center for a new invitation.",
     "signedInAs": "You are signed in as {email}."
   },
   "list": {

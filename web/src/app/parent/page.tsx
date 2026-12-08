@@ -33,6 +33,7 @@ export default async function ParentHomePage() {
         </div>
         <h1 className="font-display text-2xl font-bold tracking-tight">{t("title")}</h1>
         <p className="max-w-md leading-relaxed">{t("text")}</p>
+        <p className="max-w-md text-sm leading-relaxed text-muted-foreground">{t("staffHint")}</p>
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <ShieldOff className="size-4" aria-hidden />
           {t("signedInAs", { email: session.user.email })}

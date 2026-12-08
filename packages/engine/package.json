@@ -4,6 +4,7 @@
   "private": true,
   "description": "AI-модуль NUKS Digital: адаптивная модель (Эло / 1PL-IRT), фильтры безопасности, подбор занятия, объяснения. Чистые детерминированные функции без БД и сети.",
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts"
   },

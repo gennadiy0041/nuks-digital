@@ -64,27 +64,33 @@ export async function registerAccount(input: RegisterInput) {
   const orgName =
     input.kind === "private" ? `${input.name} — частная практика` : input.orgName?.trim() || `Центр ${input.name}`;
 
-  await prisma.$transaction([
-    prisma.organization.create({
-      data: {
-        id: organizationId,
-        name: orgName,
-        slug: `${slugify(orgName)}-${organizationId.slice(0, 6)}`,
-        kind: input.kind,
-        city: input.city?.trim() || null,
-      },
-    }),
-    prisma.member.create({
-      data: {
-        id: randomUUID(),
-        organizationId,
-        userId: res.user.id,
-        role: "owner",
-        title: input.title?.trim() || null,
-      },
-    }),
-    prisma.auditLog.create({ data: { organizationId, actorId: res.user.id, action: "account.register" } }),
-  ]);
+  try {
+    await prisma.$transaction([
+      prisma.organization.create({
+        data: {
+          id: organizationId,
+          name: orgName,
+          slug: `${slugify(orgName)}-${organizationId.slice(0, 6)}`,
+          kind: input.kind,
+          city: input.city?.trim() || null,
+        },
+      }),
+      prisma.member.create({
+        data: {
+          id: randomUUID(),
+          organizationId,
+          userId: res.user.id,
+          role: "owner",
+          title: input.title?.trim() || null,
+        },
+      }),
+      prisma.auditLog.create({ data: { organizationId, actorId: res.user.id, action: "account.register" } }),
+    ]);
+  } catch (e) {
+    // Без организации аккаунт бесполезен (и email уже занят) — откатываем пользователя целиком.
+    await prisma.user.delete({ where: { id: res.user.id } }).catch(() => {});
+    throw e;
+  }
 
   if (res.token) {
     await prisma.session.updateMany({ where: { token: res.token }, data: { activeOrganizationId: organizationId } });

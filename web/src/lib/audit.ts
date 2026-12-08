@@ -27,6 +27,7 @@ export type AuditAction =
   | "lesson.result"
   | "lesson.stop"
   | "lesson.complete"
+  | "lesson.cancel"
   | "kid.pair"
   | "settings.update"
   | "data.export"

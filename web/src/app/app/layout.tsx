@@ -5,6 +5,7 @@ import { DemoBanner } from "@/components/demo-banner";
 import { MobileNav, SidebarNav } from "@/components/app-shell/sidebar-nav";
 import { CoachImage } from "@/components/coach-image";
 import { DemoTour } from "@/components/tour/demo-tour";
+import { IntlScope } from "@/i18n/scope";
 import { requireAuth } from "@/lib/auth/context";
 import { prisma } from "@/lib/db";
 import { hoursUntil } from "@/lib/format";
@@ -30,6 +31,7 @@ export default async function CabinetLayout({ children }: { children: React.Reac
   const tour = ctx.org.isDemo ? await demoTourTargets(ctx.org.id) : null;
 
   return (
+    <IntlScope namespaces={["common", "cabinet", "lesson", "marketing.tour", "kid.launch"]}>
     <div className="min-h-dvh">
       {ctx.org.isDemo && <DemoBanner hoursLeft={hoursUntil(ctx.org.demoExpiresAt)} />}
       <div className="mx-auto flex max-w-[1400px]">
@@ -84,5 +86,6 @@ export default async function CabinetLayout({ children }: { children: React.Reac
       <MobileNav />
       {tour && <DemoTour childId={tour.childId} plannedLessonId={tour.plannedLessonId} />}
     </div>
+    </IntlScope>
   );
 }

@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Golos_Text, Unbounded } from "next/font/google";
-import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
 import { Toaster } from "@/components/ui/sonner";
+import { IntlScope } from "@/i18n/scope";
 import "./globals.css";
 
 // next/font скачивает шрифты при сборке и раздаёт их с нашего домена: на клиенте нет запросов к Google.
@@ -37,7 +37,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang={locale} className={`${golos.variable} ${unbounded.variable}`}>
       <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <IntlScope namespaces={["common"]}>{children}</IntlScope>
         <Toaster position="top-center" />
       </body>
     </html>

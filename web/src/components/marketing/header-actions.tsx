@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { LogIn, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buttonGhost, buttonPrimary } from "./ui";
@@ -36,6 +36,7 @@ export function HeaderActions({
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const menuId = useId();
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const onDemoPage = pathname === "/demo";
   const close = () => setOpen(false);
 
@@ -43,7 +44,11 @@ export function HeaderActions({
     <div
       className="ml-auto flex items-center gap-1.5 sm:gap-2"
       onKeyDown={(e) => {
-        if (e.key === "Escape" && open) close();
+        // Esc закрывает меню и возвращает фокус на кнопку меню: иначе спрятанная ссылка уносит его на <body>.
+        if (e.key === "Escape" && open) {
+          close();
+          toggleRef.current?.focus();
+        }
       }}
     >
       {signedIn ? (
@@ -73,6 +78,7 @@ export function HeaderActions({
       )}
 
       <button
+        ref={toggleRef}
         type="button"
         aria-expanded={open}
         aria-controls={menuId}

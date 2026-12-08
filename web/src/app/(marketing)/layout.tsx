@@ -29,12 +29,26 @@ async function isSignedIn(): Promise<boolean> {
   }
 }
 
+/**
+ * Тексты для клиентских компонентов публичных страниц: формы входа, регистрации, заявки на пилот и кнопка демо.
+ * Остальное (лендинг, политика, шапка, подвал) рендерится на сервере — его тексты в браузер не уходят.
+ */
+const CLIENT_MESSAGES = [
+  "common",
+  "marketing.optional",
+  "marketing.auth",
+  "marketing.login",
+  "marketing.register",
+  "marketing.demo",
+  "marketing.pilot",
+];
+
 /** Оболочка публичных страниц: шапка, контент, подвал. Кабинет (/app) и детский режим (/kid) её не используют. */
 export default async function MarketingLayout({ children }: { children: React.ReactNode }) {
   const t = await getTranslations("marketing");
   const signedIn = await isSignedIn();
   return (
-    <IntlScope namespaces={["common", "marketing"]}>
+    <IntlScope namespaces={CLIENT_MESSAGES}>
     <div className="flex min-h-dvh flex-col">
       <a
         href="#main"

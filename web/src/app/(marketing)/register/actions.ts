@@ -63,6 +63,8 @@ export async function register(_prev: RegisterState, form: FormData): Promise<Re
       const key = MESSAGE_KEYS[issue.message];
       fieldErrors[name] = key ? t(key) : t("register.errors.generic");
     }
+    // superRefine не запускается, пока в объекте есть другие ошибки, — пустое название центра показываем сразу со всеми.
+    if (kind === "center" && !values.orgName && !fieldErrors.orgName) fieldErrors.orgName = t("register.errors.orgRequired");
     return { ok: false, fieldErrors, values: { ...values, agree } };
   }
 

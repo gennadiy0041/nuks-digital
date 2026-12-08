@@ -1,9 +1,28 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { ArrowRight, Building2, CalendarRange, UserRound } from "lucide-react";
 import { ACCENT_TEXT, buttonPrimary, Container, IconBadge, Section, SectionHeading } from "../ui";
 
-/** Тарифы пилотного этапа (гипотеза из NUKS_SPEC.md §9) и бесплатный пилот февраль–май 2027. Онлайн-оплаты нет. */
+/**
+ * Цена шрифтом Unbounded, но знак «₸» — шрифтом Golos: у Unbounded он лежит в наборе latin-ext (~115 КБ),
+ * и браузер качал бы его ради трёх символов. У Golos этот набор ~19 КБ, а знак выглядит почти так же.
+ */
+function Price({ value }: { value: string }) {
+  const parts = value.split("₸");
+  return (
+    <>
+      {parts.map((part, i) => (
+        <Fragment key={i}>
+          {part}
+          {i < parts.length - 1 && <span className="font-sans">₸</span>}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+/** Предварительные тарифы (гипотеза из NUKS_SPEC.md §9) и бесплатный пилот февраль–май 2027. Онлайн-оплаты нет. */
 export async function Pricing() {
   const t = await getTranslations("marketing.pricing");
   const plans = [
@@ -28,7 +47,7 @@ export async function Pricing() {
               <h3 className="mt-5 font-display text-xl font-bold">{t(`${key}.name`)}</h3>
               <p className="mt-3 flex flex-wrap items-baseline gap-x-2">
                 <span className={`font-display text-[2rem] leading-none font-bold whitespace-nowrap ${ACCENT_TEXT}`}>
-                  {t(`${key}.price`)}
+                  <Price value={t(`${key}.price`)} />
                 </span>
                 <span className="text-muted-foreground">{t("perMonth")}</span>
               </p>
@@ -46,7 +65,7 @@ export async function Pricing() {
             </div>
             <h3 className="mt-5 font-display text-xl font-bold">{t("pilot.name")}</h3>
             <p className="mt-3 font-display text-[2rem] leading-none font-bold whitespace-nowrap text-[#8f4430]">
-              {t("pilot.price")}
+              <Price value={t("pilot.price")} />
             </p>
             <p className="mt-4 leading-relaxed">{t("pilot.text")}</p>
             <Link href="#pilot" className={`${buttonPrimary} mt-6 self-start`}>

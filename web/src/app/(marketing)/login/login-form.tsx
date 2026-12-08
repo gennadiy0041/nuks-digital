@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { LoaderCircle, LogIn } from "lucide-react";
 import { describedBy, FormAlert, FormField, inputClass } from "@/components/marketing/form-field";
 import { PasswordInput } from "@/components/marketing/password-input";
+import { useFocusFirstInvalid } from "@/components/marketing/use-focus-first-invalid";
 import { buttonPrimary } from "@/components/marketing/ui";
 import { cn } from "@/lib/utils";
 import { signIn, type LoginState } from "./actions";
@@ -15,10 +16,14 @@ export function LoginForm({ next }: { next: string | null }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(signIn, {});
   const errors = state.ok === false ? (state.fieldErrors ?? {}) : {};
   const values = state.ok === false ? (state.values ?? {}) : {};
+  const formRef = useRef<HTMLFormElement>(null);
+  useFocusFirstInvalid(formRef, state);
+  // Ошибки полей без общей ошибки: role="alert" всё равно сообщает, что форма не отправлена.
+  const formError = state.ok === false ? (state.error ?? (Object.keys(errors).length > 0 ? t("auth.checkFields") : undefined)) : undefined;
 
   return (
-    <form action={action} noValidate className="space-y-5">
-      <FormAlert message={state.ok === false ? state.error : undefined} />
+    <form ref={formRef} action={action} noValidate className="space-y-5">
+      <FormAlert message={formError} />
       {next && <input type="hidden" name="next" value={next} />}
 
       <FormField id="login-email" label={t("auth.email")} error={errors.email}>

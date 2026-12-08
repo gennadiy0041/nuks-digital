@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Building2, LoaderCircle, UserRound } from "lucide-react";
 import { describedBy, FormAlert, FormField, inputClass } from "@/components/marketing/form-field";
 import { PasswordInput } from "@/components/marketing/password-input";
+import { useFocusFirstInvalid } from "@/components/marketing/use-focus-first-invalid";
 import { buttonPrimary, textLink } from "@/components/marketing/ui";
 import { cn } from "@/lib/utils";
 import { register, type RegisterState } from "./actions";
@@ -19,6 +20,10 @@ export function RegisterForm() {
   const errors = state.ok === false ? (state.fieldErrors ?? {}) : {};
   const values = state.ok === false ? (state.values ?? {}) : {};
   const [kind, setKind] = useState<Kind>(values.kind === "private" ? "private" : "center");
+  const formRef = useRef<HTMLFormElement>(null);
+  useFocusFirstInvalid(formRef, state);
+  // Ошибки полей без общей ошибки: role="alert" всё равно сообщает, что форма не отправлена.
+  const formError = state.ok === false ? (state.error ?? (Object.keys(errors).length > 0 ? t("auth.checkFields") : undefined)) : undefined;
   const optional = t("optional");
   const kinds = [
     { value: "center" as const, icon: Building2, label: t("register.kindCenter"), hint: t("register.kindCenterHint") },
@@ -26,8 +31,8 @@ export function RegisterForm() {
   ];
 
   return (
-    <form action={action} noValidate className="space-y-5">
-      <FormAlert message={state.ok === false ? state.error : undefined} />
+    <form ref={formRef} action={action} noValidate className="space-y-5">
+      <FormAlert message={formError} />
 
       <fieldset>
         <legend className="mb-2 text-[15px] font-semibold">{t("register.kind")}</legend>

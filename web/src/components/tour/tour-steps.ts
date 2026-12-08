@@ -17,6 +17,11 @@ export interface TourStep {
   id: TourStepId;
   route: string;
   anchor: string;
+  /**
+   * С какой стороны держать карточку тура на планшете и ноутбуке (по умолчанию справа).
+   * Слева — там, где справа внизу прилипает главная кнопка страницы.
+   */
+  side?: "left";
 }
 
 export function buildTourSteps(childId?: string, lessonId?: string): TourStep[] {
@@ -28,8 +33,9 @@ export function buildTourSteps(childId?: string, lessonId?: string): TourStep[] 
   if (child) {
     steps.push(
       { id: "profile", route: child, anchor: "digital-profile" },
-      { id: "plan", route: `${child}/plan`, anchor: "plan-stages" },
-      { id: "excluded", route: `${child}/plan`, anchor: "plan-excluded" },
+      // На странице плана внизу справа прилипает «Начать занятие» (plan-items.tsx) — карточку держим слева.
+      { id: "plan", route: `${child}/plan`, anchor: "plan-stages", side: "left" },
+      { id: "excluded", route: `${child}/plan`, anchor: "plan-excluded", side: "left" },
     );
   }
   if (lessonId) {

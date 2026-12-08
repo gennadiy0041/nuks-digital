@@ -23,6 +23,12 @@ export function Container({ className, children }: { className?: string; childre
   return <div className={cn("mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8", className)}>{children}</div>;
 }
 
+/**
+ * Секция лендинга ниже первого экрана. content-visibility: auto — браузер не считает стили и раскладку секций,
+ * пока они далеко от экрана: первая отрисовка на телефоне считает только первый экран (Lighthouse mobile, FCP/TBT).
+ * Текст остаётся в DOM: поиск по странице, якоря (#pricing), скринридеры и Tab работают как обычно.
+ * contain-intrinsic-size — примерная высота до первой отрисовки; «auto» запоминает настоящую.
+ */
 export function Section({
   id,
   labelledBy,
@@ -35,7 +41,14 @@ export function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} aria-labelledby={labelledBy} className={cn("scroll-mt-16 py-16 sm:py-20 lg:py-24", className)}>
+    <section
+      id={id}
+      aria-labelledby={labelledBy}
+      className={cn(
+        "scroll-mt-16 py-16 [contain-intrinsic-size:auto_1000px] [content-visibility:auto] sm:py-20 lg:py-24",
+        className,
+      )}
+    >
       {children}
     </section>
   );

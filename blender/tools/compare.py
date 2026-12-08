@@ -79,16 +79,19 @@ def one(name, preview, tag):
 def all_sheet(preview):
     tiles = [pair(n, 420, preview) for n in ORDER]
     cols = 4
-    w = max(t.width for t in tiles)
     h = max(t.height for t in tiles)
-    pad = 16
-    sheet = Image.new("RGB", (cols * w + (cols + 1) * pad, 2 * h + 3 * pad + 50), (255, 255, 255))
+    pad = 24
+    rows = [tiles[i:i + cols] for i in range(0, len(tiles), cols)]
+    widths = [sum(t.width for t in r) + pad * (len(r) + 1) for r in rows]
+    sheet = Image.new("RGB", (max(widths), len(rows) * (h + pad) + pad + 50), (255, 255, 255))
     d = ImageDraw.Draw(sheet)
     d.text((pad, 10), "NUKS Digital — 8 зверушек: референс | рендер Blender (Cycles)", fill=(60, 40, 30), font=font(28))
-    for i, t in enumerate(tiles):
-        x = pad + (i % cols) * (w + pad) + (w - t.width) // 2
-        y = 50 + pad + (i // cols) * (h + pad)
-        sheet.paste(t, (x, y))
+    for ri, r in enumerate(rows):
+        x = pad + (sheet.width - widths[ri]) // 2
+        y = 50 + pad + ri * (h + pad)
+        for t in r:
+            sheet.paste(t, (x, y))
+            x += t.width + pad
     path = os.path.join(OUT, "compare_all.png")
     sheet.save(path, optimize=True)
     print(path)

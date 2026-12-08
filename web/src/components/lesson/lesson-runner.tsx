@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
+  Archive,
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
@@ -15,6 +16,7 @@ import {
   MonitorSmartphone,
   OctagonPause,
   Play,
+  ShieldOff,
   Sparkles,
 } from "lucide-react";
 import {
@@ -37,6 +39,7 @@ import type {
   RunnerLesson,
   RunnerRefs,
 } from "@/components/lesson/runner-types";
+import { useReturnFocus } from "@/components/lesson/use-return-focus";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -81,6 +84,7 @@ function sameState(a: RunnerItemState, b: RunnerItemState): boolean {
  * Экран специалиста во время занятия. Состояние живёт здесь (оптимистично), сервер — источник правды:
  * каждое действие — Server Action, а пока занятие идёт, раз в ~2,5 с приходит состояние с сервера
  * (оценки, «Готово» и метрики игр с детского экрана, текущая станция). Смена статуса занятия пересоздаёт компонент (key).
+ * Если согласие отозвано (или профиль в архиве), экран только для просмотра: понятное объяснение и отмена занятия.
  */
 export function LessonRunner({
   lesson,
@@ -103,10 +107,20 @@ export function LessonRunner({
   const [cancelOpen, setCancelOpen] = useState(false);
   const pending = useRef(0);
   const lastMutationEnd = useRef(0);
+  /** Занятие завершено или отменено с этого экрана: идёт переход, опрос больше не нужен (и не дёргает refresh). */
+  const leaving = useRef(false);
+  const completeFocus = useReturnFocus();
+  const cancelFocus = useReturnFocus();
 
   const status = lesson.status;
-  const live = status === "planned" || status === "active";
-  const mode: RatingMode = status === "active" ? "active" : status === "planned" ? "planned" : "readonly";
+  const notStarted = status === "planned" || status === "draft";
+  const open = notStarted || status === "active";
+  // Отзыв согласия останавливает обработку: ничего не записываем, остаётся только отменить занятие.
+  const processingStopped = lesson.childStatus !== "active";
+  const live = open && !processingStopped;
+  const running = status === "active" && !processingStopped;
+  const mode: RatingMode =
+    open && processingStopped ? "stopped" : status === "active" ? "active" : notStarted ? "planned" : "readonly";
 
   // Текущая станция: первый неубранный пункт с position ≥ currentIndex; если нет — маршрут пройден (показываем последний).
   const found = items.findIndex((i) => i.position >= currentIndex);
@@ -118,11 +132,11 @@ export function LessonRunner({
 
   /* ───── живое состояние ───── */
   useEffect(() => {
-    if (status !== "active") return;
+    if (!running) return;
     let cancelled = false;
     let inFlight = false;
     const poll = async () => {
-      if (inFlight || document.visibilityState === "hidden" || pending.current > 0) return;
+      if (leaving.current || inFlight || document.visibilityState === "hidden" || pending.current > 0) return;
       inFlight = true;
       const requestedAt = performance.now();
       try {
@@ -130,8 +144,10 @@ export function LessonRunner({
         if (!res.ok || cancelled) return;
         const data = (await res.json()) as LessonStateDto;
         // Ответ, запрошенный до последнего действия специалиста, устарел — не затираем оптимистичные изменения.
-        if (cancelled || pending.current > 0 || requestedAt < lastMutationEnd.current) return;
-        if (data.status !== "active") {
+        if (cancelled || leaving.current || pending.current > 0 || requestedAt < lastMutationEnd.current) return;
+        // Занятие завершили или отменили в другой вкладке, либо отозвали согласие: страница перерисуется
+        // с сервера (новый key) — итоговый баннер или режим «только просмотр» с объяснением.
+        if (data.status !== "active" || data.childStatus !== "active") {
           router.refresh();
           return;
         }
@@ -158,7 +174,7 @@ export function LessonRunner({
       cancelled = true;
       window.clearInterval(id);
     };
-  }, [status, lesson.id, router]);
+  }, [running, lesson.id, router]);
 
   /* ───── действия ───── */
   const mutate = useCallback(
@@ -169,6 +185,9 @@ export function LessonRunner({
         if (!res.ok) {
           rollback?.();
           toast.error(res.error);
+          // Сервер отказал (согласие отозвано, занятие уже завершено…): сверяем экран с сервером, чтобы вместо
+          // череды ошибок специалист увидел понятное состояние и что делать дальше.
+          router.refresh();
         }
         return res;
       } catch {
@@ -180,7 +199,7 @@ export function LessonRunner({
         lastMutationEnd.current = performance.now();
       }
     },
-    [t],
+    [t, router],
   );
 
   const patchItem = useCallback((id: string, patch: Partial<RunnerItemState>) => {
@@ -251,16 +270,33 @@ export function LessonRunner({
   async function complete() {
     setBusy("complete");
     const res = await mutate(() => completeLessonAction({ lessonId: lesson.id }));
-    if (res?.ok) router.push(`/app/lessons/${lesson.id}/summary`);
-    else setBusy(null);
+    if (res?.ok) {
+      leaving.current = true;
+      router.push(`/app/lessons/${lesson.id}/summary`);
+    } else setBusy(null);
   }
 
   async function cancel() {
     setBusy("cancel");
     const res = await mutate(() => cancelLessonAction({ lessonId: lesson.id }));
-    if (res?.ok) router.push(`/app/children/${lesson.childId}/plan`);
-    else setBusy(null);
+    if (res?.ok) {
+      leaving.current = true;
+      // После отзыва согласия новый план не составляется — возвращаемся в профиль, где можно оформить согласие.
+      router.push(`/app/children/${lesson.childId}${processingStopped ? "" : "/plan"}`);
+    } else setBusy(null);
   }
+
+  function openComplete(e: React.MouseEvent<HTMLElement>) {
+    completeFocus.remember(e.currentTarget);
+    setCompleteOpen(true);
+  }
+
+  function openCancel(e: React.MouseEvent<HTMLElement>) {
+    cancelFocus.remember(e.currentTarget);
+    setCancelOpen(true);
+  }
+
+  const archived = lesson.childStatus === "archived";
 
   /* ───── разметка ───── */
   return (
@@ -272,16 +308,16 @@ export function LessonRunner({
           </h1>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
             <StatusChip status={status} label={t(`run.status.${status}`)} />
-            {status === "active" && lesson.startedAt && <ElapsedClock since={lesson.startedAt} />}
+            {running && lesson.startedAt && <ElapsedClock since={lesson.startedAt} />}
             {items.length > 0 && <span>{t("run.stationOf", { n: ci + 1, total: items.length })}</span>}
           </div>
         </div>
-        {status === "active" && (
+        {running && (
           <div className="flex w-full gap-2 sm:w-auto">
             <Button
               variant="ghost"
               className="h-11 rounded-xl px-3 text-muted-foreground"
-              onClick={() => setCancelOpen(true)}
+              onClick={openCancel}
               disabled={busy !== null}
               aria-label={t("run.cancel.button")}
               title={t("run.cancel.button")}
@@ -292,7 +328,7 @@ export function LessonRunner({
             <Button
               data-testid="lesson-complete"
               className="h-11 flex-1 rounded-xl px-5 sm:flex-none"
-              onClick={() => setCompleteOpen(true)}
+              onClick={openComplete}
               disabled={busy !== null}
             >
               <Flag aria-hidden />
@@ -302,11 +338,48 @@ export function LessonRunner({
         )}
       </header>
 
-      {status === "planned" && (
+      {open && processingStopped && (
+        <div
+          role="status"
+          data-testid="lesson-processing-stopped"
+          className={cn(
+            "flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:p-5",
+            archived ? "bg-secondary/60" : "border-destructive/25 bg-danger-soft",
+          )}
+        >
+          {archived ? (
+            <Archive className="size-6 shrink-0 text-muted-foreground" aria-hidden />
+          ) : (
+            <ShieldOff className="size-6 shrink-0 text-destructive" aria-hidden />
+          )}
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="font-semibold">{t(archived ? "run.halted.archivedTitle" : "run.halted.title")}</p>
+            <p className="text-sm text-foreground/80">{t(archived ? "run.halted.archivedText" : "run.halted.text")}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild className="h-11 rounded-xl px-4">
+              <Link href={`/app/children/${lesson.childId}/edit#${archived ? "archive" : "consent"}`}>
+                {t(archived ? "run.halted.archivedAction" : "run.halted.consentAction")}
+              </Link>
+            </Button>
+            <Button
+              variant="outline"
+              className="h-11 rounded-xl border-destructive/50 bg-card px-4 text-destructive hover:bg-danger-soft hover:text-destructive"
+              onClick={openCancel}
+              disabled={busy !== null}
+            >
+              <CircleSlash aria-hidden />
+              {t("run.cancel.button")}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {notStarted && !processingStopped && (
         <Banner tone="peach">
           <div className="space-y-1">
             <p className="font-semibold">{t("run.planned.title")}</p>
-            <p className="text-sm">{t("run.planned.text")}</p>
+            <p className="text-sm">{t(status === "draft" ? "run.planned.textDraft" : "run.planned.text")}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="outline" className="h-12 rounded-xl bg-card px-4">
@@ -343,15 +416,16 @@ export function LessonRunner({
       )}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]">
-        <aside className="min-w-0 space-y-4 lg:sticky lg:top-6 lg:self-start">
+        {/* Не <aside>: маршрут — часть экрана занятия (у него свой ориентир nav), а второй безымянный
+            complementary рядом с боковым меню кабинета сбивает навигацию скринридера. */}
+        <div className="min-w-0 space-y-4 lg:sticky lg:top-6 lg:self-start">
           <StationList items={items} current={ci} routeDone={routeDone} onSelect={goTo} />
-          {live && (
-            <KidScreenCard lessonId={lesson.id} paired={kidPairedAt !== null} />
-          )}
-        </aside>
+          {/* Черновик ещё не стал занятием: экран ребёнка подключается к назначенному или идущему занятию. */}
+          {live && status !== "draft" && <KidScreenCard lessonId={lesson.id} paired={kidPairedAt !== null} />}
+        </div>
 
         <div className="min-w-0 space-y-4">
-          {routeDone && status === "active" && (
+          {routeDone && running && (
             <Banner tone="success">
               <p className="flex items-center gap-2 text-sm font-semibold">
                 <Sparkles className="size-4" aria-hidden />
@@ -367,7 +441,7 @@ export function LessonRunner({
                   number={ci + 1}
                   total={items.length}
                   showScores={showScores}
-                  timerEnabled={status === "active"}
+                  timerEnabled={running}
                 />
               </div>
               <RatingPanel
@@ -402,12 +476,12 @@ export function LessonRunner({
                   </Button>
                 )}
               </nav>
-              {status === "active" && ci === items.length - 1 && (
+              {running && ci === items.length - 1 && (
                 <p className="text-center text-sm text-muted-foreground">
                   {t("run.lastStation")}{" "}
                   <button
                     type="button"
-                    onClick={() => setCompleteOpen(true)}
+                    onClick={openComplete}
                     className="min-h-11 font-semibold text-primary underline-offset-4 hover:underline"
                   >
                     {t("run.complete.button")}
@@ -419,8 +493,8 @@ export function LessonRunner({
         </div>
       </div>
 
-      <AlertDialog open={completeOpen} onOpenChange={(open) => busy === null && setCompleteOpen(open)}>
-        <AlertDialogContent>
+      <AlertDialog open={completeOpen} onOpenChange={(next) => busy === null && setCompleteOpen(next)}>
+        <AlertDialogContent onCloseAutoFocus={(e) => completeFocus.restore(e)}>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("run.complete.title")}</AlertDialogTitle>
             <AlertDialogDescription>
@@ -458,11 +532,13 @@ export function LessonRunner({
         </AlertDialogContent>
       </AlertDialog>
 
-      <AlertDialog open={cancelOpen} onOpenChange={(open) => busy === null && setCancelOpen(open)}>
-        <AlertDialogContent>
+      <AlertDialog open={cancelOpen} onOpenChange={(next) => busy === null && setCancelOpen(next)}>
+        <AlertDialogContent onCloseAutoFocus={(e) => cancelFocus.restore(e)}>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("run.cancel.title")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("run.cancel.text")}</AlertDialogDescription>
+            <AlertDialogDescription>
+              {t(processingStopped ? "run.cancel.textStopped" : "run.cancel.text")}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="h-11 rounded-xl" disabled={busy !== null}>
@@ -490,7 +566,7 @@ function StatusChip({ status, label }: { status: RunnerLesson["status"]; label: 
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold text-foreground",
         status === "active" && "bg-success-soft",
-        status === "planned" && "bg-peach-soft",
+        (status === "planned" || status === "draft") && "bg-peach-soft",
         status === "completed" && "bg-ai-soft",
         status === "cancelled" && "bg-muted",
       )}
@@ -499,7 +575,7 @@ function StatusChip({ status, label }: { status: RunnerLesson["status"]; label: 
         className={cn(
           "size-2 rounded-full",
           status === "active" && "bg-success",
-          status === "planned" && "bg-primary",
+          (status === "planned" || status === "draft") && "bg-primary",
           status === "completed" && "bg-ai",
           status === "cancelled" && "bg-muted-foreground",
         )}

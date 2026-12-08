@@ -91,6 +91,11 @@ export function DomainDynamicsChart({
   const data: Row[] = points.map((p) => ({ t: Date.parse(p.at), kind: p.kind, avgQ: p.avgQ, ...p.levels }));
   const assessments = data.filter((r) => r.kind !== "lesson").map((r) => r.t);
   const ticks = data.map((r) => r.t);
+  const tMin = Math.min(...ticks);
+  const tMax = Math.max(...ticks);
+  // Подпись «оценка» справа от линии у правого края не помещается и обрезается («оце») — там она слева от линии.
+  const labelPosition = (ts: number) =>
+    tMax > tMin && (ts - tMin) / (tMax - tMin) > 0.5 ? ("insideTopRight" as const) : ("insideTopLeft" as const);
 
   const kindLabel = (kind: Row["kind"]) =>
     kind === "lesson" ? t("chart.lesson") : kind === "reassessment" ? t("chart.reassessment") : t("chart.assessment");
@@ -191,7 +196,7 @@ export function DomainDynamicsChart({
                 strokeWidth={1}
                 label={{
                   value: t("chart.assessment").toLowerCase(),
-                  position: "insideTopLeft",
+                  position: labelPosition(ts),
                   fill: "var(--muted-foreground)",
                   fontSize: 11,
                 }}

@@ -65,6 +65,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
 
   const { lesson, context, stale } = result;
   const stored = planFromJson(lesson.plan);
+  // Черновик и назначенное занятие на этой странице ведут себя одинаково: план можно менять до старта.
   const status = lesson.status === "active" ? "active" : "planned";
   const showScores = context.settings.showScores;
   const alternatives =
@@ -127,7 +128,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
     count: active.length,
     minutes: active.reduce((s, it) => s + (getExercise(it.exerciseId)?.durationMin ?? 0), 0),
     limit: stored.limitMin,
-    fatigue: child.constraints.includes("fatigue"),
+    fatigue: child.constraints.includes("fatigue") && 20 < context.settings.sessionMin,
   };
 
   const excluded: ExcludedView[] = stored.excluded
@@ -173,7 +174,9 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
         <AiBadge />
         <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{t("plan.title")}</h2>
         <p className="text-muted-foreground">
-          {t("plan.subtitle", { date: formatDateTime(lesson.plannedFor) })}
+          {lesson.status === "draft"
+            ? t("plan.subtitleDraft")
+            : t("plan.subtitle", { date: formatDateTime(lesson.plannedFor) })}
         </p>
       </header>
 

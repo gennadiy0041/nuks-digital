@@ -40,10 +40,22 @@ import {
 /**
  * Занятие: AI-план, решения специалиста по плану, проведение и итоги (§6.2–§6.5 спецификации).
  *
+ * Статусы: `draft` — черновик AI-плана: он появляется, когда специалист открывает вкладку «AI-план», и это ещё не
+ * решение о расписании, поэтому в «Занятия на сегодня» и счётчики недели не попадает (там только planned и active);
+ * `planned` — занятие назначено на plannedFor (демо-сид); `active` — идёт; `completed`; `cancelled`.
+ *
  * Контракт `lesson.currentIndex` — общий с детским экраном (lib/kid/types.ts): это `LessonItem.position` текущей
  * станции; текущая станция — первый НЕубранный пункт с position ≥ currentIndex, если такого нет — маршрут пройден.
  * Детский экран тоже двигает currentIndex («Готово», выбор станции на карте).
  */
+
+/** Занятие ещё не начато: план можно менять (черновик или назначенное занятие). */
+export function isNotStarted(status: string): boolean {
+  return status === "draft" || status === "planned";
+}
+
+const NOT_STARTED = ["draft", "planned"];
+const OPEN = ["draft", "planned", "active"];
 
 /* ───────────────────────── ошибки ───────────────────────── */
 
@@ -85,6 +97,14 @@ export function activeItemsOf<T extends ItemLike>(items: readonly T[]): T[] {
 /** Текущая станция по контракту currentIndex: первый неубранный пункт с position ≥ currentIndex (или null). */
 export function currentStationOf<T extends ItemLike>(items: readonly T[], currentIndex: number): T | null {
   return activeItemsOf(items).find((i) => i.position >= currentIndex) ?? null;
+}
+
+/**
+ * Детский экран уже отметил станции («Готово» или результат игры). Такой прогресс нельзя молча выбросить:
+ * старт занятия сохраняет текущую станцию, а тихое обновление плана не выполняется.
+ */
+function hasKidProgress(items: readonly Pick<LessonItem, "removed" | "kidDoneAt" | "gameMetrics">[]): boolean {
+  return items.some((i) => !i.removed && (i.kidDoneAt !== null || i.gameMetrics !== null));
 }
 
 function reasonsOf(value: unknown): Reason[] {
@@ -202,6 +222,8 @@ const planInclude = {
   decisions: { orderBy: { createdAt: "asc" } },
 } as const satisfies Prisma.LessonInclude;
 
+type PlanLesson = Prisma.LessonGetPayload<{ include: typeof planInclude }>;
+
 /* ───────────────────────── AI-план ───────────────────────── */
 
 export type PlannedLessonResult =
@@ -209,16 +231,78 @@ export type PlannedLessonResult =
   | {
       needsAssessment: false;
       child: Child;
-      lesson: Prisma.LessonGetPayload<{ include: typeof planInclude }>;
+      lesson: PlanLesson;
       context: PlanContext;
-      /** План составлен по прежнему профилю, а специалист уже принимал решения: предложить «Пересобрать план». */
+      /**
+       * План составлен по прежнему профилю, а специалист уже принимал решения (или детский экран уже отметил
+       * станции): предложить «Пересобрать план».
+       */
       stale: boolean;
     };
 
+/** Занятие, к которому относится AI-план ребёнка: идущее, ближайшее назначенное или черновик (вызывать под блокировкой). */
+async function findPlanLesson(tx: Prisma.TransactionClient, childId: string): Promise<PlanLesson | null> {
+  return (
+    (await tx.lesson.findFirst({
+      where: { childId, status: "active" },
+      orderBy: { startedAt: "desc" },
+      include: planInclude,
+    })) ??
+    (await tx.lesson.findFirst({
+      where: { childId, status: "planned" },
+      orderBy: { plannedFor: "asc" },
+      include: planInclude,
+    })) ??
+    (await tx.lesson.findFirst({
+      where: { childId, status: "draft" },
+      orderBy: { createdAt: "desc" },
+      include: planInclude,
+    }))
+  );
+}
+
 /**
- * Занятие, к которому относится AI-план ребёнка: идущее (active) или ближайшее запланированное; если нет — создаётся
- * из buildPlan. Запланированный план без решений специалиста тихо обновляется, если профиль изменился
- * (например, после повторной оценки). Создание сериализовано advisory-блокировкой по ребёнку — без дублей.
+ * План ещё не начатого занятия устарел (профиль, история или настройки изменились): без решений специалиста и без
+ * отметок детского экрана он тихо обновляется, иначе помечается устаревшим — решает специалист («Пересобрать план»).
+ */
+async function refreshIfUndecided(
+  tx: Prisma.TransactionClient,
+  existing: PlanLesson,
+  fresh: Plan,
+  model: ChildModel,
+): Promise<{ lesson: PlanLesson; change: "refreshed" | null; stale: boolean }> {
+  if (!isNotStarted(existing.status) || sameSignature(existing.plan, planSignature(fresh))) {
+    return { lesson: existing, change: null, stale: false };
+  }
+  if (existing.decisions.length > 0 || hasKidProgress(existing.items)) {
+    return { lesson: existing, change: null, stale: true };
+  }
+  const lesson = await tx.lesson.update({
+    where: { id: existing.id },
+    data: {
+      plan: toJson(fresh),
+      modelBefore: toJson(model),
+      currentIndex: 0,
+      items: { deleteMany: {}, create: itemsFromPlan(fresh) },
+    },
+    include: planInclude,
+  });
+  return { lesson, change: "refreshed", stale: false };
+}
+
+async function logPlanChange(ctx: AuthContext, lesson: PlanLesson, change: "created" | "refreshed") {
+  await logAudit(ctx, "plan.create", {
+    childId: lesson.childId,
+    payload: { lessonId: lesson.id, refreshed: change === "refreshed", items: lesson.items.map((i) => i.exerciseId) },
+  });
+}
+
+/**
+ * Занятие, к которому относится AI-план ребёнка: идущее (active), ближайшее назначенное (planned) или черновик
+ * (draft); если нет ни одного — создаётся черновик из buildPlan. Просмотр плана — не решение о расписании, поэтому
+ * черновик не попадает в «Занятия на сегодня»; время занятия становится известно, когда специалист его начинает.
+ * План без решений специалиста тихо обновляется, если профиль изменился (например, после повторной оценки).
+ * Создание сериализовано advisory-блокировкой по ребёнку — без дублей.
  */
 export async function getOrCreatePlannedLesson(ctx: AuthContext, childId: string): Promise<PlannedLessonResult> {
   const child = await getAccessibleChild(ctx, childId);
@@ -228,67 +312,63 @@ export async function getOrCreatePlannedLesson(ctx: AuthContext, childId: string
   if (!context) return { needsAssessment: true, child };
 
   const fresh = buildPlan(context.input);
-  const signature = planSignature(fresh);
 
   const result = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${child.id}))`;
-    const existing =
-      (await tx.lesson.findFirst({
-        where: { childId: child.id, status: "active" },
-        orderBy: { startedAt: "desc" },
-        include: planInclude,
-      })) ??
-      (await tx.lesson.findFirst({
-        where: { childId: child.id, status: "planned" },
-        orderBy: { plannedFor: "asc" },
-        include: planInclude,
-      }));
-
-    if (!existing) {
-      const lesson = await tx.lesson.create({
-        data: {
-          childId: child.id,
-          specialistUserId: ctx.user.id,
-          status: "planned",
-          plannedFor: now,
-          plan: toJson(fresh),
-          modelBefore: toJson(context.model),
-          items: { create: itemsFromPlan(fresh) },
-        },
-        include: planInclude,
-      });
-      return { lesson, change: "created" as const, stale: false };
-    }
-    if (existing.status !== "planned" || sameSignature(existing.plan, signature)) {
-      return { lesson: existing, change: null, stale: false };
-    }
-    if (existing.decisions.length === 0) {
-      const lesson = await tx.lesson.update({
-        where: { id: existing.id },
-        data: {
-          plan: toJson(fresh),
-          modelBefore: toJson(context.model),
-          currentIndex: 0,
-          items: { deleteMany: {}, create: itemsFromPlan(fresh) },
-        },
-        include: planInclude,
-      });
-      return { lesson, change: "refreshed" as const, stale: false };
-    }
-    return { lesson: existing, change: null, stale: true };
+    const existing = await findPlanLesson(tx, child.id);
+    if (existing) return refreshIfUndecided(tx, existing, fresh, context.model);
+    const lesson = await tx.lesson.create({
+      data: {
+        childId: child.id,
+        specialistUserId: ctx.user.id,
+        status: "draft",
+        // Для черновика это только время составления; при старте занятия станет временем начала.
+        plannedFor: now,
+        plan: toJson(fresh),
+        modelBefore: toJson(context.model),
+        items: { create: itemsFromPlan(fresh) },
+      },
+      include: planInclude,
+    });
+    return { lesson, change: "created" as const, stale: false };
   });
 
-  if (result.change) {
-    await logAudit(ctx, "plan.create", {
-      childId: child.id,
-      payload: {
-        lessonId: result.lesson.id,
-        refreshed: result.change === "refreshed",
-        items: result.lesson.items.map((i) => i.exerciseId),
-      },
-    });
-  }
+  if (result.change) await logPlanChange(ctx, result.lesson, result.change);
   return { needsAssessment: false, child, lesson: result.lesson, context, stale: result.stale };
+}
+
+/**
+ * После смены настроек специалиста: планы его ещё не начатых занятий (без решений и без отметок детского экрана)
+ * пересобираются по новым настройкам — как при открытии вкладки «AI-план», — чтобы «Занятия на сегодня» сразу
+ * показывали актуальные число упражнений и минуты. Планы с решениями не трогаются: на вкладке плана появится
+ * «План составлен по прежним данным». Возвращает число обновлённых планов.
+ */
+export async function refreshUndecidedPlans(ctx: AuthContext): Promise<number> {
+  const rows = await prisma.lesson.findMany({
+    where: {
+      status: { in: NOT_STARTED },
+      specialistUserId: ctx.user.id,
+      child: { ...childScope(ctx), status: "active" },
+    },
+    distinct: ["childId"],
+    select: { child: true },
+  });
+  let refreshed = 0;
+  for (const { child } of rows) {
+    const context = await loadPlanContext(ctx, child, new Date());
+    if (!context) continue;
+    const fresh = buildPlan(context.input);
+    const result = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${child.id}))`;
+      const existing = await findPlanLesson(tx, child.id);
+      return existing ? refreshIfUndecided(tx, existing, fresh, context.model) : null;
+    });
+    if (result?.change) {
+      await logPlanChange(ctx, result.lesson, result.change);
+      refreshed += 1;
+    }
+  }
+  return refreshed;
 }
 
 /** Альтернативы для каждого неубранного пункта плана (до 4, того же типа, без нарушений безопасности). */
@@ -311,7 +391,7 @@ type AccessibleLesson = Awaited<ReturnType<typeof getAccessibleLesson>>;
 async function plannedLesson(ctx: AuthContext, lessonId: string): Promise<AccessibleLesson> {
   const lesson = await getAccessibleLesson(ctx, lessonId);
   assertChildWritable(lesson.child);
-  if (lesson.status !== "planned") throw new LessonActionError("notPlanned");
+  if (!isNotStarted(lesson.status)) throw new LessonActionError("notPlanned");
   return lesson;
 }
 
@@ -508,28 +588,47 @@ async function activeLesson(ctx: AuthContext, lessonId: string): Promise<Accessi
   const lesson = await getAccessibleLesson(ctx, lessonId);
   assertChildWritable(lesson.child);
   if (lesson.status !== "active") {
-    throw new LessonActionError(lesson.status === "planned" ? "notActive" : "alreadyFinished");
+    throw new LessonActionError(isNotStarted(lesson.status) ? "notActive" : "alreadyFinished");
   }
   return lesson;
 }
 
 /**
- * Начать занятие: planned → active. Неубранные пункты считаются принятыми (специалист начал занятие с этим планом),
- * детский экран начинает с первой станции.
+ * Начать занятие: draft/planned → active. Неубранные пункты считаются принятыми (специалист начал занятие с этим
+ * планом). Детский экран начинает с первой станции — если только ребёнок уже не прошёл станции на своём экране,
+ * подключённом до старта: тогда его прогресс (текущая станция) сохраняется. У черновика время занятия = время старта.
  */
 export async function startLesson(ctx: AuthContext, lessonId: string): Promise<{ childId: string }> {
   const lesson = await getAccessibleLesson(ctx, lessonId);
   assertChildWritable(lesson.child);
   if (lesson.status === "active") return { childId: lesson.childId };
-  if (lesson.status !== "planned") throw new LessonActionError("alreadyFinished");
+  if (!isNotStarted(lesson.status)) throw new LessonActionError("alreadyFinished");
   const active = activeItemsOf(lesson.items);
   const first = active[0];
   if (!first) throw new LessonActionError("emptyPlan");
 
   const started = await prisma.$transaction(async (tx) => {
+    // Свежие отметки детского экрана (он мог прислать «Готово» между чтением занятия и стартом).
+    const fresh = await tx.lesson.findUnique({
+      where: { id: lesson.id },
+      select: {
+        currentIndex: true,
+        items: { select: { position: true, removed: true, kidDoneAt: true, gameMetrics: true } },
+      },
+    });
+    if (!fresh) return false;
+    const currentIndex = hasKidProgress(fresh.items)
+      ? (currentStationOf(fresh.items, fresh.currentIndex)?.position ?? fresh.currentIndex)
+      : first.position;
+    const now = new Date();
     const res = await tx.lesson.updateMany({
-      where: { id: lesson.id, status: "planned" },
-      data: { status: "active", startedAt: new Date(), currentIndex: first.position },
+      where: { id: lesson.id, status: { in: NOT_STARTED } },
+      data: {
+        status: "active",
+        startedAt: now,
+        currentIndex,
+        ...(lesson.status === "draft" ? { plannedFor: now } : {}),
+      },
     });
     if (res.count === 0) return false;
     await tx.lessonItem.updateMany({
@@ -653,7 +752,7 @@ export async function unstopItem(ctx: AuthContext, lessonId: string, itemId: str
 export async function setCurrentIndex(ctx: AuthContext, lessonId: string, position: number): Promise<number> {
   const lesson = await getAccessibleLesson(ctx, lessonId);
   assertChildWritable(lesson.child);
-  if (lesson.status !== "planned" && lesson.status !== "active") throw new LessonActionError("alreadyFinished");
+  if (!OPEN.includes(lesson.status)) throw new LessonActionError("alreadyFinished");
   const active = activeItemsOf(lesson.items);
   const target =
     active.find((i) => i.position === position) ??
@@ -725,12 +824,15 @@ export async function completeLesson(ctx: AuthContext, lessonId: string): Promis
   return { childId: lesson.childId };
 }
 
-/** «Отменить занятие»: planned/active → cancelled. Модель ребёнка не меняется. */
+/**
+ * «Отменить занятие»: draft/planned/active → cancelled. Модель ребёнка не меняется. Работает и после отзыва
+ * согласия: отмена ничего не записывает о ребёнке, а только закрывает занятие.
+ */
 export async function cancelLesson(ctx: AuthContext, lessonId: string): Promise<{ childId: string }> {
   const lesson = await getAccessibleLesson(ctx, lessonId);
-  if (lesson.status !== "planned" && lesson.status !== "active") throw new LessonActionError("alreadyFinished");
+  if (!OPEN.includes(lesson.status)) throw new LessonActionError("alreadyFinished");
   await prisma.lesson.updateMany({
-    where: { id: lesson.id, status: { in: ["planned", "active"] } },
+    where: { id: lesson.id, status: { in: OPEN } },
     data: { status: "cancelled" },
   });
   await logAudit(ctx, "lesson.cancel", {
@@ -742,7 +844,9 @@ export async function cancelLesson(ctx: AuthContext, lessonId: string): Promise<
 
 /**
  * Живое состояние занятия для экрана специалиста (опрос каждые ~2,5 с): статус, текущая станция, результаты,
- * метрики игр и отметки «Готово» с детского экрана. null — занятия нет или оно недоступно в контексте.
+ * метрики игр и отметки «Готово» с детского экрана, а также статус обработки данных ребёнка — если согласие
+ * отозвали посреди занятия, экран сразу переходит в режим «только просмотр».
+ * null — занятия нет или оно недоступно в контексте.
  */
 export async function getLessonState(ctx: AuthContext, lessonId: string) {
   const lesson = await prisma.lesson.findFirst({
@@ -751,6 +855,7 @@ export async function getLessonState(ctx: AuthContext, lessonId: string) {
       status: true,
       currentIndex: true,
       kidPairedAt: true,
+      child: { select: { status: true } },
       items: {
         where: { removed: false },
         orderBy: { position: "asc" },
@@ -770,6 +875,7 @@ export async function getLessonState(ctx: AuthContext, lessonId: string) {
   if (!lesson) return null;
   return {
     status: lesson.status,
+    childStatus: lesson.child.status,
     currentIndex: lesson.currentIndex,
     kidPairedAt: lesson.kidPairedAt?.toISOString() ?? null,
     items: lesson.items.map((i) => ({

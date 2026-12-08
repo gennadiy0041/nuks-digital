@@ -194,13 +194,20 @@ export interface ParentReport {
   /** Завершённых занятий за всё время (0 — занятия ещё не начинались). */
   totalLessons: number;
   lessonsCount: number;
-  /** Упражнения, которые выполнялись в период (названия по порядку первого появления). */
-  exercises: { id: string; name: string }[];
+  /**
+   * Упражнения, которые выполнялись в период (названия по порядку первого появления).
+   * demo — упражнение из демо-каталога (status ≠ "approved"): в отчёте помечается, пока его не проверят авторы методики.
+   */
+  exercises: { id: string; name: string; demo: boolean }[];
   better: DomainCode[];
   working: DomainCode[];
-  stops: { exercise: string; reason: GentleStopReason; at: string }[];
+  stops: { exercise: string; reason: GentleStopReason; at: string; demo: boolean }[];
   /** Только упражнения с homeSafe = true (решают специалисты и авторы методики). */
-  home: { id: string; name: string }[];
+  home: { id: string; name: string; demo: boolean }[];
+}
+
+function isDemoExercise(ex: { status: string }): boolean {
+  return ex.status !== "approved";
 }
 
 export async function getParentReport(ctx: AuthContext, childId: string, period: ReportPeriod) {
@@ -223,7 +230,7 @@ export async function getParentReport(ctx: AuthContext, childId: string, period:
     return !from || at >= from;
   });
 
-  const exercises: { id: string; name: string }[] = [];
+  const exercises: ParentReport["exercises"] = [];
   const seen = new Set<string>();
   const stops: ParentReport["stops"] = [];
   for (const l of inPeriod) {
@@ -233,12 +240,17 @@ export async function getParentReport(ctx: AuthContext, childId: string, period:
       if (!ex || isManual(ex)) continue;
       const name = exerciseText(ex).name;
       if (it.stopped) {
-        stops.push({ exercise: name, reason: gentleStopReason(it.stopReason), at: (l.completedAt ?? l.plannedFor).toISOString() });
+        stops.push({
+          exercise: name,
+          reason: gentleStopReason(it.stopReason),
+          at: (l.completedAt ?? l.plannedFor).toISOString(),
+          demo: isDemoExercise(ex),
+        });
         continue;
       }
       if (it.q === null || seen.has(ex.id)) continue;
       seen.add(ex.id);
-      exercises.push({ id: ex.id, name });
+      exercises.push({ id: ex.id, name, demo: isDemoExercise(ex) });
     }
   }
 
@@ -268,7 +280,11 @@ export async function getParentReport(ctx: AuthContext, childId: string, period:
     better,
     working: last ? priorityDomains(last.levels, 2) : [],
     stops,
-    home: CATALOG.filter((ex) => ex.homeSafe && !isManual(ex)).map((ex) => ({ id: ex.id, name: exerciseText(ex).name })),
+    home: CATALOG.filter((ex) => ex.homeSafe && !isManual(ex)).map((ex) => ({
+      id: ex.id,
+      name: exerciseText(ex).name,
+      demo: isDemoExercise(ex),
+    })),
   };
   return { child, report };
 }

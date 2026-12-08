@@ -123,6 +123,8 @@ export default async function LessonSummaryPage({ params }: { params: Promise<{ 
       status,
       stopped: it.stopped,
       skipped: !it.stopped && it.q === null,
+      // Заметка специалиста — только здесь, для разбора занятия; в отчёт родителю она не попадает.
+      note: it.note?.trim() || null,
     };
   });
 
@@ -208,6 +210,11 @@ export default async function LessonSummaryPage({ params }: { params: Promise<{ 
               <p className={cn("mt-2 text-sm", r.stopped && "font-medium text-destructive", r.skipped && "text-muted-foreground")}>
                 {r.status}
               </p>
+              {r.note && (
+                <p className="mt-2 rounded-xl bg-secondary/60 px-3 py-2 text-sm leading-snug whitespace-pre-line">
+                  <span className="font-semibold">{t("summary.table.note")}:</span> {r.note}
+                </p>
+              )}
             </li>
           ))}
         </ul>
@@ -243,6 +250,11 @@ export default async function LessonSummaryPage({ params }: { params: Promise<{ 
                     {r.specialist && (
                       <span className="block text-xs font-normal text-muted-foreground">
                         {t("summary.table.specialist")}
+                      </span>
+                    )}
+                    {r.note && (
+                      <span className="mt-1.5 block max-w-prose rounded-lg bg-secondary/60 px-2.5 py-1.5 text-sm leading-snug font-normal whitespace-pre-line">
+                        <span className="font-semibold">{t("summary.table.note")}:</span> {r.note}
                       </span>
                     )}
                   </th>

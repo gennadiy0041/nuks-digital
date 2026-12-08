@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -33,6 +33,7 @@ import { DemoContentBadge } from "@/components/ai-badge";
 import { CoachImage } from "@/components/coach-image";
 import { DifficultyDots, RoleBadge } from "@/components/lesson/bits";
 import type { AlternativeView, PlanItemView } from "@/components/lesson/plan-types";
+import { useReturnFocus } from "@/components/lesson/use-return-focus";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -116,9 +117,17 @@ export function RebuildPlanButton({ lessonId, className }: { lessonId: string; c
   const t = useTranslations("lesson");
   const { pending, busy, run } = useAction();
   const [open, setOpen] = useState(false);
+  const focus = useReturnFocus();
   return (
     <>
-      <Button className={cn("h-11 rounded-xl px-4", className)} onClick={() => setOpen(true)} disabled={pending}>
+      <Button
+        className={cn("h-11 rounded-xl px-4", className)}
+        onClick={(e) => {
+          focus.remember(e.currentTarget);
+          setOpen(true);
+        }}
+        disabled={pending}
+      >
         <Spinner show={busy === "rebuild"}>
           <Wand2 aria-hidden />
         </Spinner>
@@ -127,6 +136,7 @@ export function RebuildPlanButton({ lessonId, className }: { lessonId: string; c
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
+        onCloseAutoFocus={(e) => focus.restore(e)}
         title={t("plan.items.rebuildTitle")}
         text={t("plan.items.rebuildText")}
         onConfirm={() => run("rebuild", () => rebuildPlanAction({ lessonId }))}
@@ -138,12 +148,14 @@ export function RebuildPlanButton({ lessonId, className }: { lessonId: string; c
 function ConfirmDialog({
   open,
   onOpenChange,
+  onCloseAutoFocus,
   title,
   text,
   onConfirm,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onCloseAutoFocus: (event: Event) => void;
   title: string;
   text: string;
   onConfirm: () => void;
@@ -151,7 +163,7 @@ function ConfirmDialog({
   const t = useTranslations("lesson");
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
+      <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{text}</AlertDialogDescription>
@@ -187,6 +199,13 @@ export function PlanItems({
   const { pending, busy, run } = useAction();
   const [replaceId, setReplaceId] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<"reset" | "rebuild" | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const replaceFocus = useReturnFocus();
+  const confirmFocus = useReturnFocus();
+  const acceptAllRef = useRef<HTMLButtonElement>(null);
+  const resetRef = useRef<HTMLButtonElement>(null);
+  /** «Принять всё» исчезает после успеха — фокус переходит на следующую кнопку панели (до этого срока). */
+  const acceptAllFocusUntil = useRef<number | null>(null);
 
   const editable = status === "planned";
   const active = items.filter((i) => !i.removed);
@@ -194,6 +213,23 @@ export function PlanItems({
   const over = minutes - limitMin;
   const hasPending = active.some((i) => !i.accepted);
   const replaceItem = items.find((i) => i.id === replaceId) ?? null;
+
+  useEffect(() => {
+    const until = acceptAllFocusUntil.current;
+    if (until === null || pending) return;
+    if (!hasPending) {
+      acceptAllFocusUntil.current = null;
+      resetRef.current?.focus();
+      return;
+    }
+    if (document.activeElement === document.body) acceptAllRef.current?.focus();
+    if (Date.now() > until) acceptAllFocusUntil.current = null;
+  }, [pending, hasPending]);
+
+  /** Сообщение для скринридера (одинаковый текст подряд тоже должен прозвучать). */
+  function announce(text: string) {
+    setAnnouncement((prev) => (prev === text ? `${text} ` : text));
+  }
 
   function start() {
     run("start", () => startLessonFromPlanAction({ lessonId }), () => router.push(`/app/lessons/${lessonId}`));
@@ -216,10 +252,18 @@ export function PlanItems({
           <div className="flex flex-wrap gap-2">
             {hasPending && (
               <Button
+                ref={acceptAllRef}
                 variant="secondary"
                 className="h-11 rounded-xl px-4"
                 disabled={pending}
-                onClick={() => run("acceptAll", () => acceptAllPlanItemsAction({ lessonId }))}
+                onClick={() => {
+                  acceptAllFocusUntil.current = Date.now() + 3000;
+                  run(
+                    "acceptAll",
+                    () => acceptAllPlanItemsAction({ lessonId }),
+                    () => announce(t("plan.items.announceAcceptedAll")),
+                  );
+                }}
               >
                 <Spinner show={busy === "acceptAll"}>
                   <Check aria-hidden />
@@ -228,10 +272,14 @@ export function PlanItems({
               </Button>
             )}
             <Button
+              ref={resetRef}
               variant="outline"
               className="h-11 rounded-xl px-4"
               disabled={pending}
-              onClick={() => setConfirm("reset")}
+              onClick={(e) => {
+                confirmFocus.remember(e.currentTarget);
+                setConfirm("reset");
+              }}
             >
               <Spinner show={busy === "reset"}>
                 <RotateCcw aria-hidden />
@@ -242,7 +290,10 @@ export function PlanItems({
               variant="outline"
               className="h-11 rounded-xl px-4"
               disabled={pending}
-              onClick={() => setConfirm("rebuild")}
+              onClick={(e) => {
+                confirmFocus.remember(e.currentTarget);
+                setConfirm("rebuild");
+              }}
             >
               <Spinner show={busy === "rebuild"}>
                 <Wand2 aria-hidden />
@@ -260,71 +311,103 @@ export function PlanItems({
         </div>
       )}
 
-      <ol className="space-y-3">
-        {items.map((item, i) => (
-          <PlanItemCard
-            key={item.id}
-            item={item}
-            number={i + 1}
-            showScores={showScores}
-            editable={editable}
-            pending={pending}
-            busy={busy}
-            onAccept={() => run(`accept:${item.id}`, () => acceptPlanItemAction({ lessonId, itemId: item.id }))}
-            onReplace={() => setReplaceId(item.id)}
-            onRemove={() => run(`remove:${item.id}`, () => removePlanItemAction({ lessonId, itemId: item.id }))}
-            onRestore={() => run(`restore:${item.id}`, () => restorePlanItemAction({ lessonId, itemId: item.id }))}
-          />
-        ))}
-      </ol>
+      <div role="status" className="sr-only">
+        {announcement}
+      </div>
 
-      {notes.length > 0 && (
-        <div className="mt-4 rounded-xl bg-secondary/60 p-3 text-sm">
-          <p className="font-semibold">{t("plan.items.notesTitle")}</p>
-          <ul className="mt-1 space-y-1 text-muted-foreground">
-            {notes.map((n, i) => (
-              <li key={i}>{n}</li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {/* Отдельный контейнер для списка и итоговой панели: «липкая» панель не поднимается выше начала списка
+          и не закрывает заголовок, подзаголовок и кнопки «Принять всё / Вернуть план AI / Пересобрать план». */}
+      <div>
+        <ol className="space-y-3">
+          {items.map((item, i) => (
+            <PlanItemCard
+              key={item.id}
+              item={item}
+              number={i + 1}
+              showScores={showScores}
+              editable={editable}
+              pending={pending}
+              busy={busy}
+              onAccept={() =>
+                run(
+                  `accept:${item.id}`,
+                  () => acceptPlanItemAction({ lessonId, itemId: item.id }),
+                  () => announce(t("plan.item.announceAccepted", { name: item.name })),
+                )
+              }
+              onReplace={(opener) => {
+                replaceFocus.remember(opener);
+                setReplaceId(item.id);
+              }}
+              onRemove={() =>
+                run(
+                  `remove:${item.id}`,
+                  () => removePlanItemAction({ lessonId, itemId: item.id }),
+                  () => announce(t("plan.item.announceRemoved", { name: item.name })),
+                )
+              }
+              onRestore={() =>
+                run(
+                  `restore:${item.id}`,
+                  () => restorePlanItemAction({ lessonId, itemId: item.id }),
+                  () => announce(t("plan.item.announceRestored", { name: item.name })),
+                )
+              }
+            />
+          ))}
+        </ol>
 
-      {/* Итог и «Начать занятие»: прилипает к низу экрана, пока специалист просматривает план. */}
-      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 mt-4 lg:bottom-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card/95 p-3 shadow-lg backdrop-blur sm:p-4">
-          <div className="min-w-0 text-sm">
-            <p className="flex items-center gap-1.5 font-semibold">
-              <Clock className="size-4 text-muted-foreground" aria-hidden />
-              {t("plan.items.total", { count: active.length, minutes, limit: limitMin })}
-            </p>
-            {over > 0 && <p className="mt-0.5 text-destructive">{t("plan.items.overLimit", { over })}</p>}
+        {notes.length > 0 && (
+          <div className="mt-4 rounded-xl bg-secondary/60 p-3 text-sm">
+            <p className="font-semibold">{t("plan.items.notesTitle")}</p>
+            <ul className="mt-1 space-y-1 text-muted-foreground">
+              {notes.map((n, i) => (
+                <li key={i}>{n}</li>
+              ))}
+            </ul>
           </div>
-          {status === "active" ? (
-            <Button asChild className="h-12 w-full rounded-xl px-6 text-base sm:w-auto">
-              <Link href={`/app/lessons/${lessonId}`} data-testid="plan-start-lesson">
-                <Play aria-hidden />
-                {t("plan.start.continue")}
-              </Link>
-            </Button>
-          ) : (
-            <Button
-              data-testid="plan-start-lesson"
-              className="h-12 w-full rounded-xl px-6 text-base sm:w-auto"
-              disabled={pending || active.length === 0}
-              onClick={start}
-            >
-              <Spinner show={busy === "start"}>
-                <Play aria-hidden />
-              </Spinner>
-              {busy === "start" ? t("plan.start.starting") : t("plan.start.button")}
-            </Button>
-          )}
+        )}
+
+        {/* Итог и «Начать занятие»: прилипает к низу экрана, пока специалист просматривает список. */}
+        <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 mt-4 lg:bottom-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card/95 p-3 shadow-lg backdrop-blur sm:p-4">
+            <div className="min-w-0 text-sm">
+              <p className="flex items-center gap-1.5 font-semibold">
+                <Clock className="size-4 text-muted-foreground" aria-hidden />
+                {t("plan.items.total", { count: active.length, minutes, limit: limitMin })}
+              </p>
+              {over > 0 && <p className="mt-0.5 text-destructive">{t("plan.items.overLimit", { over })}</p>}
+            </div>
+            {status === "active" ? (
+              <Button asChild className="h-12 w-full rounded-xl px-6 text-base sm:w-auto">
+                <Link href={`/app/lessons/${lessonId}`} data-testid="plan-start-lesson">
+                  <Play aria-hidden />
+                  {t("plan.start.continue")}
+                </Link>
+              </Button>
+            ) : (
+              <Button
+                data-testid="plan-start-lesson"
+                className="h-12 w-full rounded-xl px-6 text-base sm:w-auto"
+                disabled={pending || active.length === 0}
+                onClick={start}
+              >
+                <Spinner show={busy === "start"}>
+                  <Play aria-hidden />
+                </Spinner>
+                {busy === "start" ? t("plan.start.starting") : t("plan.start.button")}
+              </Button>
+            )}
+          </div>
         </div>
       </div>
 
       <Dialog open={replaceItem !== null} onOpenChange={(open) => !open && setReplaceId(null)}>
         {replaceItem && (
-          <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-2xl sm:max-w-2xl">
+          <DialogContent
+            className="max-h-[90dvh] overflow-y-auto rounded-2xl sm:max-w-2xl"
+            onCloseAutoFocus={(e) => replaceFocus.restore(e)}
+          >
             <DialogHeader>
               <DialogTitle className="font-display text-lg">
                 {t("plan.replace.title", { name: replaceItem.name })}
@@ -349,7 +432,10 @@ export function PlanItems({
                           `replace:${replaceItem.id}:${alt.exerciseId}`,
                           () =>
                             replacePlanItemAction({ lessonId, itemId: replaceItem.id, exerciseId: alt.exerciseId }),
-                          () => setReplaceId(null),
+                          () => {
+                            setReplaceId(null);
+                            announce(t("plan.item.announceReplaced", { name: alt.name }));
+                          },
                         )
                       }
                     />
@@ -364,20 +450,28 @@ export function PlanItems({
       <ConfirmDialog
         open={confirm === "reset"}
         onOpenChange={(open) => !open && setConfirm(null)}
+        onCloseAutoFocus={(e) => confirmFocus.restore(e)}
         title={t("plan.items.resetTitle")}
         text={t("plan.items.resetText")}
-        onConfirm={() => run("reset", () => resetPlanAction({ lessonId }))}
+        onConfirm={() =>
+          run("reset", () => resetPlanAction({ lessonId }), () => announce(t("plan.items.announceReset")))
+        }
       />
       <ConfirmDialog
         open={confirm === "rebuild"}
         onOpenChange={(open) => !open && setConfirm(null)}
+        onCloseAutoFocus={(e) => confirmFocus.restore(e)}
         title={t("plan.items.rebuildTitle")}
         text={t("plan.items.rebuildText")}
-        onConfirm={() => run("rebuild", () => rebuildPlanAction({ lessonId }))}
+        onConfirm={() =>
+          run("rebuild", () => rebuildPlanAction({ lessonId }), () => announce(t("plan.items.announceRebuilt")))
+        }
       />
     </section>
   );
 }
+
+type FocusControl = "accept" | "replace" | "remove" | "restore";
 
 function PlanItemCard({
   item,
@@ -398,13 +492,42 @@ function PlanItemCard({
   pending: boolean;
   busy: string | null;
   onAccept: () => void;
-  onReplace: () => void;
+  onReplace: (opener: HTMLElement) => void;
   onRemove: () => void;
   onRestore: () => void;
 }) {
   const t = useTranslations("lesson");
   const coach = COACHES[item.coach];
   const specialist = item.source === "specialist";
+  const acceptRef = useRef<HTMLButtonElement>(null);
+  const replaceRef = useRef<HTMLButtonElement>(null);
+  const removeRef = useRef<HTMLButtonElement>(null);
+  const restoreRef = useRef<HTMLButtonElement>(null);
+  /**
+   * Нажатая кнопка после действия исчезает («Убрать» → «Вернуть», «Принять» → нет кнопки), и фокус падал на <body>.
+   * Здесь — куда перевести фокус, когда придёт новое состояние, и какая кнопка держит его до тех пор.
+   */
+  const focusIntent = useRef<{ target: FocusControl; hold: FocusControl; until: number } | null>(null);
+
+  useEffect(() => {
+    const want = focusIntent.current;
+    if (!want || pending) return;
+    const refs = { accept: acceptRef, replace: replaceRef, remove: removeRef, restore: restoreRef };
+    const target = refs[want.target].current;
+    if (target) {
+      focusIntent.current = null;
+      target.focus();
+      return;
+    }
+    // Новое состояние ещё не пришло (или действие не удалось): фокус не должен остаться на <body>.
+    if (document.activeElement === document.body || document.activeElement === null) refs[want.hold].current?.focus();
+    if (Date.now() > want.until) focusIntent.current = null;
+  }, [pending, item.removed, item.accepted]);
+
+  function act(target: FocusControl, hold: FocusControl, action: () => void) {
+    focusIntent.current = { target, hold, until: Date.now() + 3000 };
+    action();
+  }
 
   return (
     <li
@@ -507,11 +630,12 @@ function PlanItemCard({
         <div className="mt-3 flex flex-wrap gap-1.5 border-t pt-3 sm:gap-2">
           {item.removed ? (
             <Button
+              ref={restoreRef}
               variant="outline"
               className="h-11 flex-1 rounded-xl px-3 sm:flex-none sm:px-4"
               data-testid="plan-item-restore"
               disabled={pending}
-              onClick={onRestore}
+              onClick={() => act("remove", "restore", onRestore)}
             >
               <Spinner show={busy === `restore:${item.id}`}>
                 <Undo2 aria-hidden />
@@ -522,11 +646,12 @@ function PlanItemCard({
             <>
               {!item.accepted && (
                 <Button
+                  ref={acceptRef}
                   variant="outline"
                   className="h-11 flex-1 rounded-xl px-3 sm:flex-none sm:px-4"
                   data-testid="plan-item-accept"
                   disabled={pending}
-                  onClick={onAccept}
+                  onClick={() => act("replace", "accept", onAccept)}
                 >
                   <Spinner show={busy === `accept:${item.id}`}>
                     <Check aria-hidden />
@@ -535,21 +660,23 @@ function PlanItemCard({
                 </Button>
               )}
               <Button
+                ref={replaceRef}
                 variant="outline"
                 className="h-11 flex-1 rounded-xl px-3 sm:flex-none sm:px-4"
                 data-testid="plan-item-replace"
                 disabled={pending}
-                onClick={onReplace}
+                onClick={(e) => onReplace(e.currentTarget)}
               >
                 <ArrowLeftRight aria-hidden />
                 {t("plan.item.replace")}
               </Button>
               <Button
+                ref={removeRef}
                 variant="ghost"
                 className="h-11 flex-1 rounded-xl px-3 text-muted-foreground hover:text-foreground sm:flex-none sm:px-4"
                 data-testid="plan-item-remove"
                 disabled={pending}
-                onClick={onRemove}
+                onClick={() => act("restore", "remove", onRemove)}
               >
                 <Spinner show={busy === `remove:${item.id}`}>
                   <X aria-hidden />

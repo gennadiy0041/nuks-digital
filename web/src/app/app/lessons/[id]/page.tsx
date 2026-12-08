@@ -27,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-const STATUSES: readonly LessonStatus[] = ["planned", "active", "completed", "cancelled"];
+const STATUSES: readonly LessonStatus[] = ["draft", "planned", "active", "completed", "cancelled"];
 
 export default async function LessonPage({ params }: { params: Promise<{ id: string }> }) {
   const ctx = await requireAuth();
@@ -123,12 +123,15 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
         />
       ) : (
         <LessonRunner
-          key={`${lesson.id}:${status}`}
+          key={`${lesson.id}:${status}:${lesson.child.status}`}
           lesson={{
             id: lesson.id,
             childId: lesson.childId,
             childName: lesson.child.displayName,
             status,
+            // Отзыв согласия останавливает обработку: экран занятия — только для просмотра (запись отклонит сервер).
+            childStatus:
+              lesson.child.status === "active" ? "active" : lesson.child.status === "archived" ? "archived" : "stopped",
             plannedFor: lesson.plannedFor.toISOString(),
             startedAt: lesson.startedAt?.toISOString() ?? null,
             completedAt: lesson.completedAt?.toISOString() ?? null,

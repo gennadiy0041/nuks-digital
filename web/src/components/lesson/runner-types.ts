@@ -36,13 +36,19 @@ export interface RunnerItem extends RunnerItemState {
   source: "ai" | "specialist";
 }
 
-export type LessonStatus = "planned" | "active" | "completed" | "cancelled";
+/** draft — черновик AI-плана (время занятия не назначено), planned — назначенное занятие. */
+export type LessonStatus = "draft" | "planned" | "active" | "completed" | "cancelled";
 
 export interface RunnerLesson {
   id: string;
   childId: string;
   childName: string;
   status: LessonStatus;
+  /**
+   * Обработка данных ребёнка: active — можно записывать; stopped — согласие отозвано; archived — профиль в архиве.
+   * Не active → экран только для просмотра (запись всё равно отклонит сервер), доступна лишь отмена занятия.
+   */
+  childStatus: "active" | "stopped" | "archived";
   plannedFor: string;
   startedAt: string | null;
   completedAt: string | null;
@@ -54,6 +60,8 @@ export interface RunnerLesson {
 /** Ответ GET /api/lessons/[id]/state. */
 export interface LessonStateDto {
   status: LessonStatus;
+  /** Статус обработки данных ребёнка (child.status): не active — согласие отозвано или профиль в архиве. */
+  childStatus: string;
   currentIndex: number;
   kidPairedAt: string | null;
   items: ({ id: string } & RunnerItemState)[];

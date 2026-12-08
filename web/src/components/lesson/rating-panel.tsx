@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, Gamepad2, Loader2, OctagonPause, Star, Undo2 } from "lucide-react";
 import type { GameMetrics } from "@nuks/engine";
 import type { RunnerItem, RunnerRefs } from "@/components/lesson/runner-types";
+import { focusWhenReady, useReturnFocus } from "@/components/lesson/use-return-focus";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,7 +20,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-export type RatingMode = "planned" | "active" | "readonly";
+/** stopped — занятие открыто, но обработка данных остановлена (согласие отозвано): только просмотр. */
+export type RatingMode = "planned" | "active" | "readonly" | "stopped";
 
 function capitalize(s: string): string {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
@@ -48,19 +50,51 @@ export function RatingPanel({
   const t = useTranslations("lesson.run");
   const editable = mode === "active";
   const [stopOpen, setStopOpen] = useState(false);
+  const stopFocus = useReturnFocus();
+  const undoRef = useRef<HTMLButtonElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const stopButtonRef = useRef<HTMLButtonElement>(null);
+  const qRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  /**
+   * Нажатая кнопка после действия исчезает («Отменить остановку» → снова «Стоп», «Снять оценку», «Принять оценку N»),
+   * и фокус падал на <body>. Здесь — куда перевести фокус, когда придёт новое состояние пункта.
+   */
+  const focusAfter = useRef<(() => HTMLElement | null) | null>(null);
+
+  useEffect(() => {
+    const pick = focusAfter.current;
+    if (!pick) return;
+    focusAfter.current = null;
+    const target = pick();
+    if (target) focusWhenReady(target);
+  }, [item.stopped, item.q]);
+
+  function rateKeepingFocus(q: number | null, focusQ: number) {
+    focusAfter.current = () => qRefs.current[focusQ] ?? null;
+    onRate(q);
+  }
 
   return (
     <section aria-labelledby="rating-title" className="space-y-5 rounded-3xl border bg-card p-4 shadow-xs sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="rating-title" className="font-display text-lg font-bold tracking-tight sm:text-xl">
+        <h2
+          id="rating-title"
+          ref={headingRef}
+          tabIndex={-1}
+          className="font-display text-lg font-bold tracking-tight outline-none sm:text-xl"
+        >
           {t("rating.title")}
         </h2>
         {editable && !item.stopped && (
           <Button
+            ref={stopButtonRef}
             variant="outline"
             data-testid="lesson-stop"
             className="h-11 rounded-xl border-destructive/50 px-4 font-semibold text-destructive hover:bg-danger-soft hover:text-destructive"
-            onClick={() => setStopOpen(true)}
+            onClick={(e) => {
+              stopFocus.remember(e.currentTarget);
+              setStopOpen(true);
+            }}
           >
             <OctagonPause aria-hidden />
             {t("stop.button")}
@@ -70,6 +104,7 @@ export function RatingPanel({
 
       {mode === "planned" && <p className="rounded-xl bg-secondary/70 p-3 text-sm">{t("rating.planned")}</p>}
       {mode === "readonly" && <p className="rounded-xl bg-secondary/70 p-3 text-sm">{t("rating.readOnly")}</p>}
+      {mode === "stopped" && <p className="rounded-xl bg-secondary/70 p-3 text-sm">{t("rating.stopped")}</p>}
 
       <div className="grid gap-3 rounded-2xl bg-secondary/50 p-4 text-sm leading-snug sm:grid-cols-2">
         <div>
@@ -89,7 +124,7 @@ export function RatingPanel({
           q={item.q}
           refs={refs}
           editable={editable}
-          onApply={(q) => onRate(q)}
+          onApply={(q) => rateKeepingFocus(q, q)}
         />
       )}
 
@@ -100,7 +135,15 @@ export function RatingPanel({
             {item.stopReason && <p className="text-sm">{t("stop.stoppedReason", { reason: item.stopReason })}</p>}
           </div>
           {editable && (
-            <Button variant="outline" className="h-11 rounded-xl bg-card px-4" onClick={onUnstop}>
+            <Button
+              ref={undoRef}
+              variant="outline"
+              className="h-11 rounded-xl bg-card px-4"
+              onClick={() => {
+                focusAfter.current = () => stopButtonRef.current;
+                onUnstop();
+              }}
+            >
               <Undo2 aria-hidden />
               {t("stop.undo")}
             </Button>
@@ -116,6 +159,9 @@ export function RatingPanel({
             return (
               <button
                 key={q}
+                ref={(el) => {
+                  qRefs.current[q] = el;
+                }}
                 type="button"
                 data-testid={`lesson-q-${q}`}
                 aria-pressed={selected}
@@ -139,7 +185,7 @@ export function RatingPanel({
         {editable && item.q !== null && (
           <button
             type="button"
-            onClick={() => onRate(null)}
+            onClick={() => rateKeepingFocus(null, item.q ?? 0)}
             className="min-h-11 rounded-lg px-1 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
           >
             {t("rating.clearQ")}
@@ -192,6 +238,8 @@ export function RatingPanel({
           open={stopOpen}
           onOpenChange={setStopOpen}
           reasons={refs.stopReasons}
+          // После остановки кнопки «Стоп» уже нет — фокус переходит на «Отменить остановку» в плашке «Остановлено».
+          onCloseAutoFocus={(e) => stopFocus.restore(e, () => undoRef.current ?? headingRef.current)}
           onStop={async (reason, details) => {
             const ok = await onStop(reason, details);
             if (ok) setStopOpen(false);
@@ -267,11 +315,13 @@ function NoteField({
 function StopDialog({
   open,
   onOpenChange,
+  onCloseAutoFocus,
   reasons,
   onStop,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onCloseAutoFocus: (event: Event) => void;
   reasons: string[];
   onStop: (reason: string, details: string) => Promise<boolean>;
 }) {
@@ -295,7 +345,10 @@ function StopDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-2xl sm:max-w-lg">
+      <DialogContent
+        className="max-h-[90dvh] overflow-y-auto rounded-2xl sm:max-w-lg"
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <DialogHeader>
           <DialogTitle className="font-display text-lg">{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>

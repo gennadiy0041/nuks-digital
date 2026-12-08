@@ -104,6 +104,17 @@ export default async function ParentReportPage({
   ];
   const coach = isCoachKey(child.coach) ? child.coach : "bear";
   const neverStarted = report.totalLessons === 0;
+  // Пока упражнения не проверены авторами методики, родителю об этом говорится прямо — один раз, в первом разделе,
+  // где названы упражнения. Метка уходит сама, когда у упражнений появится статус «approved».
+  const demoNoteIn: "did" | "pauses" | "home" | null =
+    !neverStarted && report.exercises.some((e) => e.demo)
+      ? "did"
+      : report.stops.some((s) => s.demo)
+        ? "pauses"
+        : report.home.some((h) => h.demo)
+          ? "home"
+          : null;
+  const demoNote = <p className="text-sm text-muted-foreground">{t("demoExercises")}</p>;
 
   return (
     <div className="space-y-4">
@@ -177,6 +188,7 @@ export default async function ParentReportPage({
                       );
                     })}
                   </ul>
+                  {demoNoteIn === "did" && demoNote}
                 </>
               )}
             </>
@@ -210,6 +222,7 @@ export default async function ParentReportPage({
               items={report.stops.map((s) => t("pauses.item", { exercise: s.exercise, reason: t(`pauses.reasons.${s.reason}`) }))}
             />
             <p className="text-muted-foreground">{t("pauses.note")}</p>
+            {demoNoteIn === "pauses" && demoNote}
           </ReportSection>
         )}
 
@@ -218,6 +231,7 @@ export default async function ParentReportPage({
             <>
               <p>{t("home.list")}</p>
               <Bullets items={report.home.map((h) => h.name)} />
+              {demoNoteIn === "home" && demoNote}
             </>
           ) : (
             <p>{t("home.none")}</p>

@@ -77,3 +77,9 @@ export interface RunnerRefs {
     sequence: [number, number, number];
   };
 }
+
+/**
+ * Итог сохранения заметки: true — на сервере, "queued" — связи нет, заметка сохранена на устройстве и уйдёт
+ * из очереди (lib/offline/lesson-outbox.ts), false — сервер отказал.
+ */
+export type NoteSaveResult = boolean | "queued";

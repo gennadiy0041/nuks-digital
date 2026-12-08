@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, Gamepad2, Loader2, OctagonPause, Star, Undo2 } from "lucide-react";
 import type { GameMetrics } from "@nuks/engine";
-import type { RunnerItem, RunnerRefs } from "@/components/lesson/runner-types";
+import type { NoteSaveResult, RunnerItem, RunnerRefs } from "@/components/lesson/runner-types";
 import { focusWhenReady, useReturnFocus } from "@/components/lesson/use-return-focus";
 import { Button } from "@/components/ui/button";
 import {
@@ -43,7 +43,7 @@ export function RatingPanel({
   refs: RunnerRefs;
   onRate: (q: number | null) => void;
   onEngage: (value: number) => void;
-  onNote: (note: string) => Promise<boolean>;
+  onNote: (note: string) => Promise<NoteSaveResult>;
   onStop: (reason: string, details: string) => Promise<boolean>;
   onUnstop: () => void;
 }) {
@@ -258,21 +258,23 @@ function NoteField({
 }: {
   initial: string;
   editable: boolean;
-  onSave: (note: string) => Promise<boolean>;
+  onSave: (note: string) => Promise<NoteSaveResult>;
 }) {
   const t = useTranslations("lesson.run.rating");
+  const tOffline = useTranslations("pwa.runner");
   const [value, setValue] = useState(initial);
   const [saved, setSaved] = useState(initial);
-  const [state, setState] = useState<"idle" | "saving" | "saved">("idle");
+  // queued — без связи: заметка сохранена на устройстве и отправится из очереди.
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "queued">("idle");
   const dirty = value.trim() !== saved.trim();
 
   async function save() {
     if (!dirty || !editable) return;
     setState("saving");
-    const ok = await onSave(value);
-    if (ok) {
+    const result = await onSave(value);
+    if (result) {
       setSaved(value);
-      setState("saved");
+      setState(result === "queued" ? "queued" : "saved");
     } else {
       setState("idle");
     }
@@ -304,8 +306,8 @@ function NoteField({
             {t("noteSave")}
           </Button>
         )}
-        <span aria-live="polite" className="text-sm text-muted-foreground">
-          {state === "saved" && !dirty ? t("noteSaved") : ""}
+        <span aria-live="polite" data-testid="lesson-note-status" className="text-sm text-muted-foreground">
+          {state === "saved" && !dirty ? t("noteSaved") : state === "queued" && !dirty ? tOffline("noteQueued") : ""}
         </span>
       </div>
     </div>

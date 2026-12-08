@@ -1,13 +1,26 @@
 import type { Metadata, Viewport } from "next";
 import { KidGuards } from "@/components/kid/kid-guards";
+import { RegisterServiceWorker } from "@/components/pwa/register-sw";
 import { IntlScope } from "@/i18n/scope";
+import { COACHES } from "@/lib/coaches";
+import { getPwaTranslations } from "@/lib/offline/messages";
 import "./kid.css";
 
-export const metadata: Metadata = {
-  title: "Занятие",
-  robots: { index: false, follow: false },
-  referrer: "no-referrer",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getPwaTranslations("kidApp");
+  return {
+    title: "Занятие",
+    robots: { index: false, follow: false },
+    referrer: "no-referrer",
+    // Экран ребёнка — отдельное устанавливаемое приложение (полный экран, старт с /kid), не кабинет.
+    manifest: "/kid.webmanifest",
+    appleWebApp: { capable: true, title: t("name"), statusBarStyle: "black-translucent" },
+    icons: { apple: "/icons/kid-apple-180.png" },
+  };
+}
+
+/** Картинки всех зверушек: без связи экран ребёнка показывает их на старте, карте и станциях. */
+const COACH_IMAGES = Object.values(COACHES).flatMap((c) => [c.still, c.avatar]);
 
 export const viewport: Viewport = {
   themeColor: "#f7dcc1",
@@ -19,6 +32,8 @@ export const viewport: Viewport = {
 /**
  * Детский режим: во весь экран, без навигации, ссылок наружу и аналитики.
  * Тёплый персиковый фон с войлочной фактурой, как на листе референсов.
+ * Service worker (components/pwa/register-sw.tsx) кэширует экран занятия и видео зверушек: при коротком
+ * обрыве связи экран продолжает работать, отметки ждут в очереди (lib/kid/outbox.ts).
  */
 export default function KidLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -37,6 +52,7 @@ export default function KidLayout({ children }: { children: React.ReactNode }) {
         {children}
       </div>
       <KidGuards />
+      <RegisterServiceWorker warm urls={COACH_IMAGES} />
     </div>
     </IntlScope>
   );

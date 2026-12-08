@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -34,12 +34,19 @@ import { ElapsedClock } from "@/components/lesson/lesson-timer";
 import { RatingPanel, type RatingMode } from "@/components/lesson/rating-panel";
 import type {
   LessonStateDto,
+  NoteSaveResult,
   RunnerItem,
   RunnerItemState,
   RunnerLesson,
   RunnerRefs,
 } from "@/components/lesson/runner-types";
 import { useReturnFocus } from "@/components/lesson/use-return-focus";
+import { LessonOfflineBanner } from "@/components/pwa/lesson-offline-banner";
+import { PwaRunnerMessages } from "@/components/pwa/pwa-runner-messages";
+import { RegisterServiceWorker } from "@/components/pwa/register-sw";
+import { COACHES } from "@/lib/coaches";
+import { localStopReason, withPendingOps, type LessonOp } from "@/lib/offline/lesson-outbox";
+import { classifyActionError, useLessonOutbox, type SendOutcome } from "@/lib/offline/use-lesson-outbox";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -80,27 +87,64 @@ function sameState(a: RunnerItemState, b: RunnerItemState): boolean {
   );
 }
 
+/** Изменение из очереди → Server Action занятия. */
+function callOp(lessonId: string, op: LessonOp): Promise<Result> {
+  switch (op.kind) {
+    case "result":
+      return recordResultAction({
+        lessonId,
+        itemId: op.itemId,
+        ...(op.q !== undefined ? { q: op.q } : {}),
+        ...(op.engagement !== undefined ? { engagement: op.engagement } : {}),
+        ...(op.note !== undefined ? { note: op.note } : {}),
+      });
+    case "stop":
+      return stopItemAction({ lessonId, itemId: op.itemId, reason: op.reason, details: op.details });
+    case "unstop":
+      return unstopItemAction({ lessonId, itemId: op.itemId });
+    case "index":
+      return setCurrentIndexAction({ lessonId, position: op.position });
+  }
+}
+
+type RunnerProps = {
+  lesson: RunnerLesson;
+  initialItems: RunnerItem[];
+  showScores: boolean;
+  refs: RunnerRefs;
+};
+
 /**
  * Экран специалиста во время занятия. Состояние живёт здесь (оптимистично), сервер — источник правды:
  * каждое действие — Server Action, а пока занятие идёт, раз в ~2,5 с приходит состояние с сервера
  * (оценки, «Готово» и метрики игр с детского экрана, текущая станция). Смена статуса занятия пересоздаёт компонент (key).
  * Если согласие отозвано (или профиль в архиве), экран только для просмотра: понятное объяснение и отмена занятия.
+ *
+ * Без связи занятие продолжается: оценка, вовлечённость, заметка, «Стоп» и переход между станциями встают
+ * в очередь на устройстве (lib/offline) и уходят на сервер по порядку, когда сеть вернётся. Пока очередь
+ * не пуста или связи нет, завершить занятие нельзя — об этом говорит спокойная плашка вверху.
  */
-export function LessonRunner({
-  lesson,
-  initialItems,
-  showScores,
-  refs,
-}: {
-  lesson: RunnerLesson;
-  initialItems: RunnerItem[];
-  showScores: boolean;
-  refs: RunnerRefs;
-}) {
+export function LessonRunner(props: RunnerProps) {
+  // Без связи на следующей станции нужна картинка её зверушки (и медвежонок в шапке кабинета).
+  const coachImages = useMemo(
+    () => [...new Set([COACHES.bear.avatar, ...props.initialItems.map((it) => COACHES[it.coach].still)])],
+    [props.initialItems],
+  );
+  return (
+    <PwaRunnerMessages>
+      <RegisterServiceWorker warm urls={coachImages} />
+      <LessonRunnerScreen {...props} />
+    </PwaRunnerMessages>
+  );
+}
+
+function LessonRunnerScreen({ lesson, initialItems, showScores, refs }: RunnerProps) {
   const t = useTranslations("lesson");
+  const tOffline = useTranslations("pwa.runner");
   const router = useRouter();
-  const [items, setItems] = useState(initialItems);
-  const [currentIndex, setCurrentIndex] = useState(lesson.currentIndex);
+  // Подтверждённое сервером состояние (с оптимистичными правками); на экране — оно же плюс очередь без связи.
+  const [baseItems, setItems] = useState(initialItems);
+  const [baseIndex, setCurrentIndex] = useState(lesson.currentIndex);
   const [kidPairedAt, setKidPairedAt] = useState(lesson.kidPairedAt);
   const [busy, setBusy] = useState<"start" | "complete" | "cancel" | null>(null);
   const [completeOpen, setCompleteOpen] = useState(false);
@@ -109,8 +153,56 @@ export function LessonRunner({
   const lastMutationEnd = useRef(0);
   /** Занятие завершено или отменено с этого экрана: идёт переход, опрос больше не нужен (и не дёргает refresh). */
   const leaving = useRef(false);
+  /** В очереди без связи есть изменения или она отправляется: ответ опроса устарел бы и затёр их на экране. */
+  const queueBusy = useRef(false);
+  /** Запросить состояние с сервера сейчас (после отказа сервера — сверить экран). */
+  const pollNow = useRef<() => void>(() => {});
   const completeFocus = useReturnFocus();
   const cancelFocus = useReturnFocus();
+  const completeHintId = useId();
+
+  const sendOp = useCallback(
+    async (op: LessonOp): Promise<SendOutcome> => {
+      try {
+        const res = await callOp(lesson.id, op);
+        return res.ok ? { kind: "ok" } : { kind: "rejected", error: res.error };
+      } catch (error) {
+        return classifyActionError(error, t("errors.generic"));
+      }
+    },
+    [lesson.id, t],
+  );
+
+  const sync = useLessonOutbox({
+    lessonId: lesson.id,
+    send: sendOp,
+    onRejected: (error, { afterOffline }) => {
+      toast.error(afterOffline ? tOffline("rejected", { error }) : error);
+      // Сервер отказал (согласие отозвано, занятие уже завершено…): сверяем экран с сервером.
+      router.refresh();
+      pollNow.current();
+    },
+    onSynced: () => toast.success(tOffline("synced")),
+    onSettled: (op, accepted) => {
+      lastMutationEnd.current = performance.now();
+      if (!accepted) return;
+      if (op.kind === "index") setCurrentIndex(op.position);
+      else setItems((prev) => [...withPendingOps(prev, 0, [op]).items]);
+    },
+  });
+  const { reportOnline, reportOffline } = sync;
+  // После перезагрузки без связи (и пока изменения не дошли) экран показывает их поверх ответа сервера.
+  const queuedOps = useMemo(() => sync.entries.map((e) => e.op), [sync.entries]);
+  const { items, currentIndex } = useMemo(
+    () => withPendingOps(baseItems, baseIndex, queuedOps),
+    [baseItems, baseIndex, queuedOps],
+  );
+  // Завершение записывает итог занятия на сервере: только когда все оценки дошли и связь есть.
+  const completeBlocked = sync.pending > 0 || sync.offline;
+
+  useEffect(() => {
+    queueBusy.current = sync.pending > 0 || sync.sending;
+  }, [sync.pending, sync.sending]);
 
   const status = lesson.status;
   const notStarted = status === "planned" || status === "draft";
@@ -136,15 +228,33 @@ export function LessonRunner({
     let cancelled = false;
     let inFlight = false;
     const poll = async () => {
-      if (leaving.current || inFlight || document.visibilityState === "hidden" || pending.current > 0) return;
+      if (
+        leaving.current ||
+        inFlight ||
+        document.visibilityState === "hidden" ||
+        pending.current > 0 ||
+        queueBusy.current
+      ) {
+        return;
+      }
       inFlight = true;
       const requestedAt = performance.now();
       try {
         const res = await fetch(`/api/lessons/${lesson.id}/state`, { cache: "no-store" });
-        if (!res.ok || cancelled) return;
+        if (cancelled) return;
+        reportOnline();
+        if (!res.ok) return;
         const data = (await res.json()) as LessonStateDto;
         // Ответ, запрошенный до последнего действия специалиста, устарел — не затираем оптимистичные изменения.
-        if (cancelled || leaving.current || pending.current > 0 || requestedAt < lastMutationEnd.current) return;
+        if (
+          cancelled ||
+          leaving.current ||
+          pending.current > 0 ||
+          queueBusy.current ||
+          requestedAt < lastMutationEnd.current
+        ) {
+          return;
+        }
         // Занятие завершили или отменили в другой вкладке, либо отозвали согласие: страница перерисуется
         // с сервера (новый key) — итоговый баннер или режим «только просмотр» с объяснением.
         if (data.status !== "active" || data.childStatus !== "active") {
@@ -164,17 +274,20 @@ export function LessonRunner({
           return changed ? next : prev;
         });
       } catch {
-        // Связь пропала — попробуем на следующем тике.
+        // Связь пропала — плашка «нет связи»; попробуем на следующем тике.
+        if (!cancelled) reportOffline();
       } finally {
         inFlight = false;
       }
     };
+    pollNow.current = () => void poll();
     const id = window.setInterval(poll, POLL_MS);
     return () => {
       cancelled = true;
       window.clearInterval(id);
+      pollNow.current = () => {};
     };
-  }, [running, lesson.id, router]);
+  }, [running, lesson.id, router, reportOnline, reportOffline]);
 
   /* ───── действия ───── */
   const mutate = useCallback(
@@ -190,74 +303,66 @@ export function LessonRunner({
           router.refresh();
         }
         return res;
-      } catch {
+      } catch (error) {
         rollback?.();
-        toast.error(t("errors.generic"));
+        toast.error(classifyActionError(error, "").kind === "network" ? tOffline("actionOffline") : t("errors.generic"));
         return null;
       } finally {
         pending.current -= 1;
         lastMutationEnd.current = performance.now();
       }
     },
-    [t, router],
+    [t, tOffline, router],
   );
 
   const patchItem = useCallback((id: string, patch: Partial<RunnerItemState>) => {
     setItems((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
   }, []);
 
-  function snapshot(it: RunnerItem): Partial<RunnerItemState> {
-    return { q: it.q, stopped: it.stopped, stopReason: it.stopReason, engagement: it.engagement, note: it.note };
-  }
-
+  /*
+   * Оценки, вовлечённость, заметка, «Стоп» и текущая станция идут через очередь (lib/offline): экран меняется
+   * сразу, изменение уходит на сервер по порядку — сейчас или, без связи, когда сеть вернётся. Если сервер
+   * отказал, экран сверяется с сервером (опрос состояния и refresh), вместо отката к старому снимку.
+   */
   function rate(it: RunnerItem, q: number | null) {
     if (mode !== "active") return;
-    const prev = snapshot(it);
     patchItem(it.id, q === null ? { q: null } : { q, stopped: false, stopReason: null });
-    void mutate(() => recordResultAction({ lessonId: lesson.id, itemId: it.id, q }), () => patchItem(it.id, prev));
+    sync.enqueue({ kind: "result", itemId: it.id, q });
   }
 
   function engage(it: RunnerItem, value: number) {
     if (mode !== "active" || it.engagement === value) return;
-    const prev = snapshot(it);
     patchItem(it.id, { engagement: value });
-    void mutate(
-      () => recordResultAction({ lessonId: lesson.id, itemId: it.id, engagement: value }),
-      () => patchItem(it.id, prev),
-    );
+    sync.enqueue({ kind: "result", itemId: it.id, engagement: value });
   }
 
-  async function saveNote(it: RunnerItem, note: string): Promise<boolean> {
-    const res = await mutate(() => recordResultAction({ lessonId: lesson.id, itemId: it.id, note }));
-    if (res?.ok) patchItem(it.id, { note: note.trim() || null });
-    return !!res?.ok;
+  async function saveNote(it: RunnerItem, note: string): Promise<NoteSaveResult> {
+    const delivery = await sync.deliver({ kind: "result", itemId: it.id, note });
+    if (delivery === "rejected") return false;
+    patchItem(it.id, { note: note.trim() || null });
+    return delivery === "queued" ? "queued" : true;
   }
 
   async function stop(it: RunnerItem, reason: string, details: string): Promise<boolean> {
-    const res = await mutate(() =>
-      stopItemAction({ lessonId: lesson.id, itemId: it.id, reason, details: details.trim() || null }),
-    );
-    if (res?.ok) patchItem(it.id, { stopped: true, stopReason: res.stopReason, q: null });
-    return !!res?.ok;
+    const extra = details.trim() || null;
+    const delivery = await sync.deliver({ kind: "stop", itemId: it.id, reason, details: extra });
+    if (delivery === "rejected") return false;
+    patchItem(it.id, { stopped: true, stopReason: localStopReason(reason, extra), q: null });
+    return true;
   }
 
   function unstop(it: RunnerItem) {
-    const prev = snapshot(it);
     patchItem(it.id, { stopped: false, stopReason: null });
-    void mutate(() => unstopItemAction({ lessonId: lesson.id, itemId: it.id }), () => patchItem(it.id, prev));
+    sync.enqueue({ kind: "unstop", itemId: it.id });
   }
 
   function goTo(index: number) {
     const target = items[index];
     if (!target) return;
-    const prevIndex = currentIndex;
     setCurrentIndex(target.position);
     window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
     if (!live) return;
-    void mutate(
-      () => setCurrentIndexAction({ lessonId: lesson.id, position: target.position }),
-      () => setCurrentIndex(prevIndex),
-    );
+    sync.enqueue({ kind: "index", position: target.position });
   }
 
   async function start() {
@@ -268,6 +373,7 @@ export function LessonRunner({
   }
 
   async function complete() {
+    if (completeBlocked) return;
     setBusy("complete");
     const res = await mutate(() => completeLessonAction({ lessonId: lesson.id }));
     if (res?.ok) {
@@ -281,12 +387,19 @@ export function LessonRunner({
     const res = await mutate(() => cancelLessonAction({ lessonId: lesson.id }));
     if (res?.ok) {
       leaving.current = true;
+      // Занятие отменено — неотправленные оценки больше некуда записать.
+      sync.clear();
       // После отзыва согласия новый план не составляется — возвращаемся в профиль, где можно оформить согласие.
       router.push(`/app/children/${lesson.childId}${processingStopped ? "" : "/plan"}`);
     } else setBusy(null);
   }
 
   function openComplete(e: React.MouseEvent<HTMLElement>) {
+    if (completeBlocked) {
+      // Кнопка выглядит недоступной (aria-disabled), но в фокусе и на нажатие объясняет, чего ждём.
+      toast(tOffline(sync.offline ? "completeWaitOnline" : "completeWaitQueue"));
+      return;
+    }
     completeFocus.remember(e.currentTarget);
     setCompleteOpen(true);
   }
@@ -327,9 +440,11 @@ export function LessonRunner({
             </Button>
             <Button
               data-testid="lesson-complete"
-              className="h-11 flex-1 rounded-xl px-5 sm:flex-none"
+              className={cn("h-11 flex-1 rounded-xl px-5 sm:flex-none", completeBlocked && "opacity-50")}
               onClick={openComplete}
               disabled={busy !== null}
+              aria-disabled={completeBlocked || undefined}
+              aria-describedby={completeBlocked ? completeHintId : undefined}
             >
               <Flag aria-hidden />
               {t("run.complete.button")}
@@ -337,6 +452,18 @@ export function LessonRunner({
           </div>
         )}
       </header>
+
+      {(running || sync.pending > 0) && (sync.offline || sync.pending > 0) && (
+        <LessonOfflineBanner
+          offline={sync.offline}
+          pending={sync.pending}
+          sending={sync.sending}
+          stuck={sync.stuck}
+          hintId={completeHintId}
+          onRetry={sync.flushNow}
+          onReload={sync.reload}
+        />
+      )}
 
       {open && processingStopped && (
         <div
@@ -482,7 +609,12 @@ export function LessonRunner({
                   <button
                     type="button"
                     onClick={openComplete}
-                    className="min-h-11 font-semibold text-primary underline-offset-4 hover:underline"
+                    aria-disabled={completeBlocked || undefined}
+                    aria-describedby={completeBlocked ? completeHintId : undefined}
+                    className={cn(
+                      "min-h-11 font-semibold text-primary underline-offset-4 hover:underline",
+                      completeBlocked && "text-muted-foreground no-underline hover:no-underline",
+                    )}
                   >
                     {t("run.complete.button")}
                   </button>
@@ -512,7 +644,7 @@ export function LessonRunner({
                 data-testid="lesson-complete-confirm"
                 className="h-11 rounded-xl px-5"
                 onClick={complete}
-                disabled={busy !== null}
+                disabled={busy !== null || completeBlocked}
               >
                 {busy === "complete" ? <Loader2 className="animate-spin" aria-hidden /> : <Flag aria-hidden />}
                 {t("run.complete.confirm")}
@@ -608,7 +740,7 @@ function StationList({
   routeDone,
   onSelect,
 }: {
-  items: RunnerItem[];
+  items: readonly RunnerItem[];
   current: number;
   routeDone: boolean;
   onSelect: (index: number) => void;

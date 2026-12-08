@@ -11,6 +11,7 @@ import {
   getExercise,
   type GameMetrics,
   type PlanRole,
+  type Score03,
 } from "@nuks/engine";
 import { exerciseName, reasonTexts, toLang } from "@/components/lesson/format";
 import { LessonRunner } from "@/components/lesson/lesson-runner";
@@ -53,7 +54,8 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
       goal: texts?.goal ?? "",
       equipment: texts?.equipment ?? "—",
       instructions: texts?.instructions ?? [],
-      safety: (texts?.safety ?? []).filter((s) => s !== "Нет"),
+      // «Нет» в каталоге — «мер нет»; переводы идут по тем же индексам, поэтому сверяемся с русским списком
+      safety: (texts?.safety ?? []).filter((_, i) => ex?.safety[i] !== "Нет"),
       stopSignals: texts?.stopSignals ?? [],
       expectedResult: texts?.expectedResult ?? "",
       criterion: texts?.criterion ?? "",
@@ -71,8 +73,9 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
     };
   });
 
+  const scoreLabel = (s: Score03) => (lang !== "ru" && SCORE_LABELS.i18n[lang][s]) || SCORE_LABELS[s];
   const refs: RunnerRefs = {
-    scoreLabels: [SCORE_LABELS[0], SCORE_LABELS[1], SCORE_LABELS[2], SCORE_LABELS[3]],
+    scoreLabels: [scoreLabel(0), scoreLabel(1), scoreLabel(2), scoreLabel(3)],
     stopReasons: [...STOP_REASONS],
     gameNote: GAME_SPECIALIST_NOTE,
     thresholds: {

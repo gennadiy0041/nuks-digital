@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { voice, type SpeakOptions } from "./index";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { voice, type SpeakOptions, type VoiceLang } from "./index";
 
 /** React-обёртка над озвучкой: состояние «говорит», повтор последней фразы. */
 export function useVoice() {
@@ -22,4 +22,27 @@ export function useVoice() {
   }, [last]);
 
   return { speaking, speak, replay, cancel: () => voice.cancel(), canSynthesize: voice.canSynthesize.bind(voice) };
+}
+
+const subscribeSources = (fn: () => void) => voice.subscribeSources(fn);
+
+/**
+ * Есть ли чем озвучить фразу (запись по ключу или голос устройства). Обновляется, когда браузер подгрузит голоса.
+ * На сервере — false (кнопка «Послушать ещё раз» появляется после гидрации).
+ */
+export function useVoiceSource(lang: VoiceLang, key?: string): boolean {
+  return useSyncExternalStore(
+    subscribeSources,
+    () => voice.hasSource(lang, key),
+    () => false,
+  );
+}
+
+/** Озвучка сейчас говорит. */
+export function useSpeaking(): boolean {
+  return useSyncExternalStore(
+    (fn) => voice.subscribe(() => fn()),
+    () => voice.speaking,
+    () => false,
+  );
 }

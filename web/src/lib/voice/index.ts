@@ -2,9 +2,12 @@
 
 /**
  * Озвучка детского режима. Приоритет источников:
- *   1. записанный файл /voice/<lang>/<key>.mp3 из манифеста /voice/<lang>/manifest.json (живой голос или качественный TTS);
+ *   1. записанный файл /voice/<lang>/<file> из манифеста /voice/<lang>/manifest.json (живой голос или качественный TTS);
  *   2. голос устройства (Web Speech API) — только для ru (и en); для kk синтез не используем, пока не выбран качественный голос;
- *   3. ничего — текст остаётся на экране, кнопка «Послушать ещё раз» доступна, когда есть источник.
+ *   3. ничего — текст остаётся на экране, кнопка «Послушать ещё раз» скрыта.
+ * Ключи записей: "<exerciseId>.name" — название, "<exerciseId>.<n>" — шаг инструкции n (с 1),
+ * "kid.<фраза>" — фразы интерфейса (например, "kid.start", "kid.cheer.0", "game.gonogo.intro").
+ * Манифест: { "<ключ>": "<файл в той же папке>" }.
  * Ограничения браузеров учтены: голоса подгружаются асинхронно (voiceschanged), iOS требует жеста пользователя
  * (unlock() в обработчике «Начать»), Chrome обрывает длинные фразы — режем текст по предложениям.
  */
@@ -13,13 +16,14 @@ export type VoiceLang = "ru" | "kk" | "en";
 
 export interface SpeakOptions {
   lang?: VoiceLang;
-  /** Ключ записанного файла (например, "NX-MOT-01.instr"). */
+  /** Ключ записанного файла (например, "NX-MOT-01.1"). */
   key?: string;
   rate?: number;
   onEnd?: () => void;
 }
 
 type Listener = (speaking: boolean) => void;
+type SourcesListener = () => void;
 
 const BCP47: Record<VoiceLang, string> = { ru: "ru-RU", kk: "kk-KZ", en: "en-US" };
 const TTS_ALLOWED: Record<VoiceLang, boolean> = { ru: true, kk: false, en: true };
@@ -43,9 +47,13 @@ class VoiceController {
   private audio: HTMLAudioElement | null = null;
   private voices: SpeechSynthesisVoice[] = [];
   private manifests = new Map<VoiceLang, Promise<Record<string, string> | null>>();
+  private loadedManifests = new Map<VoiceLang, Record<string, string>>();
   private listeners = new Set<Listener>();
+  private sourceListeners = new Set<SourcesListener>();
   private speakingNow = false;
   private initialized = false;
+  /** Меняется, когда подгрузились голоса или манифест: для useSyncExternalStore. */
+  sourcesVersion = 0;
   enabled = true;
 
   private init() {
@@ -59,10 +67,25 @@ class VoiceController {
     if ("speechSynthesis" in window) {
       const load = () => {
         this.voices = window.speechSynthesis.getVoices();
+        this.bumpSources();
       };
       load();
       window.speechSynthesis.addEventListener?.("voiceschanged", load);
     }
+  }
+
+  private bumpSources() {
+    this.sourcesVersion += 1;
+    this.sourceListeners.forEach((fn) => fn());
+  }
+
+  /** Подписка на появление источников озвучки (голоса устройства, манифест записей). */
+  subscribeSources(fn: SourcesListener) {
+    this.init();
+    this.sourceListeners.add(fn);
+    return () => {
+      this.sourceListeners.delete(fn);
+    };
   }
 
   /** Есть ли чем озвучить этот язык (без записанных файлов). */
@@ -70,6 +93,18 @@ class VoiceController {
     this.init();
     if (!TTS_ALLOWED[lang] || typeof window === "undefined" || !("speechSynthesis" in window)) return false;
     return this.pickVoice(lang) !== null;
+  }
+
+  /** Есть ли источник для фразы: запись по ключу или голос устройства. Синхронно (манифест — после preload). */
+  hasSource(lang: VoiceLang = "ru", key?: string): boolean {
+    if (key && this.loadedManifests.get(lang)?.[key]) return true;
+    return this.canSynthesize(lang);
+  }
+
+  /** Заранее загрузить манифест записей языка. */
+  preload(lang: VoiceLang = "ru") {
+    this.init();
+    void this.manifest(lang);
   }
 
   private pickVoice(lang: VoiceLang): SpeechSynthesisVoice | null {
@@ -94,7 +129,14 @@ class VoiceController {
     if (!p) {
       p = fetch(`/voice/${lang}/manifest.json`, { cache: "force-cache" })
         .then((r) => (r.ok ? (r.json() as Promise<Record<string, string>>) : null))
-        .catch(() => null);
+        .catch(() => null)
+        .then((m) => {
+          if (m && typeof m === "object") {
+            this.loadedManifests.set(lang, m);
+            this.bumpSources();
+          }
+          return m;
+        });
       this.manifests.set(lang, p);
     }
     return p;
@@ -131,6 +173,11 @@ class VoiceController {
     return this.speakingNow;
   }
 
+  isEnabled() {
+    this.init();
+    return this.enabled;
+  }
+
   setEnabled(on: boolean) {
     this.init();
     this.enabled = on;
@@ -144,6 +191,7 @@ class VoiceController {
 
   cancel() {
     if (this.audio) {
+      this.audio.onended = null;
       this.audio.pause();
       this.audio = null;
     }
@@ -161,7 +209,7 @@ class VoiceController {
     if (opts.key) {
       const m = await this.manifest(lang);
       const file = m?.[opts.key];
-      if (file) {
+      if (file && /^[\w.-]+$/.test(file)) {
         const audio = new Audio(`/voice/${lang}/${file}`);
         this.audio = audio;
         audio.onended = () => {

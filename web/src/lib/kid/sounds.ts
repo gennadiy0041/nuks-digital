@@ -4,11 +4,14 @@
  * Мягкие звуки детского режима, синтезированные WebAudio (без файлов и внешних запросов).
  * Тихие синусы с плавной атакой и затуханием. Нет резких и «ошибочных» звуков: даже «попробуем ещё» звучит дружелюбно.
  * Можно выключить (кнопка динамика в углу); настройка хранится в localStorage.
+ * Тихий режим (чувствительность к звукам в профиле): звоночков нет совсем, остаётся только голос.
  */
 
 const STORAGE_KEY = "nuks-kid-sound";
 let ctx: AudioContext | null = null;
 let enabled: boolean | null = null;
+let quiet = false;
+const listeners = new Set<() => void>();
 
 export function isSoundEnabled(): boolean {
   if (enabled === null) {
@@ -28,6 +31,20 @@ export function setSoundEnabled(on: boolean) {
   } catch {
     /* ignore */
   }
+  listeners.forEach((fn) => fn());
+}
+
+/** Подписка на переключение звука (для useSyncExternalStore). */
+export function subscribeSound(fn: () => void) {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+
+/** Тихий режим: никаких звоночков (голос инструкций остаётся). */
+export function setQuietMode(on: boolean) {
+  quiet = on;
 }
 
 /** Вызывать в обработчике касания («Начать»): браузеры запускают звук только после жеста. */
@@ -35,12 +52,16 @@ export function unlockAudio() {
   if (typeof window === "undefined") return;
   const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctor) return;
-  ctx ??= new Ctor();
-  if (ctx.state === "suspended") void ctx.resume();
+  try {
+    ctx ??= new Ctor();
+    if (ctx.state === "suspended") void ctx.resume();
+  } catch {
+    ctx = null;
+  }
 }
 
 function tone(freq: number, startOffset: number, duration: number, peak = 0.06) {
-  if (!ctx || !isSoundEnabled()) return;
+  if (!ctx || quiet || !isSoundEnabled()) return;
   const t0 = ctx.currentTime + startOffset;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();

@@ -40,10 +40,10 @@
         {"t": 4.0, "same_as": 0}
       ],
       "osc": [
-        {"bone": "wing0.L", "channel": "out", "amp": 18, "freq": 3, "phase": 0.0},
-        {"bone": "wing0.R", "channel": "out", "amp": 18, "freq": 3, "phase": 0.0},
-        {"bone": "wing1.L", "channel": "out", "amp": 15, "freq": 3, "phase": 0.12},
-        {"bone": "wing1.R", "channel": "out", "amp": 15, "freq": 3, "phase": 0.12},
+        {"bone": "wing0.L", "channel": "out", "amp": 13, "freq": 1, "phase": 0.0},
+        {"bone": "wing0.R", "channel": "out", "amp": 13, "freq": 1, "phase": 0.0},
+        {"bone": "wing1.L", "channel": "out", "amp": 11, "freq": 1, "phase": 0.12},
+        {"bone": "wing1.R", "channel": "out", "amp": 11, "freq": 1, "phase": 0.12},
         {"bone": "antenna.L", "channel": "out", "amp": 6, "freq": 0.5, "phase": 0.0},
         {"bone": "antenna.R", "channel": "out", "amp": 6, "freq": 0.5, "phase": 0.5}
       ]

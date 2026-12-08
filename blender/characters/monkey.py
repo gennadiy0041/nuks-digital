@@ -192,11 +192,13 @@ def build(coll):
     table = {"torso": {"fwd": 6}, "head": {"fwd": 10},
              "upper_arm.L": {"fwd": 30, "out": 6}, "forearm.L": {"fwd": 62, "out": -8}, "hand.L": {"twist": 90, "fwd": -8}}
     work = {"upper_arm.R": {"fwd": 34, "out": 8}, "forearm.R": {"fwd": 60, "out": -10}}
-    curl = {"finger%d.R" % k: {"out": -125} for k in range(4)}
+    curl = {"finger%d.R" % k: {"out": -115} for k in range(4)}
     ch.poses["table"] = table
-    ch.poses["fist_R"] = dict(work, **{"hand.R": {"twist": 90, "fwd": -18}}, **curl, **{"thumb.R": {"out": -45, "fwd": 20}})
-    ch.poses["edge_R"] = dict(work, **{"hand.R": {"twist": 0, "fwd": -22}})
-    ch.poses["palm_R"] = dict(work, **{"hand.R": {"twist": 90, "fwd": -30}}, **{"finger%d.R" % k: {"out": 8 * (k - 1.5)} for k in range(4)},
+    # fist: palm down (twist +90, as the resting paw), fingers rolled under; edge: little-finger side down,
+    # thumb up; palm: flat, palm down. The wrist stays near the forearm line: a big "fwd" bends the paw into the table.
+    ch.poses["fist_R"] = dict(work, **{"hand.R": {"twist": 90, "fwd": 10}}, **curl, **{"thumb.R": {"out": -45, "fwd": 20}})
+    ch.poses["edge_R"] = dict(work, **{"hand.R": {"twist": 0, "fwd": -8}}, **{"thumb.R": {"out": 35}})
+    ch.poses["palm_R"] = dict(work, **{"hand.R": {"twist": 90, "fwd": -10}}, **{"finger%d.R" % k: {"out": 8 * (k - 1.5)} for k in range(4)},
                               **{"thumb.R": {"out": 30}})
     # Ухо — нос (child frame): A = left paw on the nose tip, right paw on the LEFT ear (across the face)
     nose_L = {"upper_arm.L": {"fwd": 70, "out": -26}, "forearm.L": {"fwd": 118, "out": -36}, "hand.L": {"fwd": 18},
@@ -219,8 +221,8 @@ def build(coll):
     for side in ("L", "R"):
         for k, (base_, tip_) in enumerate(arm[side + "_f"]):
             ch.points["tip%d.%s" % (k, side)] = ("finger%d.%s" % (k, side), tuple(tip_))
-    ring_base = {"upper_arm.R": {"fwd": 36, "out": 20}, "forearm.R": {"fwd": 122, "out": -10}, "hand.R": {"twist": 75, "fwd": -6},
-                 "thumb.R": {"out": 25}, "head": {"fwd": 6, "twist": -6}}
+    ring_base = {"upper_arm.R": {"out": 50, "fwd": 24}, "forearm.R": {"fwd": 100}, "hand.R": {"twist": 75, "fwd": -4},
+                 "thumb.R": {"out": 25}, "head": {"twist": -10, "out": -4}, "look.L": {"out": -16}, "look.R": {"out": 16}}
     ch.poses["ring_base"] = ring_base
     for k in range(4):
         pose = {"finger%d.R" % k: {"out": -42, "fwd": 16}}

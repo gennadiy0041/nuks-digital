@@ -20,7 +20,7 @@ py -3.13 blender/tools/palette.py      # цвета с листа референ
 py -3.13 blender/tools/calibrate.py bear --preview --apply   # подгонка альбедо по рендеру → blender/calib.json
 py -3.13 blender/tools/compare.py one bear --preview --tag iter1 # лист «референс | рендер»
 py -3.13 blender/tools/compare.py all  # blender/out/compare_all.png
-py -3.13 blender/tools/qa.py           # проверка петель, фона, мигания; силуэты 128 px → blender/out/qa.md
+py -3.13 blender/tools/qa.py           # петли, фон, мигание ≤ 2 Гц, читаемость упражнений с 2–3 м; силуэты 128 px → blender/out/qa.md
 py -3.13 blender/tools/export.py       # ассеты в web/public/coaches/<animal>/ + coaches.json
 ```
 
@@ -38,3 +38,28 @@ py -3.13 blender/tools/export.py       # ассеты в web/public/coaches/<ani
 - `out/compare/*.jpg`, `out/compare_all.png`, `out/qa*.{md,png}` — в git; `out/tmp/`, `out/frames/`, `*.blend` — нет.
 
 Размеры реальные: 1 px листа ≈ 1 мм (медвежонок 35 см), персонажи смотрят в −Y, их левая сторона — +X.
+
+## Ассеты для веба
+
+`web/public/coaches/<animal>/`: `still.png` и `still.webp` (1024×1024, прозрачный фон, мягкая контактная тень),
+`avatar.webp` (256×256, голова и плечи, прозрачный фон), для каждой анимации `<ключ>.mp4` (H.264, yuv420p, faststart),
+`<ключ>.webm` (VP9) и `<ключ>.jpg` (постер — первый кадр). Ключи: `idle`, `happy`, `wave`, `explain` и ID упражнений.
+Манифест `web/public/coaches/coaches.json` (схема прежняя):
+
+```json
+"bear": {
+  "name": "Медвежонок", "still": "/coaches/bear/still.webp", "stillSize": [1024, 1024], "avatar": "/coaches/bear/avatar.webp",
+  "animations": {
+    "idle": {"mp4": "...", "webm": "...", "poster": "...", "durationSec": 4.042, "loop": true, "mirrored": false, "exerciseId": null},
+    "NX-MOT-01": {"...": "...", "mirrored": true, "exerciseId": "NX-MOT-01"}
+  },
+  "temporary": false
+}
+```
+
+- Видео 720×720 на фоне `#FFF6EA` (`--kid-card`) — края сливаются с карточкой тренера; петли бесшовные:
+  `<video autoplay muted loop playsinline poster>` с источниками WebM и MP4.
+- `mirrored: true` — тренер показывает зеркально (ребёнок поднимает правую руку — зверушка левую, на экране справа).
+  Незеркальный вид — `transform: scaleX(-1)` на видео.
+- `prefers-reduced-motion`: показывать постер (`poster`) вместо проигрывания.
+- `durationSec` — длина файла (кадры / 24); период петли на кадр короче (первый кадр равен последнему).

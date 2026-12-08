@@ -78,8 +78,8 @@ def build(coll):
         p0 = Vector((math.cos(a) * 0.08, -0.03, 0.2 + math.sin(a) * 0.058))
         hit, nrm = hs.ray(Vector((p0.x, -0.3, p0.z)), (0, 1, 0))
         out = Vector((math.cos(a), 0.0, math.sin(a)))
-        lf = C.leaf("owl_rim%d" % k, 0.024, 0.016, 0.004, curl=0.1, cup=0.1, coll=coll)
-        d = (out * 0.9 + nrm * 0.05).normalized()
+        lf = C.leaf("owl_rim%d" % k, 0.021, 0.017, 0.004, curl=0.25, cup=0.12, coll=coll)
+        d = (out * 0.55 + Vector((0.0, 0.62, 0.0)) - nrm * 0.05).normalized()
         C.apply_matrix(lf, C.orient_matrix(hit - d * 0.008, d, up=nrm))
         C.set_attr_float(lf, "leafrand", rng.random())
         rim.append(lf)
@@ -165,12 +165,18 @@ def build(coll):
     rig.build()
     ch.attach_all()
 
+    ch.poses["stand"] = {}
+    # IK targets in front of the eyes: the wings cover the eyes («Что изменилось?»)
+    for side, (info, parent) in ch.eyes.items():
+        ch.points["eyecover." + side] = ("head", tuple(info["center"] + info["normal"] * 0.03 + Vector((0, 0, -0.004))))
     ch.poses["still"] = {
         "root": {"twist": 20},
         "head": {"twist": 14, "out": -10},
         **look(18, 6),
     }
     ch.avatar_radius = 0.085
+    # the shared idle/happy/wave/explain frame is wider than the body: a wing held out to the side must fit
+    ch.card_width = 1.08
     for s_ in (bs, hs, ds):
         s_.free()
     return ch

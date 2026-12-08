@@ -83,6 +83,16 @@ def resolve(spec, ch):
     return out
 
 
+def frame_bones_of(spec):
+    fb = spec.get("frame_bones")
+    if not fb:
+        return None
+    if spec.get("mirrored"):
+        from .rig import mirror_name
+        fb = [mirror_name(b) for b in fb]
+    return set(fb)
+
+
 def pose_apply(ch, pose):
     """Apply a resolved pose, then solve its IK targets (if any)."""
     ik = pose.get("__ik__")
@@ -165,11 +175,15 @@ def shadow_follow(ch, shadow, keyed, radius):
         shadow.keyframe_insert("scale", frame=frame)
 
 
-def motion_points(ch, coll, keyed, frame_z=None):
+def motion_points(ch, coll, keyed, frame_z=None, frame_bones=None):
+    """Points of the visible parts over all key poses (optionally only parts on `frame_bones`: close-ups)."""
+    objs = list(coll.all_objects)
+    if frame_bones:
+        objs = [o for o in objs if o.parent_bone in frame_bones]
     pts = []
     for frame, pose in keyed:
         pose_apply(ch, pose)
-        pts.append(studio.visible_points(list(coll.all_objects)))
+        pts.append(studio.visible_points(objs))
     import numpy as np
     p = np.concatenate(pts)
     if frame_z:
@@ -186,7 +200,7 @@ def card_points(ch, coll):
     lo = p.min(axis=0)
     hi = p.max(axis=0)
     h = hi[2] - lo[2]
-    w = max(hi[0] - lo[0], h * 0.62)
+    w = max(hi[0] - lo[0], h * getattr(ch, "card_width", 0.62))   # wider for coaches whose wings go out sideways
     cx = (hi[0] + lo[0]) / 2
     cy = (hi[1] + lo[1]) / 2
     box = []
@@ -234,11 +248,12 @@ def add_props(spec, ch, coll):
                 bone = ch.rig.obj.data.bones["hand." + side]
                 tip = _V(bone.tail_local)
                 d = (_V(bone.tail_local) - _V(bone.head_local)).normalized()
-                body = core.sweep("prop_marker_%s" % side, [tip - d * 0.012, tip + d * 0.016], [0.0042, 0.0042], sides=12, samples=4,
+                # the nib sits just past the paw tip (the IK target), so what it draws follows the keyed path
+                body = core.sweep("prop_marker_%s" % side, [tip - d * 0.022, tip + d * 0.004], [0.0042, 0.0042], sides=12, samples=4,
                                   coll=coll, cap_rings=2)
                 M.assign(body, M.felt("prop_marker_" + side, col, bump=0.1, fibre=0.3))
                 ch.rig.attach(body, "hand." + side)
-                nib = core.blob("prop_nib_%s" % side, (0.0022, 0.0022, 0.0022), loc=tip + d * 0.0185, coll=coll)
+                nib = core.blob("prop_nib_%s" % side, (0.0022, 0.0022, 0.0022), loc=tip + d * 0.0062, coll=coll)
                 M.assign(nib, M.flat("prop_nib", "#3b3b3b"))
                 ch.rig.attach(nib, "hand." + side)
         elif kind == "paper":
@@ -292,6 +307,51 @@ def add_props(spec, ch, coll):
     return made
 
 
+def add_traces(spec, ch, coll, last):
+    """Felt-pen lines under the markers (props: {"type": "marker", "trace": true} + a paper sheet): the nib path
+    over the whole loop, already on the paper at frame 1, so the shape to draw reads from across the room and
+    the paws trace over it. Needs the baked action, so it runs after bake_keys."""
+    import bmesh
+    props = spec.get("props", [])
+    paper = next((p for p in props if p["type"] == "paper"), None)
+    marker = next((p for p in props if p["type"] == "marker" and p.get("trace")), None)
+    if not (paper and marker):
+        return
+    sc = bpy.context.scene
+    z = paper["height"] * ch.height + 0.0019
+    w = marker.get("trace_width", 0.0034) / 2
+    paper_rgb = core.hex_rgb("#fbf6ee")
+    for side, col in (("L", marker.get("color_l", "#4f8fc0")), ("R", marker.get("color_r", "#d9534f"))):
+        nib = bpy.data.objects["prop_nib_%s" % side]
+        # the blob's vertices carry its position (object origin at the armature origin): follow the nib's centre
+        centre = sum((v.co for v in nib.data.vertices), Vector()) / max(1, len(nib.data.vertices))
+        pts = []
+        for f in range(1, last):            # frame `last` repeats frame 1
+            sc.frame_set(f)
+            p = nib.matrix_world @ centre
+            pts.append(Vector((p.x, p.y, z)))
+        n = len(pts)
+        bm = bmesh.new()
+        ring = []
+        for i in range(n):
+            t = pts[(i + 1) % n] - pts[i - 1]
+            t.z = 0.0
+            t = t.normalized() if t.length > 1e-9 else Vector((1.0, 0.0, 0.0))
+            s = Vector((-t.y, t.x, 0.0))
+            ring.append((bm.verts.new(pts[i] + s * w), bm.verts.new(pts[i] - s * w)))
+        for i in range(n):
+            a, b = ring[i], ring[(i + 1) % n]
+            bm.faces.new((a[0], a[1], b[1], b[0]))
+        me = bpy.data.meshes.new("prop_trace_" + side)
+        bm.to_mesh(me)
+        bm.free()
+        ob = bpy.data.objects.new("prop_trace_" + side, me)
+        coll.objects.link(ob)
+        ink = "#%02x%02x%02x" % tuple(int(round((c * 0.8 + q * 0.2) * 255)) for c, q in zip(core.hex_rgb(col), paper_rgb))
+        M.assign(ob, M.flat("prop_trace_" + side, ink, rough=0.95))
+    sc.frame_set(1)
+
+
 def run(args):
     """Render one or more animations of one coach in a single Blender session.
     The scene is built once (EEVEE compiles its shaders once, ~2 min); between animations only the
@@ -329,11 +389,12 @@ def run(args):
         if spec.get("framing", "card") == "card":
             pts = card_points(ch, coll)
         else:
-            pts = motion_points(ch, coll, keyed, spec.get("frame_z"))
+            pts = motion_points(ch, coll, keyed, spec.get("frame_z"), frame_bones_of(spec))
         add_props(spec, ch, coll)
         studio.frame(cam, pts, direction=spec.get("camera_dir", (0.0, -1.0, 0.12)), fill=spec.get("fill", 0.9))
         bake_keys(ch, keyed, spec)
         shadow_follow(ch, shadow, keyed, spec.get("shadow_r", 0.5) * ch.height)
+        add_traces(spec, ch, coll, last)
         sc.frame_start = 1
         sc.frame_end = last
         if args.frames:
@@ -344,6 +405,8 @@ def run(args):
         for f in os.listdir(out_dir):
             if f.endswith(".png"):
                 os.remove(os.path.join(out_dir, f))
+        if os.path.exists(os.path.join(out_dir, SOFT_MARK)):
+            os.remove(os.path.join(out_dir, SOFT_MARK))
         sc.render.filepath = os.path.join(out_dir, "")
         sc.render.use_file_extension = True
         log("render %s/%s frames %d-%d" % (name, anim_id, sc.frame_start, sc.frame_end))
@@ -352,14 +415,73 @@ def run(args):
         if args.save_blend:
             bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "tmp", "%s_%s.blend" % (name, anim_id)))
         if not args.no_encode and not args.frames:
-            base = os.path.join(OUT, "tmp", "video", name, anim_id)
-            encode(out_dir, last, base, fps)
-            meta = {"durationSec": round((last - 1) / fps, 3), "frames": last, "fps": fps, "loop": spec.get("loop", True),
-                    "mirrored": bool(spec.get("mirrored")), "exerciseId": spec.get("exerciseId"), "title": spec.get("title")}
-            with open(base + ".json", "w", encoding="utf-8") as fh:
-                json.dump(meta, fh, ensure_ascii=False, indent=1)
-            log("encoded", base)
+            finish(name, anim_id, spec, out_dir, last)
     log("all done in %.0fs" % (time.time() - t_all))
+
+
+SOFT_MARK = "softened.txt"
+
+
+def soften_frames(frames_dir, feather):
+    """Close-ups fill the frame edge to edge; fade the outer `feather` (share of the width) into the card colour
+    so the video still melts into the kid card (#FFF6EA) like the full-figure loops. Runs once per render
+    (a marker file keeps it from being applied twice)."""
+    import numpy as np
+    mark = os.path.join(frames_dir, SOFT_MARK)
+    if os.path.exists(mark):
+        return
+    files = sorted(f for f in os.listdir(frames_dir) if f.endswith(".png"))
+    if not files:
+        return
+    mask = None
+    card = np.array(core.hex_rgb(studio.CARD_BG), dtype=np.float32)
+    for f in files:
+        p = os.path.join(frames_dir, f)
+        img = bpy.data.images.load(p)
+        img.colorspace_settings.name = 'Non-Color'          # raw 8-bit sRGB values, no transform
+        w, h = img.size
+        if mask is None:
+            fx = np.minimum(np.arange(w), np.arange(w)[::-1]).astype(np.float32)
+            fy = np.minimum(np.arange(h), np.arange(h)[::-1]).astype(np.float32)
+            t = np.clip(np.minimum(fx[None, :], fy[:, None]) / (feather * w), 0.0, 1.0)
+            mask = (t * t * (3.0 - 2.0 * t))[..., None]
+        px = np.empty(w * h * 4, dtype=np.float32)
+        img.pixels.foreach_get(px)
+        px = px.reshape(h, w, 4)
+        px[..., :3] = px[..., :3] * mask + card * (1.0 - mask)
+        px[..., 3] = 1.0
+        img.pixels.foreach_set(px.ravel())
+        img.filepath_raw = p
+        img.file_format = 'PNG'
+        img.save()
+        bpy.data.images.remove(img)
+    with open(mark, "w") as fh:
+        fh.write("feather %.3f\n" % feather)
+
+
+def finish(name, anim_id, spec, out_dir, last):
+    """Soft edges (if the spec asks for them), encode MP4/WebM/poster and write the meta JSON."""
+    fps = spec.get("fps", 24)
+    if spec.get("soft_edges"):
+        soften_frames(out_dir, spec["soft_edges"])
+    base = os.path.join(OUT, "tmp", "video", name, anim_id)
+    encode(out_dir, last, base, fps)
+    meta = {"durationSec": round((last - 1) / fps, 3), "frames": last, "fps": fps, "loop": spec.get("loop", True),
+            "mirrored": bool(spec.get("mirrored")), "exerciseId": spec.get("exerciseId"), "title": spec.get("title")}
+    with open(base + ".json", "w", encoding="utf-8") as fh:
+        json.dump(meta, fh, ensure_ascii=False, indent=1)
+    log("encoded", base)
+
+
+def reencode(args):
+    """Re-encode already rendered frames, e.g. to add soft edges to a loop rendered without them:
+    encode <coach> <anim_id> ... (frames softened once keep their edges; a new feather needs a re-render)."""
+    name = args.names[0]
+    for anim_id in args.names[1:]:
+        spec = load_spec(anim_id, name)
+        out_dir = os.path.join(OUT, "frames", name, anim_id)
+        last = len([f for f in os.listdir(out_dir) if f.endswith(".png")])
+        finish(name, anim_id, spec, out_dir, last)
 
 
 def posecheck(args):
@@ -377,7 +499,7 @@ def posecheck(args):
     if spec.get("framing", "card") == "card":
         pts = card_points(ch, coll)
     else:
-        pts = motion_points(ch, coll, keyed, spec.get("frame_z"))
+        pts = motion_points(ch, coll, keyed, spec.get("frame_z"), frame_bones_of(spec))
     add_props(spec, ch, coll)
     studio.frame(cam, pts, direction=spec.get("camera_dir", (0.0, -1.0, 0.12)), fill=spec.get("fill", 0.9))
     studio.cycles_still(sc, res=args.res or 360, samples=args.samples or 24, transparent=False)
@@ -385,6 +507,9 @@ def posecheck(args):
     bgn.inputs["Color"].default_value = core.lin("#FFF6EA")
     out_dir = os.path.join(OUT, "tmp", "poses", name + "_" + anim_id)
     os.makedirs(out_dir, exist_ok=True)
+    for f in os.listdir(out_dir):
+        if f.startswith("k") and f.endswith(".png"):
+            os.remove(os.path.join(out_dir, f))
     paths = []
     for i, (frame, pose) in enumerate(keyed):
         pose_apply(ch, pose)

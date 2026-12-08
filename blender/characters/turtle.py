@@ -16,9 +16,9 @@ NAME = "turtle"
 HEIGHT = 0.193
 SKIN = dict(fuzz_density=330000.0, fuzz_len=0.0009)
 
-SHELL_C = Vector((0.0, 0.014, 0.04))
-SHELL_R = Vector((0.086, 0.1, 0.152))
-RIM_Z = 0.044
+SHELL_C = Vector((0.0, 0.016, 0.036))
+SHELL_R = Vector((0.097, 0.113, 0.163))
+RIM_Z = 0.041
 
 
 def _plate_dirs():
@@ -97,13 +97,13 @@ def build(coll):
     ch.felt(plastron, "body", "plastron", fuzz_density=400000.0, fuzz_len=0.0012)
 
     # ---------------------------------------------------------------- neck and head
-    neck_a = Vector((0.0, -0.062, 0.064))
-    neck_b = Vector((0.0, -0.122, 0.12))
+    neck_a = Vector((0.0, -0.07, 0.062))
+    neck_b = Vector((0.0, -0.133, 0.122))
     neck = C.sweep("turtle_neck", [neck_a, (neck_a + neck_b) / 2 + Vector((0, 0.004, -0.004)), neck_b], [0.027, 0.025, 0.024],
                    sides=18, samples=10, coll=coll, cap_rings=5)
     C.lumpify(neck, 0.0008, 60.0, 4)
     ch.felt(neck, "neck", "head", palette_key="leg", mat="turtle.head", **SKIN)
-    hc = Vector((0.0, -0.14, 0.148))
+    hc = Vector((0.0, -0.152, 0.151))
     head = C.meta("turtle_head", [
         {"type": "ELLIPSOID", "co": hc, "r": 0.043, "size": (1.08, 1.0, 0.96)},
         {"co": hc + Vector((0.0, -0.014, -0.016)), "r": 0.03},
@@ -111,11 +111,9 @@ def build(coll):
     ch.felt(head, "head", "head", palette_key="leg", mat="turtle.head", **SKIN)
     hs = Surface(head)
     bp, bn = hs.ray((0.0, -0.3, 0.14), (0, 1, 0))
-    beak = C.meta("turtle_beak", [
-        {"type": "ELLIPSOID", "co": bp + Vector((0, 0.006, 0.002)), "r": 0.014, "size": (1.25, 1.0, 0.85)},
-        {"type": "ELLIPSOID", "co": bp + Vector((0, -0.006, -0.002)), "r": 0.009, "size": (1.0, 1.0, 0.85)},
-        {"co": bp + Vector((0, -0.012, -0.006)), "r": 0.0045},
-    ], res=0.0007, coll=coll, seed=7)
+    # small pointed upper beak (hooked down), not a round nose
+    beak = C.sweep("turtle_beak", [bp + Vector((0, 0.008, 0.004)), bp + Vector((0, -0.006, 0.001)), bp + Vector((0, -0.016, -0.006))],
+                   [0.0145, 0.0098, 0.0028], sides=18, samples=14, flat=0.72, up=(1, 0, 0), coll=coll, cap_rings=4)
     ch.felt(beak, "head", "beak", fuzz_density=150000.0, fuzz_len=0.0008, sheen=0.4)
     mpts = [hs.ray((x, -0.3, z), (0, 1, 0), lift=0.0006)[0] for x, z in ((-0.032, 0.137), (-0.019, 0.129), (0.0, 0.1255), (0.019, 0.129), (0.032, 0.137))]
     ch.part(Pt.mouth(coll, "turtle_mouth", mpts, thick=0.0011), "head")
@@ -130,9 +128,9 @@ def build(coll):
     legs = {}
     for s, side in ((1, "L"), (-1, "R")):
         for fb, (yy, upname, lowname) in (("front", (-0.058, "upper_arm", "forearm")), ("back", (0.074, "thigh", "shin"))):
-            top = Vector((s * 0.056, yy, 0.066))
-            knee = Vector((s * 0.066, yy - 0.004, 0.033))
-            foot = Vector((s * 0.068, yy - 0.006, 0.0))
+            top = Vector((s * 0.061, yy * 1.1, 0.064))
+            knee = Vector((s * 0.071, yy * 1.1 - 0.004, 0.032))
+            foot = Vector((s * 0.073, yy * 1.1 - 0.006, 0.0))
             legs[(side, fb)] = (top, knee, foot, upname, lowname)
             up = C.sweep("turtle_%s_up.%s" % (fb, side), [top, knee], [0.026, 0.027], sides=18, samples=8, coll=coll, cap_rings=5)
             C.lumpify(up, 0.0009, 60.0, 10 + s)

@@ -1,0 +1,8 @@
+# The root .gitignore ignores every `out/` directory. Re-include blender/out: comparison sheets and QA reports
+# live there. Heavy renders (frames, temporary stills/videos, .blend) stay out of git.
+!out/
+out/frames/
+out/tmp/
+*.blend
+*.blend1
+__pycache__/

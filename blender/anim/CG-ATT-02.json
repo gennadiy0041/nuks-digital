@@ -1,0 +1,26 @@
+{
+  "id": "CG-ATT-02",
+  "exerciseId": "CG-ATT-02",
+  "title": "Сортировка по правилу: лиса-ведущая показывает то в одну, то в другую сторону",
+  "coach": "fox",
+  "duration": 4.0,
+  "fps": 24,
+  "loop": true,
+  "mirrored": false,
+  "base": "stand",
+  "framing": "card",
+  "keys": [
+    {"t": 0.0, "pose": {}},
+    {"t": 0.5, "pose": {"upper_arm.L": {"out": 58, "fwd": 40}, "forearm.L": {"fwd": 10}, "head": {"twist": 18}, "torso": {"twist": 6},
+                        "look.L": {"out": 12}, "look.R": {"out": -12}, "tail1": {"out": 6}}},
+    {"t": 1.3, "pose": {"upper_arm.L": {"out": 60, "fwd": 42}, "forearm.L": {"fwd": 8}, "head": {"twist": 18}, "torso": {"twist": 6},
+                        "look.L": {"out": 12}, "look.R": {"out": -12}, "tail1": {"out": 6}}},
+    {"t": 2.0, "pose": {"head": {"fwd": -3}}},
+    {"t": 2.5, "pose": {"upper_arm.R": {"out": 58, "fwd": 40}, "forearm.R": {"fwd": 10}, "head": {"twist": -18}, "torso": {"twist": -6},
+                        "look.L": {"out": -12}, "look.R": {"out": 12}, "tail1": {"out": -6}}},
+    {"t": 3.3, "pose": {"upper_arm.R": {"out": 60, "fwd": 42}, "forearm.R": {"fwd": 8}, "head": {"twist": -18}, "torso": {"twist": -6},
+                        "look.L": {"out": -12}, "look.R": {"out": 12}, "tail1": {"out": -6}}},
+    {"t": 4.0, "same_as": 0}
+  ],
+  "blinks": [2.1]
+}

@@ -1,0 +1,49 @@
+{
+  "id": "explain",
+  "title": "Смотри: показать лапкой в сторону задания",
+  "duration": 2.0,
+  "fps": 24,
+  "loop": true,
+  "mirrored": false,
+  "base": "stand",
+  "framing": "card",
+  "keys": [
+    {"t": 0.0, "pose": {}},
+    {"t": 0.45, "pose": {"upper_arm.L": {"out": 62, "fwd": 42}, "forearm.L": {"fwd": 8, "out": 6}, "hand.L": {"fwd": -10},
+                         "head": {"twist": 18, "out": 3}, "torso": {"twist": 6}, "look.L": {"out": 12}, "look.R": {"out": -12}}},
+    {"t": 1.05, "pose": {"upper_arm.L": {"out": 64, "fwd": 44}, "forearm.L": {"fwd": 6, "out": 6}, "hand.L": {"fwd": -12},
+                         "head": {"twist": 18, "out": 3}, "torso": {"twist": 6}, "look.L": {"out": 12}, "look.R": {"out": -12}}},
+    {"t": 1.45, "pose": {"upper_arm.L": {"out": 60, "fwd": 42}, "forearm.L": {"fwd": 10}, "head": {"twist": 0, "fwd": -3}}},
+    {"t": 2.0, "same_as": 0}
+  ],
+  "blinks": [1.7],
+  "chars": {
+    "owl": {"extra": [{}, {"wing.L": {"out": 62}}, {"wing.L": {"out": 64}}, {"wing.L": {"out": 40}}, {}]},
+    "turtle": {
+      "keys": [
+        {"t": 0.0, "pose": {}},
+        {"t": 0.45, "pose": {"upper_arm.L": {"fwd": 40, "out": 30}, "neck": {"up": 6}, "head": {"twist": 24},
+                             "look.L": {"out": 12}, "look.R": {"out": -12}}},
+        {"t": 1.05, "pose": {"upper_arm.L": {"fwd": 42, "out": 32}, "neck": {"up": 6}, "head": {"twist": 24},
+                             "look.L": {"out": 12}, "look.R": {"out": -12}}},
+        {"t": 1.45, "pose": {"upper_arm.L": {"fwd": 20, "out": 10}, "head": {"twist": 0}}},
+        {"t": 2.0, "same_as": 0}
+      ]
+    },
+    "firefly": {
+      "keys": [
+        {"t": 0.0, "pose": {}},
+        {"t": 0.45, "pose": {"body": {"twist": 22}, "head": {"twist": 10}, "antenna.L": {"fwd": 25, "out": 15}, "leg0.L": {"out": 70, "fwd": 50}}},
+        {"t": 1.05, "pose": {"body": {"twist": 22}, "head": {"twist": 10}, "antenna.L": {"fwd": 25, "out": 15}, "leg0.L": {"out": 72, "fwd": 52}}},
+        {"t": 1.45, "pose": {"body": {"twist": 4}, "head": {"twist": 0}}},
+        {"t": 2.0, "same_as": 0}
+      ],
+      "osc": [
+        {"bone": "wing0.L", "channel": "out", "amp": 18, "freq": 3, "phase": 0.0},
+        {"bone": "wing0.R", "channel": "out", "amp": 18, "freq": 3, "phase": 0.0},
+        {"bone": "wing1.L", "channel": "out", "amp": 15, "freq": 3, "phase": 0.12},
+        {"bone": "wing1.R", "channel": "out", "amp": 15, "freq": 3, "phase": 0.12}
+      ]
+    }
+  }
+}

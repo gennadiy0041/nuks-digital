@@ -1,0 +1,50 @@
+{
+  "id": "wave",
+  "title": "Привет / пока: помахать лапкой",
+  "duration": 2.0,
+  "fps": 24,
+  "loop": true,
+  "mirrored": false,
+  "base": "stand",
+  "framing": "card",
+  "keys": [
+    {"t": 0.0, "pose": {}},
+    {"t": 0.35, "pose": {"upper_arm.L": {"out": 128, "fwd": 18}, "forearm.L": {"out": -12}, "head": {"out": -5}, "torso": {"out": -2}}},
+    {"t": 0.65, "pose": {"upper_arm.L": {"out": 128, "fwd": 18}, "forearm.L": {"out": -42}, "hand.L": {"out": -15}, "head": {"out": -6}, "torso": {"out": -2}}},
+    {"t": 0.95, "pose": {"upper_arm.L": {"out": 128, "fwd": 18}, "forearm.L": {"out": 14}, "hand.L": {"out": 10}, "head": {"out": -5}, "torso": {"out": -2}}},
+    {"t": 1.25, "pose": {"upper_arm.L": {"out": 128, "fwd": 18}, "forearm.L": {"out": -42}, "hand.L": {"out": -15}, "head": {"out": -6}, "torso": {"out": -2}}},
+    {"t": 1.55, "pose": {"upper_arm.L": {"out": 120, "fwd": 18}, "forearm.L": {"out": 0}, "head": {"out": -3}}},
+    {"t": 2.0, "same_as": 0}
+  ],
+  "blinks": [1.7],
+  "chars": {
+    "owl": {"extra": [{}, {"wing.L": {"out": 70}}, {"wing.L": {"out": 90}}, {"wing.L": {"out": 55}}, {"wing.L": {"out": 90}}, {"wing.L": {"out": 40}}, {}]},
+    "turtle": {
+      "keys": [
+        {"t": 0.0, "pose": {}},
+        {"t": 0.35, "pose": {"upper_arm.L": {"fwd": 55, "out": 25}, "forearm.L": {"fwd": 20}, "head": {"twist": 8, "up": 6}}},
+        {"t": 0.65, "pose": {"upper_arm.L": {"fwd": 55, "out": 40}, "forearm.L": {"fwd": 30}, "head": {"twist": 8, "up": 6}}},
+        {"t": 0.95, "pose": {"upper_arm.L": {"fwd": 55, "out": 12}, "forearm.L": {"fwd": 10}, "head": {"twist": 8, "up": 6}}},
+        {"t": 1.25, "pose": {"upper_arm.L": {"fwd": 55, "out": 40}, "forearm.L": {"fwd": 30}, "head": {"twist": 8, "up": 6}}},
+        {"t": 1.55, "pose": {"upper_arm.L": {"fwd": 30, "out": 10}, "head": {"twist": 4}}},
+        {"t": 2.0, "same_as": 0}
+      ]
+    },
+    "firefly": {
+      "keys": [
+        {"t": 0.0, "pose": {}},
+        {"t": 0.5, "pose": {"root": {"loc_h": [0, 0, 0.05]}, "body": {"out": -8}, "head": {"out": 8}, "leg0.L": {"out": 60, "fwd": 40}}},
+        {"t": 0.8, "pose": {"root": {"loc_h": [0, 0, 0.06]}, "body": {"out": -8}, "head": {"out": 8}, "leg0.L": {"out": 85, "fwd": 40}}},
+        {"t": 1.1, "pose": {"root": {"loc_h": [0, 0, 0.06]}, "body": {"out": -8}, "head": {"out": 8}, "leg0.L": {"out": 50, "fwd": 40}}},
+        {"t": 1.4, "pose": {"root": {"loc_h": [0, 0, 0.05]}, "body": {"out": -6}, "head": {"out": 6}, "leg0.L": {"out": 85, "fwd": 40}}},
+        {"t": 2.0, "same_as": 0}
+      ],
+      "osc": [
+        {"bone": "wing0.L", "channel": "out", "amp": 18, "freq": 3, "phase": 0.0},
+        {"bone": "wing0.R", "channel": "out", "amp": 18, "freq": 3, "phase": 0.0},
+        {"bone": "wing1.L", "channel": "out", "amp": 15, "freq": 3, "phase": 0.12},
+        {"bone": "wing1.R", "channel": "out", "amp": 15, "freq": 3, "phase": 0.12}
+      ]
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "CG-MEM-02",
+  "exerciseId": "CG-MEM-02",
+  "title": "Что изменилось?: сова-ведущая смотрит, закрывает глаза крыльями и снова смотрит",
+  "coach": "owl",
+  "duration": 4.0,
+  "fps": 24,
+  "loop": true,
+  "mirrored": false,
+  "base": "stand",
+  "framing": "card",
+  "keys": [
+    {"t": 0.0, "pose": {}},
+    {"t": 0.8, "pose": {"head": {"fwd": 8}, "look.L": {"up": -10}, "look.R": {"up": -10}}},
+    {"t": 1.3, "pose": {"head": {"fwd": 4}, "wing.L": {"out": 112, "fwd": 70}, "wing.R": {"out": 112, "fwd": 70},
+                        "eye.L": {"scale": [1.0, 0.12, 1.0]}, "eye.R": {"scale": [1.0, 0.12, 1.0]}}},
+    {"t": 2.4, "pose": {"head": {"fwd": 4}, "wing.L": {"out": 112, "fwd": 70}, "wing.R": {"out": 112, "fwd": 70},
+                        "eye.L": {"scale": [1.0, 0.12, 1.0]}, "eye.R": {"scale": [1.0, 0.12, 1.0]}}},
+    {"t": 2.9, "pose": {"head": {"fwd": -4, "out": 6}, "wing.L": {"out": 20}, "wing.R": {"out": 20}}},
+    {"t": 3.4, "pose": {"head": {"fwd": -2, "out": 6, "twist": 8}}},
+    {"t": 4.0, "same_as": 0}
+  ],
+  "blinks": []
+}

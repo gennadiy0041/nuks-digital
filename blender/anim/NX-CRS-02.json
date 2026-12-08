@@ -1,0 +1,151 @@
+{
+ "id": "NX-CRS-02",
+ "exerciseId": "NX-CRS-02",
+ "title": "Перекрёстное ползание: правая рука и левое колено, затем левая рука и правое колено",
+ "coach": "turtle",
+ "duration": 2.4,
+ "fps": 24,
+ "loop": true,
+ "mirrored": true,
+ "base": "stand",
+ "framing": "motion",
+ "fill": 0.78,
+ "camera_dir": [
+  0.95,
+  -1.0,
+  0.35
+ ],
+ "props": [
+  {
+   "type": "tape",
+   "length": 1.0,
+   "width": 0.16,
+   "y": 0.0,
+   "color": "#e8d3b4",
+   "marks": 0.06,
+   "speed": 0.05
+  }
+ ],
+ "_note": "Ползание на месте по «дорожке»: диагональные пары лап (правая передняя + левая задняя, затем наоборот). Позы для тела ребёнка, скрипт зеркалит.",
+ "keys": [
+  {
+   "t": 0.0,
+   "pose": {
+    "upper_arm.R": {
+     "fwd": 22
+    },
+    "forearm.R": {
+     "fwd": -8
+    },
+    "thigh.L": {
+     "fwd": 22
+    },
+    "shin.L": {
+     "fwd": -8
+    },
+    "upper_arm.L": {
+     "fwd": -18
+    },
+    "thigh.R": {
+     "fwd": -18
+    },
+    "body": {
+     "out": 1.5
+    },
+    "head": {
+     "twist": -4
+    }
+   }
+  },
+  {
+   "t": 0.6,
+   "pose": {
+    "upper_arm.L": {
+     "fwd": 4
+    },
+    "forearm.L": {
+     "fwd": -34
+    },
+    "thigh.R": {
+     "fwd": 4
+    },
+    "shin.R": {
+     "fwd": -34
+    },
+    "body": {
+     "loc": [
+      0,
+      0,
+      0.002
+     ]
+    },
+    "head": {
+     "twist": 0
+    }
+   }
+  },
+  {
+   "t": 1.2,
+   "pose": {
+    "upper_arm.L": {
+     "fwd": 22
+    },
+    "forearm.L": {
+     "fwd": -8
+    },
+    "thigh.R": {
+     "fwd": 22
+    },
+    "shin.R": {
+     "fwd": -8
+    },
+    "upper_arm.R": {
+     "fwd": -18
+    },
+    "thigh.L": {
+     "fwd": -18
+    },
+    "body": {
+     "out": -1.5
+    },
+    "head": {
+     "twist": 4
+    }
+   }
+  },
+  {
+   "t": 1.8,
+   "pose": {
+    "upper_arm.R": {
+     "fwd": 4
+    },
+    "forearm.R": {
+     "fwd": -34
+    },
+    "thigh.L": {
+     "fwd": 4
+    },
+    "shin.L": {
+     "fwd": -34
+    },
+    "body": {
+     "loc": [
+      0,
+      0,
+      0.002
+     ]
+    },
+    "head": {
+     "twist": 0
+    }
+   }
+  },
+  {
+   "t": 2.4,
+   "same_as": 0
+  }
+ ],
+ "blinks": [
+  1.5
+ ]
+}

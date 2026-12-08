@@ -1,6 +1,5 @@
 import "server-only";
 import {
-  CATALOG,
   DOMAIN_CODES,
   STOP_REASONS,
   exerciseText,
@@ -202,7 +201,7 @@ export interface ParentReport {
   better: DomainCode[];
   working: DomainCode[];
   stops: { exercise: string; reason: GentleStopReason; at: string; demo: boolean }[];
-  /** Только упражнения с homeSafe = true (решают специалисты и авторы методики). */
+  /** Активные задания домой ребёнка (только упражнения, которые центр разрешил давать домой). */
   home: { id: string; name: string; demo: boolean }[];
 }
 
@@ -210,19 +209,38 @@ function isDemoExercise(ex: { status: string }): boolean {
   return ex.status !== "approved";
 }
 
+/** Отчёт для родителя по ребёнку специалиста (доступ проверяется здесь). */
 export async function getParentReport(ctx: AuthContext, childId: string, period: ReportPeriod) {
   const child = await getAccessibleChild(ctx, childId);
+  const report = await buildParentReport(child, ctx.org.name, period);
+  return { child, report };
+}
+
+/**
+ * Сборка отчёта для родителя БЕЗ проверки доступа — вызывать только после неё:
+ * кабинет специалиста (getParentReport), кабинет родителя (getGuardedChild), PDF.
+ */
+export async function buildParentReport(
+  child: { id: string; displayName: string; specialistId: string | null; organizationId: string },
+  centerName: string,
+  period: ReportPeriod,
+): Promise<ParentReport> {
   const now = new Date();
   const from = period === "all" ? null : new Date(now.getTime() - period * 24 * 60 * 60 * 1000);
 
-  const [{ points, lessons }, specialistRow] = await Promise.all([
+  const [{ points, lessons }, specialistRow, homeTasks] = await Promise.all([
     loadSeries(child.id),
     child.specialistId
       ? prisma.member.findFirst({
-          where: { id: child.specialistId, organizationId: ctx.org.id },
+          where: { id: child.specialistId, organizationId: child.organizationId },
           select: { title: true, user: { select: { name: true } } },
         })
       : Promise.resolve(null),
+    prisma.homeTask.findMany({
+      where: { childId: child.id, active: true },
+      orderBy: { createdAt: "asc" },
+      select: { exerciseId: true },
+    }),
   ]);
 
   const inPeriod = lessons.filter((l) => {
@@ -268,7 +286,7 @@ export async function getParentReport(ctx: AuthContext, childId: string, period:
 
   const report: ParentReport = {
     childName: child.displayName,
-    centerName: ctx.org.name,
+    centerName,
     specialist: specialistRow ? { name: specialistRow.user.name, title: specialistRow.title } : null,
     period,
     from: from?.toISOString() ?? null,
@@ -280,11 +298,11 @@ export async function getParentReport(ctx: AuthContext, childId: string, period:
     better,
     working: last ? priorityDomains(last.levels, 2) : [],
     stops,
-    home: CATALOG.filter((ex) => ex.homeSafe && !isManual(ex)).map((ex) => ({
-      id: ex.id,
-      name: exerciseText(ex).name,
-      demo: isDemoExercise(ex),
-    })),
+    // Задания домой, которые специалист назначил ребёнку (только упражнения, разрешённые центром для дома).
+    home: homeTasks
+      .map((t) => getExercise(t.exerciseId))
+      .filter((ex): ex is NonNullable<typeof ex> => !!ex && !isManual(ex))
+      .map((ex) => ({ id: ex.id, name: exerciseText(ex).name, demo: isDemoExercise(ex) })),
   };
-  return { child, report };
+  return report;
 }

@@ -29,14 +29,15 @@ class Character:
         self.attach_list.append((ob, bone))
         return ob
 
-    def felt(self, ob, bone, key, fuzz_density=420000.0, fuzz_len=0.0028, seed=0, palette_key=None, **kw):
-        """Assign felt from the palette (calibrated) + fibres, register for attachment."""
+    def felt(self, ob, bone, key, fuzz_density=420000.0, fuzz_len=0.0028, seed=0, palette_key=None, mat=None, **kw):
+        """Assign felt from the palette (calibrated) + fibres, register for attachment.
+        Parts sharing a palette key share one material; pass `mat` for a separate one (own colour regions)."""
         pk = palette_key or key
         if pk.startswith("#"):
-            mat_name = "%s.%s" % (self.name, key)
+            mat_name = mat or "%s.%s" % (self.name, key)
             color = pk
         else:
-            mat_name = "%s.%s" % (self.name, pk)
+            mat_name = mat or "%s.%s" % (self.name, pk)
             color = col(self.name, pk, mat_name)
         Pt.felt_part(ob, color, mat_name, fuzz_density=fuzz_density, fuzz_len=fuzz_len, seed=seed, **kw)
         return self.part(ob, bone)

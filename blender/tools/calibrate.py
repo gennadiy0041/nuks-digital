@@ -70,11 +70,17 @@ def main():
             print("%-22s (too few pixels: %d)" % (mat, n))
             continue
         px = img[..., :3][m]
+        target = np.array(hex_to_rgb(pal[ch][key]), dtype=np.float64)
+        # keep the half of the pixels closest in chromaticity to the target: rejects colour regions
+        # painted into the same material (face masks, bibs, tail tips) and stray highlights
+        chrom = px / np.maximum(px.sum(axis=1, keepdims=True), 1.0)
+        tchrom = target / max(target.sum(), 1.0)
+        dist = np.linalg.norm(chrom - tchrom, axis=1)
+        px = px[dist <= np.percentile(dist, 50)]
         lum = px @ np.array([0.2126, 0.7152, 0.0722])
         lo, hi = np.percentile(lum, [35, 85])
         sel = px[(lum >= lo) & (lum <= hi)]
         rend = sel.mean(axis=0)
-        target = np.array(hex_to_rgb(pal[ch][key]), dtype=np.float64)
         f = to_lin(target) / np.maximum(to_lin(rend), 1e-4)
         f = np.clip(f, 0.35, 2.8) ** a.damp
         old = np.array(cal.get(mat, [1.0, 1.0, 1.0]))

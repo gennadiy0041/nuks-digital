@@ -116,10 +116,36 @@ def _felt_bump(b, coords, strength, fibre=1.0, distance=0.0006):
     return bump, wv
 
 
+def _region_mask(b, ellipsoids, soft=0.12):
+    """1 inside the union of ellipsoids [(center, radii), ...] given in object space, soft edge."""
+    tc = b.n("ShaderNodeTexCoord")
+    best = None
+    for c, r in ellipsoids:
+        sub = b.n("ShaderNodeVectorMath", _operation='SUBTRACT')
+        b.link(tc.outputs["Object"], sub.inputs[0])
+        sub.inputs[1].default_value = tuple(c)
+        div = b.n("ShaderNodeVectorMath", _operation='DIVIDE')
+        b.link(sub.outputs[0], div.inputs[0])
+        div.inputs[1].default_value = tuple(r)
+        dot = b.n("ShaderNodeVectorMath", _operation='DOT_PRODUCT')
+        b.link(div.outputs[0], dot.inputs[0])
+        b.link(div.outputs[0], dot.inputs[1])
+        d = dot.outputs["Value"]
+        best = d if best is None else b.math('MINIMUM', best, d).outputs[0]
+    # wobbly hand-cut edge
+    nz = b.n("ShaderNodeTexNoise", Scale=180.0, Detail=2.0)
+    b.link(tc.outputs["Object"], nz.inputs["Vector"])
+    edge = b.math('ADD', best, b.math('MULTIPLY', b.math('SUBTRACT', nz.outputs["Fac"], 0.5), 0.18))
+    mr = b.n("ShaderNodeMapRange", **{"From Min": 1.0 - soft, "From Max": 1.0 + soft, "To Min": 1.0, "To Max": 0.0})
+    b.link(edge, mr.inputs["Value"])
+    return mr.outputs["Result"]
+
+
 def felt(name, color, rough=0.92, sheen=0.55, sss=0.06, bump=0.32, var=0.07, fibre=1.0, tint=None,
-         blush=None, coat=0.0, spec=0.22, attr_mix=None):
+         blush=None, coat=0.0, spec=0.22, attr_mix=None, regions=None):
     """Matte felted wool. color: hex. blush: (empty_object, hex, radius) adds a soft cheek tint.
-    attr_mix: (attribute_name, hex2) blends to a second colour by a point attribute (0..1)."""
+    attr_mix: (attribute_name, hex2) blends to a second colour by a point attribute (0..1).
+    regions: [(hex, [(center, radii), ...]), ...] colour patches (face masks, bibs) in object space."""
     key = name
     if key in _cache:
         return _cache[key]
@@ -142,6 +168,11 @@ def felt(name, color, rough=0.92, sheen=0.55, sss=0.06, bump=0.32, var=0.07, fib
         col = b.mix_rgb(at.outputs["Fac"], col, col2)
     fib = b.math('MULTIPLY', b.math('POWER', wave.outputs["Fac"], 3.0), 0.18 * fibre)
     col = b.mix_rgb(fib, col, lin_scale(base, 1.25), blend='MIX')
+    for rhex, ells in (regions or []):
+        rb = lin(rhex)
+        rcol = b.mix_rgb(mr, lin_scale(rb, 1.0 - var * 0.6), lin_scale(rb, 1.0 + var * 0.6))
+        rcol = b.mix_rgb(fib, rcol, lin_scale(rb, 1.12))
+        col = b.mix_rgb(_region_mask(b, ells), col, rcol)
     if blush:
         empty, bcol, brad = blush
         tc = b.n("ShaderNodeTexCoord", _object=empty)
@@ -168,8 +199,8 @@ def felt(name, color, rough=0.92, sheen=0.55, sss=0.06, bump=0.32, var=0.07, fib
     return mat
 
 
-def fuzz_mat(name, color, lighten=1.18):
-    """Material for the loose felt fibres (particle hair)."""
+def fuzz_mat(name, color, lighten=1.18, regions=None):
+    """Material for the loose felt fibres (particle hair); regions recolour fibres over face masks."""
     key = "fuzz_" + name
     if key in _cache:
         return _cache[key]
@@ -177,7 +208,15 @@ def fuzz_mat(name, color, lighten=1.18):
     b = NB(mat)
     base = lin(color)
     p = b.n("ShaderNodeBsdfPrincipled")
-    p.inputs["Base Color"].default_value = lin_mix(lin_scale(base, lighten), (1, 1, 1), 0.08)
+    fcol = lin_mix(lin_scale(base, lighten), (1, 1, 1), 0.08)
+    if regions:
+        col = fcol
+        for rhex, ells in regions:
+            rc = lin_mix(lin_scale(lin(rhex), lighten), (1, 1, 1), 0.08)
+            col = b.mix_rgb(_region_mask(b, ells, soft=0.2), col, rc)
+        b.link(col, p.inputs["Base Color"])
+    else:
+        p.inputs["Base Color"].default_value = fcol
     p.inputs["Roughness"].default_value = 0.75
     p.inputs["Specular IOR Level"].default_value = 0.2
     p.inputs["Subsurface Weight"].default_value = 0.0
@@ -305,7 +344,7 @@ def knit(name, color, cols=60.0, rows=40.0, mapping='UV', axis_z=True):
     nz = b.n("ShaderNodeTexNoise", Scale=900.0, Detail=6.0)
     b.link(tc2.outputs["Object"], nz.inputs["Vector"])
     height = b.math('ADD', hs, b.math('MULTIPLY', nz.outputs["Fac"], 0.25))
-    col = b.mix_rgb(hs, lin_scale(base, 0.55), lin_scale(base, 1.06))
+    col = b.mix_rgb(hs, lin_scale(base, 0.68), lin_scale(base, 1.06))
     bump = b.n("ShaderNodeBump", Strength=0.75, Distance=0.0012)
     b.link(height, bump.inputs["Height"])
     p = b.n("ShaderNodeBsdfPrincipled", Roughness=0.95)

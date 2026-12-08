@@ -49,3 +49,16 @@ def col(ch, key, mat=None, fallback=None):
     r, g, b = (srgb_to_lin(c) for c in hex_rgb(h))
     r, g, b = r * k[0], g * k[1], b * k[2]
     return "#%02x%02x%02x" % tuple(round(lin_to_srgb(c) * 255) for c in (r, g, b))
+
+
+def col_as(ch, key, as_mat):
+    """Palette colour corrected with the calibration factor of another (similar) material, not registered.
+    Used for colour regions painted inside another felt (face masks, chest bibs)."""
+    _load()
+    h = _pal[ch][key]
+    k = _cal.get(as_mat)
+    if not k:
+        return h
+    r, g, b = (srgb_to_lin(c) for c in hex_rgb(h))
+    r, g, b = r * k[0], g * k[1], b * k[2]
+    return "#%02x%02x%02x" % tuple(round(lin_to_srgb(c) * 255) for c in (r, g, b))

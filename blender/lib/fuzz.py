@@ -7,7 +7,7 @@ from . import materials as M
 DENSITY_SCALE = 1.0
 
 
-def add(ob, color, density=420000.0, length=0.0028, seed=0, children=5, lighten=1.15, name=None):
+def add(ob, color, density=420000.0, length=0.0028, seed=0, children=5, lighten=1.15, name=None, regions=None):
     """density: fibres per m^2 (parents * children). length in metres."""
     me = ob.data
     area = sum(p.area for p in me.polygons)
@@ -15,7 +15,7 @@ def add(ob, color, density=420000.0, length=0.0028, seed=0, children=5, lighten=
     area *= (sx * sy * sz) ** (2.0 / 3.0)
     total = area * density * DENSITY_SCALE
     parents = max(30, int(total / max(1, children)))
-    mat = M.fuzz_mat(name or color.lstrip('#'), color, lighten)
+    mat = M.fuzz_mat((name or color.lstrip('#')) + ('_r' if regions else ''), color, lighten, regions)
     me.materials.append(mat)
     slot = len(me.materials)  # 1-based for particle settings
     mod = ob.modifiers.new("fuzz", 'PARTICLE_SYSTEM')

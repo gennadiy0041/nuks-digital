@@ -33,7 +33,7 @@ class Ellipsoid:
 def felt_part(ob, color, mat_name, fuzz_density=420000.0, fuzz_len=0.0028, seed=0, **felt_kw):
     M.assign(ob, M.felt(mat_name, color, **felt_kw))
     if fuzz_density > 0:
-        fuzz.add(ob, color, density=fuzz_density, length=fuzz_len, seed=seed, name=mat_name)
+        fuzz.add(ob, color, density=fuzz_density, length=fuzz_len, seed=seed, name=mat_name, regions=felt_kw.get("regions"))
     return ob
 
 

@@ -19,8 +19,8 @@
   },
   "monkey": {
     "fur": "#914716",
-    "fur_head": "#bb723c",
-    "face": "#cd9557",
+    "fur_head": "#89400e",
+    "face": "#dfaa73",
     "ear": "#ce7e42",
     "nose": "#da7b49",
     "vest": "#3f4a39",
@@ -37,7 +37,7 @@
     "chest": "#dfb488",
     "ear_inner": "#e19064",
     "nose": "#a95e36",
-    "scarf": "#c47311",
+    "scarf": "#d1811b",
     "tail": "#d2a67a",
     "paw": "#cfa578",
     "brow": "#43352b"

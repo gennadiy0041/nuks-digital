@@ -1,10 +1,11 @@
 import { CATALOG } from "./content/catalog";
 import { DOMAIN_CODES } from "./content/domains";
 import { deepFreeze } from "./content/freeze";
-import { goNoGoMetrics, sequenceMetrics, type GoNoGoTrial } from "./games";
+import { GONOGO_DEFAULTS, goNoGoMetrics, goNoGoScore, sequenceMetrics, type GoNoGoTrial } from "./games";
 import { clamp, difficultyB, initModel, levelsFromAssessment, mapDomains, sigmoid, weightOf } from "./model";
 import { buildPlan } from "./recommend";
 import { mulberry32 } from "./rng";
+import { catalogIndex } from "./safety";
 import { DEFAULT_SETTINGS } from "./settings";
 import { applySessionResults } from "./update";
 import type {
@@ -14,6 +15,7 @@ import type {
   DomainCode,
   EngineSettings,
   Exercise,
+  GoNoGoMetrics,
   History,
   ItemResult,
   Plan,
@@ -125,17 +127,19 @@ function trueP(trueTheta: Record<DomainCode, number>, ex: Exercise): number {
 }
 
 /**
- * Метрики «Зоркого глаза» для симуляции: 20 показов (14 солнышек, 6 облачков). Точность 0.55 + 0.12·q + rnd·0.08
- * переводится в целое число верных ответов из 20, ошибки делятся на лишние нажатия (не больше 6) и пропуски,
- * поэтому accuracy, hits и falseAlarms всегда согласованы.
+ * Метрики «Зоркого глаза» для симуляции (§8): точность — ровно 0.55 + 0.12·q + rnd·0.08, среднее время —
+ * 720 − 60·q + rnd·80 мс. Звёзды и оценка игры выводятся из этой точности (§6.6, GAME_THRESHOLDS).
+ * Счётчики показов (20: 14 солнышек, 6 облачков) — ближайшее к точности целое число верных ответов из 20;
+ * ошибки делятся на лишние нажатия (не больше 6) и пропуски. Поэтому (hits + верные пропуски) / 20
+ * отличается от точности не больше чем на 1/40: формула §8 непрерывна, а показов 20.
  */
-function simulatedGoNoGo(q: number, rnd: () => number) {
-  const targets = 14;
-  const nonTargets = 6;
-  const trials = targets + nonTargets;
-  const rawAccuracy = 0.55 + 0.12 * q + rnd() * 0.08;
+function simulatedGoNoGo(q: number, rnd: () => number): GoNoGoMetrics {
+  const trials = GONOGO_DEFAULTS.trials;
+  const targets = Math.round(trials * GONOGO_DEFAULTS.targetShare);
+  const nonTargets = trials - targets;
+  const accuracy = clamp(0.55 + 0.12 * q + rnd() * 0.08, 0, 1);
   const rt = Math.round(720 - 60 * q + rnd() * 80);
-  const correct = clamp(Math.round(rawAccuracy * trials), 0, trials);
+  const correct = clamp(Math.round(accuracy * trials), 0, trials);
   const errors = trials - correct;
   const falseAlarms = Math.min(nonTargets, Math.ceil(errors / 2));
   const misses = Math.min(targets, errors - falseAlarms);
@@ -143,7 +147,7 @@ function simulatedGoNoGo(q: number, rnd: () => number) {
   const list: GoNoGoTrial[] = [];
   for (let i = 0; i < targets; i++) list.push({ target: true, responded: i < hits, rtMs: i < hits ? rt : null });
   for (let i = 0; i < nonTargets; i++) list.push({ target: false, responded: i < falseAlarms, rtMs: null });
-  return goNoGoMetrics(list);
+  return { ...goNoGoMetrics(list), accuracy, ...goNoGoScore(accuracy) };
 }
 
 /** Пункт для стоп-сигнала: первое двигательное упражнение основного блока (запасные варианты — по порядку). */
@@ -171,7 +175,7 @@ export function simulateDemoChild(
 ): SimulatedChild {
   const rnd = mulberry32(spec.seed);
   const cat = [...catalog];
-  const exById = new Map(cat.map((ex) => [ex.id, ex]));
+  const exById = catalogIndex(cat);
   const profile = demoProfile(spec);
   const levels = levelsFromAssessment(spec.scores);
   const assessment = {
@@ -212,19 +216,19 @@ export function simulateDemoChild(
       }
       const ex = exById.get(item.exerciseId);
       const Pt = ex ? trueP(trueTheta, ex) : 0.5;
-      let q = 0;
-      for (let k = 0; k < 3; k++) if (rnd() < Pt) q += 1;
+      // §8: q — число успехов в 3 попытках; для игр это и есть результат пункта, метрики игры выводятся из q.
+      let successes = 0;
+      for (let k = 0; k < 3; k++) if (rnd() < Pt) successes += 1;
+      const q = successes as Score03;
       const engagement = clamp(Math.round(3 + rnd() * 2 + (q >= 2 ? 0.4 : -0.4)), 1, 5);
       if (ex?.game === "gonogo") {
-        const game = simulatedGoNoGo(q, rnd);
-        return { exerciseId: item.exerciseId, q: game.q, engagement, stopped: false, game };
+        return { exerciseId: item.exerciseId, q, engagement, stopped: false, game: simulatedGoNoGo(q, rnd) };
       }
       if (ex?.game === "sequence") {
         const chain = 2 + q;
-        const game = sequenceMetrics(chain, chain);
-        return { exerciseId: item.exerciseId, q: game.q, engagement, stopped: false, game };
+        return { exerciseId: item.exerciseId, q, engagement, stopped: false, game: sequenceMetrics(chain, chain) };
       }
-      return { exerciseId: item.exerciseId, q: q as Score03, engagement, stopped: false };
+      return { exerciseId: item.exerciseId, q, engagement, stopped: false };
     });
 
     const outcome = applySessionResults({

@@ -18,11 +18,16 @@ function str(p: Params, key: string): string {
   return v === undefined ? "" : String(v);
 }
 
-function num(p: Params, key: string, fallback = 0): number {
+/** Конечное число из параметра (число или числовая строка); undefined, если его нет. */
+function optNum(p: Params, key: string): number | undefined {
   const v = p[key];
   if (typeof v === "number" && Number.isFinite(v)) return v;
   if (typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v))) return Number(v);
-  return fallback;
+  return undefined;
+}
+
+function num(p: Params, key: string, fallback = 0): number {
+  return optNum(p, key) ?? fallback;
 }
 
 function flag(p: Params, key: string): boolean {
@@ -129,6 +134,12 @@ const TEMPLATES: Record<string, Record<TemplateLang, Template>> = {
     en: (p, l) =>
       `The exercise age range is ${num(p, "min")}–${num(p, "max")} years; the child is ${decimal1(num(p, "age"), l)}.`,
   },
+  "excl.ageUnknown": {
+    ru: (p) =>
+      `Не удалось определить возраст ребёнка: проверьте год и месяц рождения в профиле. Возрастной диапазон упражнения ${num(p, "min")}–${num(p, "max")} лет.`,
+    en: (p) =>
+      `The child's age could not be determined: check the birth year and month in the profile. The exercise age range is ${num(p, "min")}–${num(p, "max")} years.`,
+  },
   "excl.vestibular": {
     ru: () => "Содержит вестибулярную нагрузку, а в профиле отмечено ограничение вестибулярной нагрузки.",
     en: () => "Contains vestibular load, and the profile notes a restriction on vestibular load.",
@@ -139,14 +150,16 @@ const TEMPLATES: Record<string, Record<TemplateLang, Template>> = {
   },
   "excl.stop": {
     ru: (p, l) => {
-      const n = num(p, "remaining");
+      const n = optNum(p, "remaining");
       const reason = str(p, "reason");
-      return `Стоп-сигнал на занятии ${formatDate(str(p, "date"), l)}${reason ? ` (${reason})` : ""}. Пауза ещё ${n} ${sessionsWord(n, l)}; вернуть раньше может только специалист.`;
+      const pause = n === undefined ? "Пауза продолжается" : `Пауза ещё ${n} ${sessionsWord(n, l)}`;
+      return `Стоп-сигнал на занятии ${formatDate(str(p, "date"), l)}${reason ? ` (${reason})` : ""}. ${pause}; вернуть раньше может только специалист.`;
     },
     en: (p, l) => {
-      const n = num(p, "remaining");
+      const n = optNum(p, "remaining");
       const reason = str(p, "reason");
-      return `Stop signal at the session on ${formatDate(str(p, "date"), l)}${reason ? ` (${reason})` : ""}. Paused for ${n} more ${sessionsWord(n, l)}; only a specialist can bring it back earlier.`;
+      const pause = n === undefined ? "The pause continues" : `Paused for ${n} more ${sessionsWord(n, l)}`;
+      return `Stop signal at the session on ${formatDate(str(p, "date"), l)}${reason ? ` (${reason})` : ""}. ${pause}; only a specialist can bring it back earlier.`;
     },
   },
   "excl.blocked": {
@@ -214,16 +227,16 @@ const TEMPLATES: Record<string, Record<TemplateLang, Template>> = {
     en: (p) => ROLE_TEXT.en[str(p, "role")] ?? "part of the session",
   },
 
-  /* ───── заметки сборки ───── */
+  /* ───── заметки сборки (ru: «Упражнение «…» …» — причастие согласуется со словом «упражнение», а не с названием) ───── */
   "asm.timeTrim": {
     ru: (p, l) =>
-      `${q(exerciseOf(p, l), l)} убрано из плана: занятие не укладывалось в лимит ${num(p, "limit")} мин.`,
+      `Упражнение ${q(exerciseOf(p, l), l)} убрано из плана: занятие не укладывалось в лимит ${num(p, "limit")} мин.`,
     en: (p, l) =>
       `${q(exerciseOf(p, l), l)} was removed from the plan: the session did not fit the ${num(p, "limit")}-minute limit.`,
   },
   "asm.highIntensityLimit": {
     ru: (p, l) =>
-      `${q(exerciseOf(p, l), l)} не включено: в плане уже есть упражнение высокой интенсивности (не больше одного на занятие).`,
+      `Упражнение ${q(exerciseOf(p, l), l)} не включено: в плане уже есть упражнение высокой интенсивности (не больше одного на занятие).`,
     en: (p, l) =>
       `${q(exerciseOf(p, l), l)} was not included: the plan already has a high-intensity exercise (no more than one per session).`,
   },
@@ -245,7 +258,7 @@ const TEMPLATES: Record<string, Record<TemplateLang, Template>> = {
     ru: (p, l) => {
       const n = num(p, "remaining", 2);
       const reason = str(p, "reason");
-      return `${q(exerciseOf(p, l), l)} остановлено${reason ? ` (${reason})` : ""}. Пауза на ${n} ${sessionsWord(n, l)}; вернуть раньше может только специалист.`;
+      return `Упражнение ${q(exerciseOf(p, l), l)} остановлено${reason ? ` (${reason})` : ""}. Пауза на ${n} ${sessionsWord(n, l)}; вернуть раньше может только специалист.`;
     },
     en: (p, l) => {
       const n = num(p, "remaining", 2);

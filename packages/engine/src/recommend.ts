@@ -11,7 +11,7 @@ import {
   priorityDomains,
   weightOf,
 } from "./model";
-import { safetyFilter, type SafetyResult } from "./safety";
+import { catalogIndex, safetyFilter, type SafetyResult } from "./safety";
 import type {
   Candidate,
   DomainCode,
@@ -272,7 +272,8 @@ function explainItem(c: Candidate, ex: Exercise, role: PlanRole, ctx: Context): 
 
   reasons.push({ code: "why.history", params: { kind: c.varietyKind } });
 
-  if (ex.slot === "move" && profile.constraints.includes("vestibular") && !ex.vestibular) {
+  // §6.3: «если ограничение есть, а упражнение без нагрузки» — для любого слота.
+  if (profile.constraints.includes("vestibular") && !ex.vestibular) {
     reasons.push({ code: "why.vestibularSafe" });
   }
 
@@ -366,6 +367,11 @@ export function buildPlan(input: PlanInput): Plan {
     notes.push({ code: "asm.timeTrim", params: { exerciseId: removed.exerciseId, limit } });
   }
 
+  // Заметка «не включено: в плане уже есть упражнение высокой интенсивности» верна, только пока такое
+  // упражнение осталось в плане. Если лимит времени убрал его, заметка ввела бы специалиста в заблуждение.
+  const finalHigh = [warmup, ...main, game, finish].some((c) => c !== undefined && isHighIntensity(exOf(c)));
+  const planNotes = finalHigh ? notes : notes.filter((n) => n.code !== "asm.highIntensityLimit");
+
   // 6. Порядок: разминка → основной блок → игра → завершение; у каждого пункта — объяснение.
   const items: PlanItem[] = [];
   const add = (c: Candidate | undefined, role: PlanRole): void => {
@@ -398,12 +404,13 @@ export function buildPlan(input: PlanInput): Plan {
     limitMin: limit,
     stages: {
       data: { assessments: input.assessmentsCount, sessions: ctx.history.length, results },
-      safety: { excluded: excludedIds.length, total: input.catalog.length, excludedIds },
+      // total = допущенные + исключённые (повтор id в каталоге считается один раз, как в safetyFilter)
+      safety: { excluded: excludedIds.length, total: ctx.safety.eligible.length + excludedIds.length, excludedIds },
       needs: { priorities: [...ctx.priorities], levels: { ...ctx.levels }, avg: ctx.avg },
       difficulty: { target: input.settings.target },
       plan: { count: items.length, minutes: total, limit },
     },
-    notes,
+    notes: planNotes,
   };
 }
 
@@ -412,15 +419,22 @@ export function buildPlan(input: PlanInput): Plan {
 /**
  * До `limit` (по умолчанию 4) лучших альтернатив для пункта плана `index` того же типа:
  * warmup → move (сложность ≤ 2, не высокая интенсивность); main → move/table; game → game; finish → finish.
- * Не предлагает упражнения, уже стоящие в плане, и не нарушает правило «не больше одного упражнения высокой интенсивности».
+ * Замена соблюдает те же правила занятия, что и сборка (§6.2): не предлагает упражнения, уже стоящие в плане;
+ * не даёт второго упражнения высокой интенсивности; не выводит занятие за лимит времени (20 минут при fatigue,
+ * иначе sessionMin) и не удлиняет занятие, которое уже длиннее лимита (исключение п.7 «один пункт основного блока»).
+ * Длительность считается по текущим пунктам плана, лимит — по текущему профилю и настройкам.
  */
 export function alternativesFor(plan: Plan, index: number, input: PlanInput, limit: number = PLAN_RULES.alternatives): Candidate[] {
   const item = plan.items[index];
   if (!item || limit <= 0) return [];
   const ctx = makeContext(input);
-  const catalogById = new Map(input.catalog.map((ex) => [ex.id, ex]));
+  const catalogById = catalogIndex(input.catalog);
+  const minutesOf = (id: string): number => catalogById.get(id)?.durationMin ?? 0;
   const inPlan = new Set(plan.items.map((it) => it.exerciseId));
   const otherHigh = plan.items.filter((it, i) => i !== index && isHighIntensity(catalogById.get(it.exerciseId))).length;
+  const sessionLimit = sessionLimitMin(input);
+  const itemMin = minutesOf(item.exerciseId);
+  const othersMin = plan.items.reduce((s, it, i) => (i === index ? s : s + minutesOf(it.exerciseId)), 0);
   const out: Candidate[] = [];
   for (const c of rank(ctx)) {
     if (out.length >= limit) break;
@@ -428,6 +442,7 @@ export function alternativesFor(plan: Plan, index: number, input: PlanInput, lim
     const ex = ctx.eligibleById.get(c.exerciseId);
     if (!ex || !fitsRole(ex, item.role)) continue;
     if (isHighIntensity(ex) && otherHigh >= PLAN_RULES.maxHighIntensity) continue;
+    if (ex.durationMin > itemMin && othersMin + ex.durationMin > sessionLimit) continue;
     out.push(c);
   }
   return out;

@@ -2,18 +2,25 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
+  BADGES,
   BASE_STOP_SIGNALS,
   CATALOG,
   CHECKLIST,
   CONSTRAINTS,
   constraintName,
+  DEFAULT_SETTINGS,
+  DEMO_CHILDREN,
+  DEMO_DATA_NOTE,
+  DEMO_SPECIALIST,
   DOMAIN_CODES,
   domainName,
   DOMAINS,
   exerciseText,
+  GAME_SPECIALIST_NOTE,
   getExercise,
   goalName,
   GOALS,
+  LEVEL_NAMES,
   MANUAL_CARD_TEXT,
   SCORE_LABELS,
   type CoachKey,
@@ -232,6 +239,20 @@ describe.skipIf(!hasSpec)("контент совпадает с NUKS_SPEC.md д�
     }
   });
 
+  /** Текст между двумя заголовками спецификации. */
+  const section = (start: string, end: string): string => {
+    const a = spec.indexOf(start);
+    const b = spec.indexOf(end, a + start.length);
+    if (a < 0 || b < 0) throw new Error(`нет раздела ${start} … ${end}`);
+    return spec.slice(a, b);
+  };
+  const rows = (text: string, re: RegExp): string[][] => [...text.matchAll(re)].map((m) => m.slice(1).map((s) => s ?? ""));
+  const quoted = (text: string, re: RegExp): string => {
+    const m = re.exec(text);
+    if (!m || m[1] === undefined) throw new Error(`нет в спецификации: ${re}`);
+    return m[1];
+  };
+
   it("чек-лист и названия доменов", () => {
     for (const item of CHECKLIST) {
       expect(spec).toContain(`| ${item.id} | ${item.domain} | ${item.text} |`);
@@ -241,5 +262,104 @@ describe.skipIf(!hasSpec)("контент совпадает с NUKS_SPEC.md д�
     }
     for (const g of GOALS) expect(spec).toContain(`| ${g.key} | ${g.name} | ${g.domains.join(", ")} |`);
     for (const c of CONSTRAINTS) expect(spec).toContain(`| ${c.key} | ${c.name} | ${c.source} |`);
+  });
+
+  it("таблицы §2–§4 целиком: порядок строк и ни одной лишней; шкала 0–3", () => {
+    const s2 = rows(section("## 2.", "## 3."), /^\| (MOT|CRS|FIN|ATT|MEM|REG) \| ([^|]+?) \| ([^|]+?) \| ([^|]+?) \|$/gm);
+    expect(DOMAINS.map((d) => [d.code, d.name, d.short, d.i18n?.kk?.name ?? ""])).toEqual(s2);
+    const s3 = section("## 3.", "## 4.");
+    const items = rows(s3, /^\| ((?:MOT|CRS|FIN|ATT|MEM|REG)\d) \| (MOT|CRS|FIN|ATT|MEM|REG) \| ([^|]+?) \|$/gm);
+    expect(items).toHaveLength(18);
+    expect(CHECKLIST.map((i) => [i.id, i.domain, i.text])).toEqual(items);
+    const scale = rows(quoted(s3, /(Шкала 0–3: [^\n]+)/), /(\d) — «([^»]+)»/g);
+    expect(scale.map(([k, v]) => [Number(k), v])).toEqual(([0, 1, 2, 3] as const).map((k) => [k, SCORE_LABELS[k]]));
+    const s4 = section("## 4.", "## 5.");
+    const goals = rows(s4, /^\| (attention|school|coord|selfreg|hand) \| ([^|]+?) \| ([^|]+?) \|$/gm);
+    expect(GOALS.map((g) => [g.key, g.name, g.domains.join(", ")])).toEqual(goals);
+    const cons = rows(s4, /^\| (vestibular|physical|fatigue|sound) \| ([^|]+?) \| ([^|]+?) \|$/gm);
+    expect(CONSTRAINTS.map((c) => [c.key, c.name, c.source])).toEqual(cons);
+  });
+
+  it("текст заблокированной карточки КС (§5)", () => {
+    const card = quoted(spec, /Текст заблокированной карточки КС: «([^»]+)»/).replace(/\n/g, " ");
+    // в спецификации точка стоит после закрывающей кавычки — в тексте карточки она допустима
+    expect(MANUAL_CARD_TEXT.replace(/\.$/, "")).toBe(card);
+  });
+
+  it("§6.5 названия уровней и значки; §6.6 подпись для специалиста; §7 настройки по умолчанию", () => {
+    const s65 = section("### 6.5", "### 6.6");
+    expect([...LEVEL_NAMES]).toEqual(quoted(s65, /названия уровней: ([^\n]+?)\.\n/).split(", "));
+    const badges = rows(s65, /^\| (first|streak3|steady|eagle|firefly|half|effort|calm) \| ([^|]+?) \| ([^|]+?) \|$/gm);
+    expect(BADGES.map((b) => [b.key, b.name, b.condition])).toEqual(badges);
+    const s66 = section("### 6.6", "## 7.");
+    expect(GAME_SPECIALIST_NOTE).toBe(quoted(s66, /Подпись для специалиста: «([^»]+)»/));
+    const { lang: _lang, ...defaults } = JSON.parse(blocks[2] ?? "{}") as Record<string, unknown>;
+    expect({ ...DEFAULT_SETTINGS }).toEqual(defaults); // lang не входит в контракт EngineSettings
+  });
+
+  it("§8 демо-данные: специалист, дети, баллы оценки, расписание, рост, seed, особое", () => {
+    const s8 = section("## 8.", "## 9.");
+    const parts = [...quoted(s8, /(Демо-специалист: [^\n]+)/).matchAll(/«([^»]+)»/g)].map((m) => m[1]);
+    expect([DEMO_SPECIALIST.name, DEMO_SPECIALIST.title, DEMO_SPECIALIST.center]).toEqual(parts);
+    expect(DEMO_DATA_NOTE).toBe(quoted(s8, /Подпись на графиках: «([^»]+)»/));
+    const kids = rows(s8, /^\| (amir|alina|daniyal) \| ([^|]+?) \| (\d{4}-\d{2}) \| ([^|]+?) \| ([^|]+?) \| ([^|]+?) \|$/gm);
+    expect(DEMO_CHILDREN.map((c) => [c.id, c.name, c.birth, c.goals.join(", "), c.constraints.join(", "), c.note])).toEqual(kids);
+    const byName = new Map(DEMO_CHILDREN.map((c) => [c.name, c]));
+    const listed = rows(s8, /^- (Амир|Алина): (.+)\.$/gm);
+    expect(listed).toHaveLength(2);
+    for (const [name, list] of listed) {
+      const want = Object.fromEntries((list ?? "").split(", ").map((p) => [p.split(" ")[0] ?? "", Number(p.split(" ")[1])]));
+      expect(Object.keys(want)).toHaveLength(18);
+      expect({ ...byName.get(name ?? "")?.scores }).toEqual(want);
+    }
+    expect(s8).toContain("- Даниял: все пункты 1, кроме CRS3 = 0.");
+    expect({ ...byName.get("Даниял")?.scores }).toEqual(Object.fromEntries(CHECKLIST.map((i) => [i.id, i.id === "CRS3" ? 0 : 1])));
+    const sched = rows(s8, /^\| (Амир|Алина|Даниял) \| (\d+) \| ([^|]+?) \| ([^|]+?) \| (\d+) \| ([^|]+?) \|$/gm);
+    expect(sched).toHaveLength(3);
+    for (const [name, assess, sessions, growth, seed, special] of sched) {
+      const c = byName.get(name ?? "")!;
+      expect(c.assessmentDaysAgo).toBe(Number(assess));
+      expect(c.sessionDaysAgo).toEqual(sessions === "—" ? [] : (sessions ?? "").split(", ").map(Number));
+      const g: Record<string, number> = Object.fromEntries(DOMAIN_CODES.map((d) => [d, 0]));
+      for (const m of (growth ?? "").matchAll(/([A-Z]{3}) (\.\d+)/g)) g[m[1] ?? ""] = Number(`0${m[2]}`);
+      expect({ ...c.growth }).toEqual(g);
+      expect(c.seed).toBe(Number(seed));
+      const sm = /^на (\d+)-м занятии стоп основного двигательного упражнения: «([^»]+)»$/.exec(special ?? "");
+      expect(c.stopOnSession).toEqual(sm ? { session: Number(sm[1]), reason: sm[2] } : undefined);
+      if (!sm) expect(special).toBe("—");
+    }
+  });
+});
+
+/* ───────── тренеры сверяются с docs/CHARACTERS.md §3 (если документ рядом) ───────── */
+
+const charsPath = fileURLToPath(new URL("../../../docs/CHARACTERS.md", import.meta.url));
+const hasChars = existsSync(charsPath);
+
+describe.skipIf(!hasChars)("тренеры совпадают с CHARACTERS.md §3", () => {
+  it("19 упражнений: id, тренер и название; у КС тренера нет", () => {
+    const md = hasChars ? readFileSync(charsPath, "utf8").replace(/\r\n/g, "\n") : "";
+    const a = md.indexOf("## 3.");
+    const s3 = md.slice(a, md.indexOf("## 4.", a));
+    const ANIMAL: Record<string, CoachKey> = {
+      Медвежонок: "bear",
+      Обезьянка: "monkey",
+      Зайчик: "rabbit",
+      Лиса: "fox",
+      Черепаха: "turtle",
+      Ёжик: "hedgehog",
+      Сова: "owl",
+      Светлячок: "firefly",
+    };
+    const table = [...s3.matchAll(/^\| ([^|]+?) \| ((?:NX|CG)-[A-Z]{3}-\d{2}) \| ([^|]+?) \| (\d) \|$/gm)];
+    expect(table).toHaveLength(19);
+    expect(new Set(table.map((m) => m[2])).size).toBe(19);
+    for (const [, title, id, animal] of table) {
+      const e = getExercise(id ?? "");
+      expect(e, id).toBeDefined();
+      expect(e?.coach, `${id} ${animal}`).toBe(ANIMAL[animal ?? ""]);
+      expect((title ?? "").startsWith(e?.name ?? "\u0000"), `${id}: ${title} vs ${e?.name}`).toBe(true);
+    }
+    expect(getExercise("CS-000")?.coach).toBeUndefined();
   });
 });

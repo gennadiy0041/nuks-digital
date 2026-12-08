@@ -7,15 +7,80 @@ import {
   DEMO_SPECIALIST,
   demoProfile,
   DOMAIN_CODES,
+  GAME_THRESHOLDS,
   getExercise,
   initModel,
   levelsFromAssessment,
   levelsFromModel,
+  mulberry32,
   simulateDemoChild,
+  type DemoChildSpec,
   type History,
   type SimulatedChild,
 } from "../src/index";
 import { isoDaysAgo, NOW } from "./helpers";
+
+/** Розыгрыш §8 по тексту спецификации (без кода демо-модуля): что должно быть записано для пункта плана. */
+interface Draw {
+  session: number;
+  exerciseId: string;
+  q: number;
+  engagement: number;
+  accuracy?: number;
+  rt?: number;
+}
+
+/**
+ * Повторяет розыгрыш §8 по планам, которые построил движок: «истинная» вероятность Pt по истинным theta
+ * (старт — первичная оценка, рост после каждого занятия), q = число успехов в 3 попытках, вовлечённость
+ * clamp(round(3 + rnd·2 ± 0.4), 1, 5); для «Зоркого глаза» точность 0.55 + 0.12·q + rnd·0.08 и время 720 − 60·q + rnd·80.
+ * Порядок бросков ГПСЧ — как в перечислении §8. Остановленный пункт не разыгрывается.
+ */
+function drawsBySpec(sim: SimulatedChild): Draw[] {
+  const rnd = mulberry32(sim.spec.seed);
+  const t = { ...initModel(levelsFromAssessment(sim.spec.scores)).theta };
+  const out: Draw[] = [];
+  sim.sessions.forEach((s, i) => {
+    s.plan.items.forEach((item, k) => {
+      if (s.results[k]?.stopped) return;
+      const ex = getExercise(item.exerciseId)!;
+      let ability = 0;
+      for (const d of DOMAIN_CODES) ability += (ex.weights[d] ?? 0) * t[d];
+      const Pt = 1 / (1 + Math.exp(-1.5 * (ability - 0.7 * (ex.difficulty - 3))));
+      let q = 0;
+      for (let n = 0; n < 3; n++) if (rnd() < Pt) q += 1;
+      const engagement = Math.min(5, Math.max(1, Math.round(3 + rnd() * 2 + (q >= 2 ? 0.4 : -0.4))));
+      const d: Draw = { session: i + 1, exerciseId: ex.id, q, engagement };
+      if (ex.game === "gonogo") {
+        d.accuracy = 0.55 + 0.12 * q + rnd() * 0.08;
+        d.rt = Math.round(720 - 60 * q + rnd() * 80);
+      }
+      out.push(d);
+    });
+    for (const d of DOMAIN_CODES) t[d] += sim.spec.growth[d];
+  });
+  return out;
+}
+
+function checkAgainstSpec(sim: SimulatedChild): number {
+  const draws = drawsBySpec(sim);
+  const results = sim.sessions.flatMap((s, i) => s.results.filter((r) => !r.stopped).map((r) => ({ session: i + 1, r })));
+  expect(results.map((x) => x.r.exerciseId)).toEqual(draws.map((d) => d.exerciseId));
+  let games = 0;
+  results.forEach(({ session, r }, k) => {
+    const d = draws[k]!;
+    const where = `${sim.spec.id} (seed ${sim.spec.seed}), занятие ${session}, ${r.exerciseId}`;
+    expect(r.q, where).toBe(d.q);
+    expect(r.engagement, where).toBe(d.engagement);
+    if (r.game?.kind === "gonogo") {
+      games += 1;
+      expect(r.game.accuracy, where).toBeCloseTo(d.accuracy!, 12);
+      expect(r.game.meanRtMs, where).toBe(d.rt);
+    }
+    if (r.game?.kind === "sequence") expect(r.game.maxChain, where).toBe(2 + d.q);
+  });
+  return games;
+}
 
 const [amirSpec, alinaSpec, daniyalSpec] = DEMO_CHILDREN;
 const amir = simulateDemoChild(amirSpec!, NOW);
@@ -128,13 +193,19 @@ describe("демо-дети (§8)", () => {
           expect(Number.isInteger(r.engagement) && r.engagement! >= 1 && r.engagement! <= 5).toBe(true);
           if (r.game?.kind === "gonogo") {
             const g = r.game;
+            const q = r.q!;
             expect([g.trials, g.targets, g.nonTargets]).toEqual([20, 14, 6]);
             expect(g.hits).toBeLessThanOrEqual(14);
             expect(g.falseAlarms).toBeLessThanOrEqual(6);
-            expect(g.accuracy).toBeCloseTo((g.hits + g.nonTargets - g.falseAlarms) / g.trials, 12);
-            expect(g.accuracy).toBeGreaterThanOrEqual(0.55);
+            // точность — формула §8 (в диапазоне для q); счётчики показов — ближайшее целое из 20 (±1/40)
+            expect(g.accuracy).toBeGreaterThanOrEqual(0.55 + 0.12 * q - 1e-12);
+            expect(g.accuracy).toBeLessThan(0.63 + 0.12 * q);
+            expect(Math.abs(g.accuracy - (g.hits + g.nonTargets - g.falseAlarms) / g.trials)).toBeLessThanOrEqual(1 / 40 + 1e-12);
             expect(g.meanRtMs).not.toBeNull();
-            expect(r.q).toBe(g.q);
+            // звёзды §6.6 и оценка игры — из точности
+            expect(g.stars).toBe(g.accuracy >= 0.9 ? 3 : g.accuracy >= 0.75 ? 2 : 1);
+            const [q1, q2, q3] = GAME_THRESHOLDS.gonogo.q;
+            expect(g.q).toBe(g.accuracy >= q3 ? 3 : g.accuracy >= q2 ? 2 : g.accuracy >= q1 ? 1 : 0);
           }
           if (r.game?.kind === "sequence") {
             expect(r.q).toBe(r.game.q);
@@ -142,6 +213,31 @@ describe("демо-дети (§8)", () => {
           }
         }
       }
+    }
+  });
+
+  it("§8: результаты = независимый повтор розыгрыша (q из 3 попыток, вовлечённость, точность и время «Зоркого глаза», цепочка «Светлячков»)", () => {
+    let games = 0;
+    for (const child of all) games += checkAgainstSpec(child);
+    expect(games).toBeGreaterThan(5);
+    // Амир, занятие 5: q = 3, точность ровно по формуле §8 (0,9222…, а не округлённые 0,90)
+    const eye5 = amir.sessions[4]!.results.find((r) => r.exerciseId === "CG-ATT-01")!;
+    expect(eye5.q).toBe(3);
+    expect(eye5.game?.kind === "gonogo" && eye5.game.accuracy).toBeCloseTo(0.9221891931816936, 12);
+  });
+
+  it("§8 на другом сиде: q «Зоркого глаза» — число успехов, а не оценка по порогам точности (Амир, seed 4)", () => {
+    // Раньше q подменялся порогами по округлённой точности: на 6-м занятии 1 успех из 3 записывался как q = 2.
+    const spec: DemoChildSpec = { ...DEMO_CHILDREN[0]!, seed: 4 };
+    const sim = simulateDemoChild(spec, NOW);
+    expect(checkAgainstSpec(sim)).toBeGreaterThan(5);
+    const eye6 = sim.sessions[5]!.results.find((r) => r.exerciseId === "CG-ATT-01")!;
+    expect(eye6.q).toBe(1);
+    expect(eye6.game?.kind === "gonogo" && eye6.game.accuracy).toBeLessThan(0.75);
+    expect(eye6.game?.kind === "gonogo" && eye6.game.stars).toBe(1);
+    // другие сиды: вся история по §8 (q, вовлечённость, точность, время, цепочка)
+    for (const seed of [1, 2, 5, 8, 13, 21]) {
+      for (const base of DEMO_CHILDREN.slice(0, 2)) checkAgainstSpec(simulateDemoChild({ ...base, seed }, NOW));
     }
   });
 

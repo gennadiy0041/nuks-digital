@@ -209,8 +209,9 @@ export type History = SessionRecord[];
 
 /**
  * Код причины + параметры. Коды (минимальный набор, движок может добавлять свои):
- * исключения:  excl.manual, excl.age{min,max,age}, excl.vestibular, excl.physical,
- *              excl.stop{date,reason,remaining}, excl.blocked
+ * исключения:  excl.manual, excl.age{min,max,age}, excl.ageUnknown{min,max} (возраст не вычисляется — исключено),
+ *              excl.vestibular, excl.physical,
+ *              excl.stop{date,reason,remaining?} (remaining нет, если остаток паузы неизвестен), excl.blocked
  * адаптации:   adapt.sound
  * объяснения:  why.domain{domain,level,priority?,avg?}, why.goal{goal}, why.difficulty{diff,p,zone: in|easier|harder},
  *              why.history{kind: repeat|again|mastered|maintain|new}, why.vestibularSafe, why.role{role}

@@ -43,6 +43,7 @@ describe("базовые формулы (§6.1)", () => {
     expect(levelFromTheta(-0.85)).toBe(33);
     expect(levelFromTheta(3)).toBe(100); // 110 → 100
     expect(levelFromTheta(-3)).toBe(0); // −10 → 0
+    expect(levelFromTheta(0.025)).toBe(51); // 50.5 → 51 (половина округляется вверх)
     expect(thetaFromLevel(44)).toBeCloseTo(-0.3, 12);
     expect(thetaFromLevel(60)).toBeCloseTo(0.5, 12);
     expect(thetaFromLevel(50)).toBe(0);

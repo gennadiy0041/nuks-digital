@@ -76,6 +76,14 @@ export function goNoGoSchedule(
   return out;
 }
 
+/** Звёзды (§6.6: ≥ 90% → 3, ≥ 75% → 2, иначе 1) и оценка 0–3 по точности «Зоркого глаза» (GAME_THRESHOLDS.gonogo). */
+export function goNoGoScore(accuracy: number): { stars: 1 | 2 | 3; q: Score03 } {
+  return {
+    stars: starsByThresholds(accuracy, GAME_THRESHOLDS.gonogo.stars),
+    q: scoreByThresholds(accuracy, GAME_THRESHOLDS.gonogo.q),
+  };
+}
+
 export function goNoGoMetrics(trials: GoNoGoTrial[]): GoNoGoMetrics {
   let targets = 0;
   let nonTargets = 0;
@@ -111,8 +119,7 @@ export function goNoGoMetrics(trials: GoNoGoTrial[]): GoNoGoMetrics {
     falseAlarms,
     nonTargets,
     meanRtMs: rtCount > 0 ? Math.round(rtSum / rtCount) : null,
-    stars: starsByThresholds(accuracy, GAME_THRESHOLDS.gonogo.stars),
-    q: scoreByThresholds(accuracy, GAME_THRESHOLDS.gonogo.q),
+    ...goNoGoScore(accuracy),
   };
 }
 

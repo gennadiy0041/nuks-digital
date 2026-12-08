@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { buildPlan, CATALOG, formatReason, rankCandidates, safetyFilter, type PlanInput } from "../src/index";
+import {
+  ageYears,
+  buildPlan,
+  CATALOG,
+  formatReason,
+  isPaused,
+  rankCandidates,
+  safetyFilter,
+  type PlanInput,
+  type StopRecord,
+} from "../src/index";
 import { makeInput, makeProfile, modelFromLevels } from "./helpers";
 
 function reasonsOf(input: PlanInput, id: string) {
@@ -56,6 +66,48 @@ describe("жёсткие фильтры безопасности (§6.2)", () =>
     expect(eligibleIds(five)).not.toContain("NX-FIN-03"); // 6–10
   });
 
+  it("границы возраста с точностью до миллисекунды", () => {
+    const at = (birthYear: number, iso: string) =>
+      eligibleIds(makeInput({ profile: makeProfile({ birthYear, birthMonth: 12 }), now: new Date(iso) }));
+    const exact = "2026-12-15T00:00:00.000Z";
+    const before = "2026-12-14T23:59:59.999Z";
+    // нижняя граница: ровно age[0] — допускается, на 1 мс раньше — нет
+    expect(ageYears(2021, 12, new Date(exact))).toBe(5);
+    expect(at(2021, exact)).toContain("NX-MOT-01");
+    expect(at(2021, before)).not.toContain("NX-MOT-01");
+    // верхняя граница: ровно age[1] + 1 — исключается, на 1 мс раньше — ещё допускается
+    expect(ageYears(2015, 12, new Date(exact))).toBe(11);
+    expect(at(2015, exact)).not.toContain("NX-MOT-01"); // 5–10
+    expect(at(2015, before)).toContain("NX-MOT-01");
+    expect(at(2016, exact)).not.toContain("NX-MOT-04"); // 5–9
+    expect(at(2016, before)).toContain("NX-MOT-04");
+  });
+
+  it("возраст не вычисляется (нет даты рождения, неверная дата) — исключается всё, с понятной причиной", () => {
+    const cases: PlanInput[] = [
+      makeInput({ profile: makeProfile({ birthYear: Number.NaN }) }),
+      makeInput({ profile: makeProfile({ birthMonth: Number.NaN }) }),
+      makeInput({ now: new Date(Number.NaN) }),
+    ];
+    for (const input of cases) {
+      const res = safetyFilter(input);
+      expect(res.eligible).toEqual([]);
+      expect(res.excluded).toHaveLength(CATALOG.length);
+      for (const e of res.excluded) {
+        const ex = CATALOG.find((x) => x.id === e.exerciseId)!;
+        if (ex.manual) expect(e.reasons).toEqual([{ code: "excl.manual" }]);
+        else expect(e.reasons[0]).toEqual({ code: "excl.ageUnknown", params: { min: ex.age[0], max: ex.age[1] } });
+      }
+      expect(buildPlan(input).items).toEqual([]);
+    }
+    expect(formatReason({ code: "excl.ageUnknown", params: { min: 5, max: 10 } })).toBe(
+      "Не удалось определить возраст ребёнка: проверьте год и месяц рождения в профиле. Возрастной диапазон упражнения 5–10 лет.",
+    );
+    expect(formatReason({ code: "excl.ageUnknown", params: { min: 5, max: 10 } }, "en")).toBe(
+      "The child's age could not be determined: check the birth year and month in the profile. The exercise age range is 5–10 years.",
+    );
+  });
+
   it("вестибулярное ограничение исключает упражнения с вестибулярной нагрузкой", () => {
     const input = makeInput({ profile: makeProfile({ constraints: ["vestibular"] }) });
     const reasons = reasonsOf(input, "NX-MOT-04");
@@ -89,6 +141,28 @@ describe("жёсткие фильтры безопасности (§6.2)", () =>
       "Стоп-сигнал на занятии 28.11.2026. Пауза ещё 1 занятие; вернуть раньше может только специалист.",
     );
     expect(eligibleIds(input)).toContain("NX-CRS-01"); // пауза закончилась
+  });
+
+  it("стоп-сигнал с неизвестным остатком паузы: пауза считается активной (фильтр не пропускает по ошибке)", () => {
+    const model = modelFromLevels();
+    model.stop["NX-MOT-01"] = { remaining: Number.NaN, date: "2026-12-01", reason: "риск падения" };
+    model.stop["NX-MOT-02"] = { date: "2026-12-01", reason: "" } as unknown as StopRecord; // нет поля remaining
+    model.stop["NX-CRS-01"] = { remaining: Number.POSITIVE_INFINITY, date: "2026-12-01", reason: "" };
+    const input = makeInput({ model });
+    for (const id of ["NX-MOT-01", "NX-MOT-02", "NX-CRS-01"]) {
+      expect(eligibleIds(input)).not.toContain(id);
+      expect(isPaused(input, id)).toBe(true);
+    }
+    // нечисловой остаток в параметры не попадает: текст без «NaN», и JSON не превращает его в null
+    const r = reasonsOf(input, "NX-MOT-01");
+    expect(r).toEqual([{ code: "excl.stop", params: { date: "2026-12-01", reason: "риск падения" } }]);
+    expect(formatReason(r[0]!)).toBe(
+      "Стоп-сигнал на занятии 01.12.2026 (риск падения). Пауза продолжается; вернуть раньше может только специалист.",
+    );
+    expect(formatReason(r[0]!, "en")).toBe(
+      "Stop signal at the session on 2026-12-01 (риск падения). The pause continues; only a specialist can bring it back earlier.",
+    );
+    expect(isPaused(input, "NX-FIN-01")).toBe(false); // записи нет
   });
 
   it("исключено специалистом вручную", () => {

@@ -1,16 +1,21 @@
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   applySessionResults,
   buildPlan,
+  CATALOG,
   DEMO_CHILDREN,
   formatDate,
   formatReason,
   pluralRu,
   REASON_CODES,
   simulateDemoChild,
+  STOP_REASONS,
+  type Exercise,
   type Reason,
 } from "../src/index";
-import { NOW } from "./helpers";
+import { makeInput, makeProfile, modelFromLevels, NOW } from "./helpers";
 import { randomInputs } from "./random";
 
 /** Все причины, которые движок реально выдаёт: демо-симуляции + случайные планы + журналы обновления. */
@@ -49,6 +54,17 @@ function emittedReasons(): Reason[] {
     });
     out.push(...outcome.journal);
   }
+  // Редкие ветки на упражнениях каталога (названия резолвятся): второе интенсивное упражнение
+  // («Канатоходец» и «Перекрёстное ползание» помечены интенсивными — лучшие для приоритетов MOT и CRS),
+  // возраст не вычисляется, стоп-сигнал с неизвестным остатком паузы.
+  const twoHigh: Exercise[] = CATALOG.map((e) =>
+    e.id === "NX-MOT-02" || e.id === "NX-CRS-02" ? { ...e, intensity: "high" as const } : e,
+  );
+  fromPlan(buildPlan(makeInput({ catalog: twoHigh })));
+  fromPlan(buildPlan(makeInput({ profile: makeProfile({ birthYear: Number.NaN }) })));
+  const unknownPause = modelFromLevels();
+  unknownPause.stop["NX-MOT-01"] = { remaining: Number.NaN, date: "2026-12-01", reason: "риск падения" };
+  fromPlan(buildPlan(makeInput({ model: unknownPause })));
   return out;
 }
 
@@ -56,32 +72,30 @@ describe("formatReason: покрытие всех кодов", () => {
   const reasons = emittedReasons();
   const codes = [...new Set(reasons.map((r) => r.code))].sort();
 
-  it("движок выдаёт все коды контракта, и у каждого есть шаблон", () => {
-    expect(codes).toEqual(
-      [
-        "adapt.sound",
-        "asm.highIntensityLimit",
-        "asm.timeTrim",
-        "excl.age",
-        "excl.blocked",
-        "excl.manual",
-        "excl.physical",
-        "excl.stop",
-        "excl.vestibular",
-        "upd.easier",
-        "upd.harder",
-        "upd.level",
-        "upd.stopped",
-        "why.difficulty",
-        "why.domain",
-        "why.goal",
-        "why.history",
-        "why.role",
-        "why.vestibularSafe",
-      ].filter((c) => c !== "asm.highIntensityLimit"), // в каталоге одно интенсивное упражнение — проверяется отдельно
-    );
-    for (const c of codes) expect(REASON_CODES).toContain(c);
-    expect(REASON_CODES).toContain("asm.highIntensityLimit");
+  it("движок выдаёт все коды, и у каждого есть шаблон", () => {
+    expect(codes).toEqual([
+      "adapt.sound",
+      "asm.highIntensityLimit",
+      "asm.timeTrim",
+      "excl.age",
+      "excl.ageUnknown",
+      "excl.blocked",
+      "excl.manual",
+      "excl.physical",
+      "excl.stop",
+      "excl.vestibular",
+      "upd.easier",
+      "upd.harder",
+      "upd.level",
+      "upd.stopped",
+      "why.difficulty",
+      "why.domain",
+      "why.goal",
+      "why.history",
+      "why.role",
+      "why.vestibularSafe",
+    ]);
+    expect([...REASON_CODES].sort()).toEqual(codes); // ни одного недостижимого шаблона
   });
 
   it("ни один код и ни один параметр не протекает в текст (ru, en, kk)", () => {
@@ -138,10 +152,13 @@ describe("formatReason: шаблоны §6.3", () => {
 
   it("заметки сборки и журнал", () => {
     expect(formatReason({ code: "asm.timeTrim", params: { exerciseId: "NX-FIN-02", limit: 20 } })).toBe(
-      "«Колечко» убрано из плана: занятие не укладывалось в лимит 20 мин.",
+      "Упражнение «Колечко» убрано из плана: занятие не укладывалось в лимит 20 мин.",
     );
     expect(formatReason({ code: "asm.highIntensityLimit", params: { exerciseId: "NX-MOT-03" } })).toBe(
-      "«Лягушка и зайчик» не включено: в плане уже есть упражнение высокой интенсивности (не больше одного на занятие).",
+      "Упражнение «Лягушка и зайчик» не включено: в плане уже есть упражнение высокой интенсивности (не больше одного на занятие).",
+    );
+    expect(formatReason({ code: "upd.stopped", params: { exerciseId: "NX-MOT-01", reason: "риск падения", remaining: 2 } })).toBe(
+      "Упражнение «Цапля» остановлено (риск падения). Пауза на 2 занятия; вернуть раньше может только специалист.",
     );
     expect(formatReason({ code: "upd.level", params: { domain: "CRS", before: 44, after: 47 } })).toBe(
       "Домен «Реципрокная координация»: 44 → 47",
@@ -165,6 +182,122 @@ describe("formatReason: шаблоны §6.3", () => {
 
   it("неизвестный код возвращается как есть (ошибка разработчика видна сразу)", () => {
     expect(formatReason({ code: "x.unknown" })).toBe("x.unknown");
+  });
+
+  it("ru: причастие согласуется со словом «упражнение», а не с названием (женский род, множественное число)", () => {
+    // Названия не среднего рода: «Сортировка по правилу», «Цапля» (ж. р.), «Лягушка и зайчик» (мн. ч.).
+    // Раньше: «Сортировка по правилу» убрано…, «Лягушка и зайчик» остановлено…
+    const alina = simulateDemoChild(DEMO_CHILDREN[1]!, NOW);
+    const amir = simulateDemoChild(DEMO_CHILDREN[0]!, NOW);
+    const shipped = [
+      ...alina.sessions.flatMap((s) => s.plan.notes),
+      ...amir.sessions.flatMap((s) => s.outcome.journal.filter((j) => j.code === "upd.stopped")),
+    ].map((r) => formatReason(r));
+    expect(shipped).toEqual([
+      "Упражнение «Сортировка по правилу» убрано из плана: занятие не укладывалось в лимит 20 мин.",
+      "Упражнение «Колечко» убрано из плана: занятие не укладывалось в лимит 20 мин.",
+      "Упражнение «Лягушка и зайчик» остановлено (жалоба на усталость в ногах). Пауза на 2 занятия; вернуть раньше может только специалист.",
+    ]);
+    for (const code of ["asm.timeTrim", "asm.highIntensityLimit", "upd.stopped"]) {
+      for (const e of CATALOG.filter((x) => !x.manual)) {
+        const text = formatReason({ code, params: { exerciseId: e.id, limit: 20, reason: "риск падения", remaining: 2 } });
+        expect(text.startsWith(`Упражнение «${e.name}» `), text).toBe(true);
+      }
+    }
+  });
+
+  it("исключения: возраст не вычисляется; стоп-сигнал с неизвестным остатком паузы", () => {
+    expect(formatReason({ code: "excl.ageUnknown", params: { min: 6, max: 10 } })).toBe(
+      "Не удалось определить возраст ребёнка: проверьте год и месяц рождения в профиле. Возрастной диапазон упражнения 6–10 лет.",
+    );
+    expect(formatReason({ code: "excl.stop", params: { date: "2026-12-01", reason: "" } })).toBe(
+      "Стоп-сигнал на занятии 01.12.2026. Пауза продолжается; вернуть раньше может только специалист.",
+    );
+    // число в строке по-прежнему понимается
+    expect(formatReason({ code: "excl.stop", params: { date: "2026-12-01", reason: "", remaining: "2" } })).toBe(
+      "Стоп-сигнал на занятии 01.12.2026. Пауза ещё 2 занятия; вернуть раньше может только специалист.",
+    );
+  });
+});
+
+/* ───────── тексты §6.2–§6.4 сверяются с docs/NUKS_SPEC.md (если документ рядом) ───────── */
+
+const specPath = fileURLToPath(new URL("../../../docs/NUKS_SPEC.md", import.meta.url));
+const hasSpec = existsSync(specPath);
+
+describe.skipIf(!hasSpec)("тексты совпадают с NUKS_SPEC.md", () => {
+  const spec = hasSpec ? readFileSync(specPath, "utf8").replace(/\r\n/g, "\n") : "";
+  const section = (start: string, end: string): string => {
+    const a = spec.indexOf(start);
+    const b = spec.indexOf(end, a + start.length);
+    if (a < 0 || b < 0) throw new Error(`нет раздела ${start} … ${end}`);
+    return spec.slice(a, b);
+  };
+  const quoted = (text: string, re: RegExp): string => {
+    const m = re.exec(text);
+    if (!m || m[1] === undefined) throw new Error(`нет в спецификации: ${re}`);
+    return m[1];
+  };
+  const s62 = section("### 6.2", "Скоринг кандидатов");
+  const s63 = section("### 6.3", "### 6.4");
+  const s64 = section("### 6.4", "### 6.5");
+  /** Фрагмент обязан стоять в спецификации — так тест привязан к источнику правды. */
+  const frag = (sec: string, f: string): string => {
+    expect(sec, f).toContain(f);
+    return f.slice(1, -1);
+  };
+
+  it("§6.2: исключения и адаптация — дословно", () => {
+    expect(formatReason({ code: "excl.manual" })).toBe(quoted(s62, /`manual` → исключить: «([^»]+)»/));
+    expect(formatReason({ code: "excl.vestibular" })).toBe(quoted(s62, /→ «(Содержит вестибулярную[^»]+)»/));
+    expect(formatReason({ code: "excl.physical" })).toBe(quoted(s62, /→ «(Высокая интенсивность[^»]+)»/));
+    expect(formatReason({ code: "excl.blocked" })).toBe(quoted(s62, /→ «(Исключено специалистом вручную\.)»/));
+    expect(formatReason({ code: "adapt.sound" })).toBe(quoted(s62, /→\n?«(Адаптация: [^»]+)»/));
+    const age = quoted(s62, /→ «(Возрастной диапазон[^»]+)»/).replace("A–B", "6–10").replace("X,Y", "5,8");
+    expect(formatReason({ code: "excl.age", params: { min: 6, max: 10, age: 5.8 } })).toBe(age);
+    const stop = quoted(s62, /→ «(Стоп-сигнал на занятии[^»]+)»/)
+      .replace("ДАТА", "01.12.2026")
+      .replace("(причина)", "(жалоба на усталость в ногах)")
+      .replace("N занятий", "5 занятий");
+    expect(formatReason({ code: "excl.stop", params: { date: "2026-12-01", reason: "жалоба на усталость в ногах", remaining: 5 } })).toBe(stop);
+  });
+
+  it("§6.3: шаблоны объяснений", () => {
+    frag(s63, "«работает на домен «X»: текущий уровень N/100»");
+    frag(s63, "«— один из двух приоритетов профиля (средний уровень профиля M)»");
+    expect(formatReason({ code: "why.domain", params: { domain: "ATT", level: 33, priority: true, avg: 48 } })).toBe(
+      "работает на домен «Внимание»: текущий уровень 33/100 — один из двух приоритетов профиля (средний уровень профиля 48)",
+    );
+    frag(s63, "«связано с целью: «Цель»»");
+    frag(s63, "«сложность D/5: прогноз самостоятельного выполнения P%»");
+    const zones = {
+      in: frag(s63, "«в целевой зоне 60–80% (посильно, но с усилием)»"),
+      easier: frag(s63, "«чуть легче целевой зоны, лучший безопасный вариант»"),
+      harder: frag(s63, "«чуть сложнее целевой зоны, нужна помощь специалиста»"),
+    };
+    for (const [zone, f] of Object.entries(zones)) {
+      const text = formatReason({ code: "why.difficulty", params: { diff: 3, p: 70, zone, lo: 60, hi: 80 } });
+      expect(text.startsWith("сложность 3/5: прогноз самостоятельного выполнения 70%"), text).toBe(true);
+      expect(text).toContain(f);
+    }
+    expect(formatReason({ code: "why.vestibularSafe" })).toBe(frag(s63, "«без вестибулярной нагрузки — учтено ограничение из профиля»"));
+    expect(formatReason({ code: "why.role", params: { role: "warmup" } })).toBe(frag(s63, "«разминка, низкая или средняя интенсивность»"));
+    expect(formatReason({ code: "why.role", params: { role: "game" } })).toBe(frag(s63, "«цифровое игровое упражнение, результат фиксируется автоматически»"));
+    expect(formatReason({ code: "why.role", params: { role: "finish" } })).toBe(frag(s63, "«спокойное завершение»"));
+  });
+
+  it("§6.4: журнал и варианты причины остановки", () => {
+    frag(s64, "«результат X% при прогнозе P% — упражнение легче/сложнее, чем ожидалось; система повысит/снизит сложность…»");
+    expect(formatReason({ code: "upd.easier", params: { exerciseId: "NX-MOT-01", result: 100, p: 62 } })).toContain(
+      "результат 100% при прогнозе 62% — упражнение легче, чем ожидалось; система повысит сложность",
+    );
+    expect(formatReason({ code: "upd.harder", params: { exerciseId: "NX-MOT-01", result: 0, p: 62 } })).toContain(
+      "результат 0% при прогнозе 62% — упражнение сложнее, чем ожидалось; система снизит сложность",
+    );
+    frag(s64, "«Домен «X»: A → B»");
+    expect(formatReason({ code: "upd.level", params: { domain: "ATT", before: 33, after: 36 } })).toBe("Домен «Внимание»: 33 → 36");
+    const reasons = [...quoted(s64, /\(варианты: ([^)]+)\)/).matchAll(/«([^»]+)»/g)].map((m) => m[1]);
+    expect([...STOP_REASONS]).toEqual(reasons);
   });
 });
 

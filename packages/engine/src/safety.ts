@@ -1,5 +1,5 @@
 import { ageYears } from "./model";
-import type { Exclusion, Exercise, PlanInput, Reason } from "./types";
+import type { Exclusion, Exercise, PlanInput, Reason, StopRecord } from "./types";
 
 export interface SafetyResult {
   /** Допущенные упражнения (все жёсткие фильтры пройдены). */
@@ -28,23 +28,41 @@ export function ageForDisplay(age: number): number {
   return Math.floor(age * 10) / 10;
 }
 
+/**
+ * Пауза по записи стоп-сигнала активна, пока остаток не стал ≤ 0. Неизвестный остаток (NaN, нет поля)
+ * считается активной паузой: фильтр безопасности при испорченных данных не пропускает упражнение.
+ */
+function pauseActive(rec: StopRecord | undefined): rec is StopRecord {
+  return rec !== undefined && rec !== null && !(rec.remaining <= 0);
+}
+
 /** Пауза после стоп-сигнала ещё активна. */
 export function isPaused(input: Pick<PlanInput, "model">, exerciseId: string): boolean {
-  const rec = input.model.stop[exerciseId];
-  return rec !== undefined && rec.remaining > 0;
+  return pauseActive(input.model.stop[exerciseId]);
+}
+
+/** Индекс каталога по id. При повторе id действует первая запись — так же, как в safetyFilter. */
+export function catalogIndex(catalog: readonly Exercise[]): Map<string, Exercise> {
+  const byId = new Map<string, Exercise>();
+  for (const ex of catalog) if (!byId.has(ex.id)) byId.set(ex.id, ex);
+  return byId;
 }
 
 /**
  * Причины исключения упражнения (пустой список — упражнение допущено). Порядок проверок §6.2:
  * manual → возраст → vestibular → physical → стоп-пауза → blocked. Ручная техника исключается сразу
  * (остальные проверки к ней не относятся); у остальных собираются все сработавшие причины.
+ * Если возраст вычислить нельзя (нет даты рождения, неверная дата now), упражнение исключается
+ * (excl.ageUnknown): жёсткий фильтр не пропускает то, что не может проверить.
  */
 export function exclusionReasons(ex: Exercise, input: Pick<PlanInput, "profile" | "model" | "now">): Reason[] {
   if (isManual(ex)) return [{ code: "excl.manual" }];
   const { profile, model } = input;
   const reasons: Reason[] = [];
   const age = ageYears(profile.birthYear, profile.birthMonth, input.now);
-  if (outsideAgeRange(ex, age)) {
+  if (!Number.isFinite(age)) {
+    reasons.push({ code: "excl.ageUnknown", params: { min: ex.age[0], max: ex.age[1] } });
+  } else if (outsideAgeRange(ex, age)) {
     reasons.push({ code: "excl.age", params: { min: ex.age[0], max: ex.age[1], age: ageForDisplay(age) } });
   }
   if (profile.constraints.includes("vestibular") && ex.vestibular) {
@@ -54,11 +72,11 @@ export function exclusionReasons(ex: Exercise, input: Pick<PlanInput, "profile" 
     reasons.push({ code: "excl.physical" });
   }
   const stop = model.stop[ex.id];
-  if (stop !== undefined && stop.remaining > 0) {
-    reasons.push({
-      code: "excl.stop",
-      params: { date: stop.date, reason: stop.reason, remaining: stop.remaining },
-    });
+  if (pauseActive(stop)) {
+    const params: Record<string, string | number | boolean> = { date: stop.date, reason: stop.reason };
+    // Нечисловой остаток в текст не попадает (и не превращается в null при сохранении в JSON).
+    if (Number.isFinite(stop.remaining)) params.remaining = stop.remaining;
+    reasons.push({ code: "excl.stop", params });
   }
   if (profile.blocked.includes(ex.id)) {
     reasons.push({ code: "excl.blocked" });

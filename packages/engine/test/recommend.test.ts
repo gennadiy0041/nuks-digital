@@ -3,6 +3,7 @@ import {
   alternativesFor,
   buildPlan,
   CATALOG,
+  DEFAULT_SETTINGS,
   DEMO_CHILDREN,
   demoProfile,
   getExercise,
@@ -11,12 +12,21 @@ import {
   predictP,
   rankCandidates,
   ROLE_ORDER,
+  safetyFilter,
   sigmoid,
+  simulateDemoChild,
+  type ChildModel,
+  type DomainCode,
+  type DomainLevels,
   type Exercise,
+  type GoalKey,
+  type ItemResult,
   type Plan,
   type PlanInput,
+  type SessionRecord,
 } from "../src/index";
-import { done, ex, freezeDeep, makeInput, makeProfile, makeSettings, modelFromLevels, session, stopped } from "./helpers";
+import { done, ex, freezeDeep, makeInput, makeProfile, makeSettings, modelFromLevels, NOW, session, stopped } from "./helpers";
+import { randomInputs } from "./random";
 
 const ids = (plan: Plan) => plan.items.map((i) => i.exerciseId);
 const roles = (plan: Plan) => plan.items.map((i) => `${i.role}:${i.exerciseId}`);
@@ -156,6 +166,74 @@ describe("скоринг кандидатов (§6.2)", () => {
     expect(zeroIds).toEqual([...zeroIds].sort());
   });
 
+  it("ручной расчёт для Амира (цели attention + school): потребность с повышением ×1.25 и значения кандидатов", () => {
+    // уровни 56/44/56/33/56/44; need: MOT .44, CRS .56, FIN .55 (цель), ATT .8375 (цель), MEM .55 (цель), REG .70 (цель)
+    const sig = sigmoid;
+    const cands = rankCandidates(amirInput());
+    const c = (id: string) => cands.find((x) => x.exerciseId === id)!;
+    // «Перекрёстное ползание»: θ·w = 0.7·(−0.3) + 0.3·0.3 = −0.12; b = −0.7 → P = σ(0.87)
+    const crawl = c("NX-CRS-02");
+    expect(crawl.P).toBeCloseTo(sig(0.87), 12);
+    expect(crawl.needFit).toBeCloseTo(0.7 * 0.56 + 0.3 * 0.44, 12);
+    expect(crawl.diffFit).toBeCloseTo(1 - Math.abs(sig(0.87) - 0.7) / 0.35, 12);
+    expect(crawl.score).toBeCloseTo(0.45 * 0.524 + 0.35 * (1 - Math.abs(sig(0.87) - 0.7) / 0.35) + 0.1 * 1 + 0.1 * 0.8, 12);
+    // «Зоркий глаз»: θ·w = 0.6·(−0.85) + 0.4·(−0.3) = −0.63 → P = σ(0.105); needFit = 0.6·0.8375 + 0.4·0.7
+    expect(c("CG-ATT-01").P).toBeCloseTo(sig(0.105), 12);
+    expect(c("CG-ATT-01").needFit).toBeCloseTo(0.7825, 12);
+    // «Графический диктант»: P = σ(−1.47) ≈ 0.187 → diffFit = 0 (обрезка max(0, …))
+    expect(c("NX-FIN-03").P).toBeCloseTo(sig(-1.47), 12);
+    expect(c("NX-FIN-03").diffFit).toBe(0);
+    expect(c("NX-FIN-03").needFit).toBeCloseTo(0.4 * 0.55 + 0.4 * 0.8375 + 0.2 * 0.7, 12);
+    // без истории: variety 1.0, eng 0.8
+    for (const x of cands) expect([x.variety, x.eng]).toEqual([1, 0.8]);
+  });
+
+  it("эталон §6.2 (независимая запись формул) = rankCandidates на 400 случайных профилях", () => {
+    const D: DomainCode[] = ["MOT", "CRS", "FIN", "ATT", "MEM", "REG"];
+    const GOAL_DOMAINS: Record<GoalKey, DomainCode[]> = {
+      attention: ["ATT", "REG"],
+      school: ["FIN", "MEM", "ATT"],
+      coord: ["MOT", "CRS"],
+      selfreg: ["REG"],
+      hand: ["FIN"],
+    };
+    const w = (e: Exercise, d: DomainCode) => e.weights[d] ?? 0;
+    const level = (theta: number) => Math.min(100, Math.max(0, Math.round(50 + 20 * theta)));
+    const refP = (m: ChildModel, e: Exercise) =>
+      1 / (1 + Math.exp(-1.5 * (D.reduce((s, d) => s + w(e, d) * m.theta[d], 0) - 0.7 * (e.difficulty - 3) - (m.delta[e.id] ?? 0))));
+    const completed = (s: SessionRecord | undefined, id: string): ItemResult | undefined =>
+      s?.items.find((r) => r.exerciseId === id && !r.stopped && r.q !== null);
+    const refScore = (input: PlanInput, e: Exercise) => {
+      const lv = Object.fromEntries(D.map((d) => [d, level(input.model.theta[d])])) as DomainLevels;
+      const goal = new Set(input.profile.goals.flatMap((g) => GOAL_DOMAINS[g]));
+      const need = (d: DomainCode) => (goal.has(d) ? Math.min(1, ((100 - lv[d]) / 100) * 1.25) : (100 - lv[d]) / 100);
+      const P = refP(input.model, e);
+      const needFit = D.reduce((s, d) => s + w(e, d) * need(d), 0);
+      const diffFit = Math.max(0, 1 - Math.abs(P - input.settings.target) / 0.35);
+      const hist = [...input.history].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+      const lr = completed(hist[hist.length - 1], e.id);
+      const variety = lr ? (lr.q! <= 1 ? 0.9 : lr.q === 2 ? 0.65 : 0.3) : completed(hist[hist.length - 2], e.id) ? 0.8 : 1.0;
+      const engs = hist.flatMap((s) => s.items.filter((r) => r.exerciseId === e.id && typeof r.engagement === "number").map((r) => r.engagement!));
+      const eng = engs.length ? engs.reduce((a, b) => a + b, 0) / engs.length / 5 : 0.8;
+      const W = input.settings.weights;
+      return { P, needFit, diffFit, variety, eng, score: W.need * needFit + W.diff * diffFit + W.var * variety + W.eng * eng };
+    };
+    for (const { input } of randomInputs(20261208, 400)) {
+      const got = rankCandidates(input);
+      expect(new Set(got.map((c) => c.exerciseId))).toEqual(new Set(safetyFilter(input).eligible.map((e) => e.id)));
+      for (const c of got) {
+        const r = refScore(input, ex(c.exerciseId));
+        expect(c.P).toBeCloseTo(r.P, 12);
+        expect(c.needFit).toBeCloseTo(r.needFit, 12);
+        expect(c.diffFit).toBeCloseTo(r.diffFit, 12);
+        expect(c.variety).toBe(r.variety);
+        expect(c.eng).toBeCloseTo(r.eng, 12);
+        expect(c.score).toBeCloseTo(r.score, 12);
+      }
+      for (let i = 1; i < got.length; i++) expect(got[i - 1]!.score).toBeGreaterThanOrEqual(got[i]!.score - 1e-12);
+    }
+  });
+
   it("приоритеты — 2 домена с самым низким уровнем (равенство — по порядку доменов); avg округлён", () => {
     const plan = buildPlan(makeInput({ model: modelFromLevels({ MOT: 60, CRS: 40, FIN: 40, ATT: 30, MEM: 50, REG: 30 }) }));
     expect(plan.priorities).toEqual(["ATT", "REG"]);
@@ -180,6 +258,23 @@ describe("сборка занятия (§6.2)", () => {
     expect(plan.totalMin).toBe(21);
     expect(plan.limitMin).toBe(25);
     expect(plan.notes).toEqual([]);
+  });
+
+  it("план первого занятия Амира, собранный вручную по §6.2", () => {
+    const plan = buildPlan(amirInput());
+    // приоритеты: ATT 33, затем CRS 44 / REG 44 (равенство — порядок доменов); avg = 289/6 → 48
+    expect(plan.priorities).toEqual(["ATT", "CRS"]);
+    expect(plan.avg).toBe(48);
+    expect(roles(plan)).toEqual([
+      "warmup:NX-CRS-02", // лучший move, diff ≤ 2, не high: 0.761 > «Съедобное» 0.751
+      "main:NX-CRS-01", // CRS — приоритет, не покрыт; ATT покрыт игрой
+      "main:CG-MEM-02", // добор: 0.789
+      "main:CG-REG-01", // добор: 0.751
+      "game:CG-ATT-01", // 0.708 > «Светлячки» 0.630
+      "finish:NX-REL-01",
+    ]);
+    expect(plan.totalMin).toBe(4 + 3 + 4 + 4 + 3 + 2);
+    expect(plan.limitMin).toBe(25);
   });
 
   it("разминка: только move, сложность ≤ 2, не высокая интенсивность; нет такой — шаг пропускается", () => {
@@ -237,6 +332,20 @@ describe("сборка занятия (§6.2)", () => {
     expect(plan.notes).toEqual([{ code: "asm.highIntensityLimit", params: { exerciseId: "HI-B" } }]);
     const high = plan.items.filter((i) => [hiA, hiB, ...CATALOG].find((e) => e.id === i.exerciseId)?.intensity === "high");
     expect(high).toHaveLength(1);
+  });
+
+  it("заметка «в плане уже есть упражнение высокой интенсивности» снимается, если лимит времени убрал это упражнение", () => {
+    const hiA = { ...ex("NX-MOT-03"), id: "HI-A", weights: { MOT: 1 }, difficulty: 2 };
+    const hiB = { ...ex("NX-MOT-03"), id: "HI-B", weights: { CRS: 1 }, difficulty: 2 };
+    const catalog = [...CATALOG, hiA, hiB];
+    const plan = buildPlan(makeInput({ catalog, settings: makeSettings({ sessionMin: 16 }) }));
+    // HI-A был выбран (и из-за него отклонён HI-B), затем убран по времени — интенсивных в плане нет
+    expect(roles(plan)).toEqual(["warmup:CG-REG-01", "main:CG-MEM-02", "game:CG-ATT-01", "finish:NX-REL-01"]);
+    expect(plan.items.some((i) => catalog.find((e) => e.id === i.exerciseId)?.intensity === "high")).toBe(false);
+    expect(plan.notes).toEqual([
+      { code: "asm.timeTrim", params: { exerciseId: "NX-CRS-02", limit: 16 } },
+      { code: "asm.timeTrim", params: { exerciseId: "HI-A", limit: 16 } },
+    ]);
   });
 
   it("лимит времени: убираются упражнения основного блока с наименьшим score, пока в блоке больше одного", () => {
@@ -351,12 +460,19 @@ describe("объяснения (§6.3)", () => {
     expect(reasonsOf("CG-ATT-01")).toContainEqual({ code: "why.difficulty", params: { diff: 2, p: 53, zone: "harder", lo: 60, hi: 80 } });
   });
 
-  it("«без вестибулярной нагрузки» — только у двигательных упражнений при ограничении", () => {
+  it("«без вестибулярной нагрузки» — у каждого упражнения без нагрузки при ограничении, в любом слоте (§6.3)", () => {
+    // §6.3: «(если ограничение есть, а упражнение без нагрузки)» — без условия на слот
     const plan = buildPlan(amirInput());
+    const slots = new Set(plan.items.map((i) => ex(i.exerciseId).slot));
+    expect([...slots].sort()).toEqual(["finish", "game", "move", "table"]);
     for (const item of plan.items) {
-      const has = item.reasons.some((r) => r.code === "why.vestibularSafe");
-      expect(has, item.exerciseId).toBe(ex(item.exerciseId).slot === "move");
+      expect(ex(item.exerciseId).vestibular).toBe(false);
+      expect(item.reasons, item.exerciseId).toContainEqual({ code: "why.vestibularSafe" });
     }
+    // план демо-ребёнка Амира (ограничение vestibular) на дату NOW
+    const sim = simulateDemoChild(amir, NOW);
+    for (const item of sim.nextPlan.items) expect(item.reasons, item.exerciseId).toContainEqual({ code: "why.vestibularSafe" });
+    // без ограничения объяснения нет
     expect(buildPlan(scenarioA()).items.some((i) => i.reasons.some((r) => r.code === "why.vestibularSafe"))).toBe(false);
   });
 
@@ -418,5 +534,69 @@ describe("альтернативы для замены (alternativesFor)", () =>
     const alts = alternativesFor(plan, otherMain, input, 20).map((c) => c.exerciseId);
     expect(alts).not.toContain("HI-B");
     expect(alts).not.toContain("NX-MOT-03");
+  });
+
+  it("быстрая утомляемость (Алина): замена не выводит занятие за 20 минут", () => {
+    const alina = DEMO_CHILDREN[1]!;
+    const sim = simulateDemoChild(alina, NOW);
+    const plan = sim.nextPlan;
+    const input: PlanInput = {
+      catalog: [...CATALOG],
+      profile: demoProfile(alina),
+      model: sim.model,
+      history: sim.sessions.map((s) => ({ date: s.date, items: s.results })),
+      settings: DEFAULT_SETTINGS,
+      assessmentsCount: 1,
+      now: NOW,
+    };
+    expect([plan.totalMin, plan.limitMin]).toEqual([19, 20]);
+    const swaps: string[] = [];
+    plan.items.forEach((item, idx) => {
+      for (const a of alternativesFor(plan, idx, input)) {
+        const total = plan.totalMin - ex(item.exerciseId).durationMin + ex(a.exerciseId).durationMin;
+        expect(total, `${item.exerciseId} → ${a.exerciseId}`).toBeLessThanOrEqual(20);
+        swaps.push(`${item.exerciseId}→${a.exerciseId}`);
+      }
+    });
+    // 4-минутное «Что изменилось?» можно заменить 5-минутным (ровно 20), а 3-минутное «Кулак — ребро — ладонь» — нет (21)
+    expect(swaps).toContain("CG-MEM-02→NX-CRS-04");
+    const finIdx = plan.items.findIndex((i) => i.exerciseId === "NX-FIN-01");
+    const finAlts = alternativesFor(plan, finIdx, input, 20).map((c) => c.exerciseId);
+    expect(finAlts).not.toContain("NX-CRS-04");
+    expect(finAlts).not.toContain("CG-ATT-02");
+    expect(finAlts.length).toBeGreaterThan(0);
+    // без ограничения fatigue (лимит 25) те же замены допустимы
+    const relaxed = { ...input, profile: { ...input.profile, constraints: [] } };
+    expect(alternativesFor(plan, finIdx, relaxed, 20).map((c) => c.exerciseId)).toContain("NX-CRS-04");
+  });
+
+  it("занятие уже длиннее лимита (один пункт основного блока): замена его не удлиняет", () => {
+    const input = makeInput({ model: modelFromLevels({ CRS: 20, FIN: 20 }), settings: makeSettings({ sessionMin: 5 }) });
+    const plan = buildPlan(input);
+    expect(plan.totalMin).toBeGreaterThan(plan.limitMin);
+    expect(plan.items.filter((i) => i.role === "main")).toHaveLength(1);
+    const warm = plan.items.findIndex((i) => i.role === "warmup");
+    expect(plan.items[warm]?.exerciseId).toBe("NX-CRS-01"); // 3 мин
+    const alts = alternativesFor(plan, warm, input).map((c) => c.exerciseId);
+    expect(alts).toEqual(["NX-MOT-04", "CG-REG-02", "NX-MOT-01"]); // только 3-минутные
+    for (const id of alts) expect(ex(id).durationMin).toBeLessThanOrEqual(3);
+    // при большом лимите лучшие — 4-минутные
+    const wide = { ...input, settings: makeSettings({ sessionMin: 60 }) };
+    expect(alternativesFor(plan, warm, wide).map((c) => c.exerciseId)).toEqual(["CG-REG-01", "NX-MOT-02", "NX-MOT-05", "NX-MOT-04"]);
+  });
+
+  it("повтор id в каталоге: везде действует первая запись (как в фильтре безопасности)", () => {
+    const hiHigh: Exercise = { ...ex("NX-MOT-03"), id: "HI-A", weights: { MOT: 1 }, difficulty: 2 }; // высокая интенсивность
+    const hiLow: Exercise = { ...hiHigh, intensity: "low" }; // тот же id, низкая
+    const input = makeInput({ catalog: [hiHigh, ...CATALOG, hiLow] });
+    const res = safetyFilter(input);
+    expect(res.eligible.filter((e) => e.id === "HI-A")).toEqual([hiHigh]);
+    const plan = buildPlan(input);
+    expect(ids(plan)).toContain("HI-A");
+    expect(plan.stages.safety.total).toBe(res.eligible.length + res.excluded.length);
+    expect(plan.stages.safety.total).toBe(CATALOG.length + 1);
+    // в плане уже есть HI-A (высокая интенсивность по первой записи) — второе интенсивное не предлагается
+    const otherMain = plan.items.findIndex((i) => i.role === "main" && i.exerciseId !== "HI-A");
+    expect(alternativesFor(plan, otherMain, input, 20).map((c) => c.exerciseId)).not.toContain("NX-MOT-03");
   });
 });

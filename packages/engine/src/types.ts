@@ -151,7 +151,7 @@ export interface EngineSettings {
   weights: { need: number; diff: number; var: number; eng: number };
   /** Целевая вероятность самостоятельного выполнения, 0.70. */
   target: number;
-  /** Лимит занятия в минутах, если нет ограничения fatigue. */
+  /** Лимит занятия в минутах; при ограничении fatigue — не больше 20 (PLAN_RULES.fatigueLimitMin). */
   sessionMin: number;
   gamification: boolean;
   showScores: boolean;

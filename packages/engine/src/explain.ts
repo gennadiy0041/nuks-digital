@@ -51,12 +51,32 @@ function decimal1(x: number, lang: TemplateLang): string {
   return lang === "ru" ? s.replace(".", ",") : s;
 }
 
-/** ISO-дата (YYYY-MM-DD…) → ru «ДД.ММ.ГГГГ», en «YYYY-MM-DD». Непонятная строка выводится как есть. */
+const MONTHS_GENITIVE_RU = [
+  "января",
+  "февраля",
+  "марта",
+  "апреля",
+  "мая",
+  "июня",
+  "июля",
+  "августа",
+  "сентября",
+  "октября",
+  "ноября",
+  "декабря",
+] as const;
+
+/**
+ * ISO-дата (YYYY-MM-DD…) → ru «1 декабря 2026» (как даты в интерфейсе кабинета), en «YYYY-MM-DD».
+ * Непонятная строка выводится как есть.
+ */
 export function formatDate(iso: string, lang: Lang = "ru"): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   if (!m) return iso;
   const [, y, mo, d] = m;
-  return lang === "en" ? `${y}-${mo}-${d}` : `${d}.${mo}.${y}`;
+  if (lang === "en") return `${y}-${mo}-${d}`;
+  const month = MONTHS_GENITIVE_RU[Number(mo) - 1];
+  return month ? `${Number(d)} ${month} ${y}` : iso;
 }
 
 function domainOf(p: Params, lang: TemplateLang): string {
@@ -94,6 +114,8 @@ const HISTORY_TEXT: Record<TemplateLang, Record<string, string>> = {
     mastered: "освоено — акцент смещается, упражнение будет реже",
     maintain: "возвращаем для поддержания навыка",
     new: "новое упражнение — разнообразие нагрузки",
+    // variety «новое», но упражнение уже выполняли — раньше двух последних занятий (historyReason → seen)
+    seen: "не было на двух последних занятиях — разнообразие нагрузки",
   },
   en: {
     repeat: "it was hard last session — repeating to consolidate",
@@ -101,8 +123,25 @@ const HISTORY_TEXT: Record<TemplateLang, Record<string, string>> = {
     mastered: "mastered — the focus shifts, the exercise will appear less often",
     maintain: "bringing it back to maintain the skill",
     new: "a new exercise — variety of load",
+    seen: "not in the last two sessions — variety of load",
   },
 };
+
+/**
+ * Текст истории: последнее появление упражнения — стоп-сигнал (stopDate, stopReason) → «возвращаем после паузы…»;
+ * иначе — по типу variety (§6.3), «новое» с флагом seen — «не было на двух последних занятиях».
+ */
+function historyText(p: Params, l: TemplateLang): string {
+  const stopDate = str(p, "stopDate");
+  if (stopDate) {
+    const reason = str(p, "stopReason");
+    const head = l === "ru" ? "возвращаем после паузы: стоп-сигнал на занятии" : "back after a pause: stop signal at the session on";
+    return `${head} ${formatDate(stopDate, l)}${reason ? ` (${reason})` : ""}`;
+  }
+  const kind = str(p, "kind");
+  const key = kind === "new" && flag(p, "seen") ? "seen" : kind;
+  return HISTORY_TEXT[l][key] ?? (l === "ru" ? "учтена история занятий" : "session history taken into account");
+}
 
 /** Роль пункта плана (§6.3). */
 const ROLE_TEXT: Record<TemplateLang, Record<string, string>> = {
@@ -215,8 +254,8 @@ const TEMPLATES: Record<string, Record<TemplateLang, Template>> = {
     },
   },
   "why.history": {
-    ru: (p) => HISTORY_TEXT.ru[str(p, "kind")] ?? "учтена история занятий",
-    en: (p) => HISTORY_TEXT.en[str(p, "kind")] ?? "session history taken into account",
+    ru: (p, l) => historyText(p, l),
+    en: (p, l) => historyText(p, l),
   },
   "why.vestibularSafe": {
     ru: () => "без вестибулярной нагрузки — учтено ограничение из профиля",

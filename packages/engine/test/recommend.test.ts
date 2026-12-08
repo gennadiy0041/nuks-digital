@@ -6,13 +6,16 @@ import {
   DEFAULT_SETTINGS,
   DEMO_CHILDREN,
   demoProfile,
+  formatReason,
   getExercise,
+  historyReason,
   initModel,
   levelsFromAssessment,
   predictP,
   rankCandidates,
   ROLE_ORDER,
   safetyFilter,
+  sessionLimitMin,
   sigmoid,
   simulateDemoChild,
   type ChildModel,
@@ -378,12 +381,36 @@ describe("сборка занятия (§6.2)", () => {
     expect(plan.totalMin).toBe(minutes(plan));
   });
 
-  it("быстрая утомляемость: лимит 20 минут независимо от настройки", () => {
+  it("быстрая утомляемость: не дольше 20 минут, даже если настройка длиннее", () => {
     const plan = buildPlan(makeInput({ profile: makeProfile({ constraints: ["fatigue"] }), settings: makeSettings({ sessionMin: 40 }) }));
     expect(plan.limitMin).toBe(20);
     expect(plan.totalMin).toBeLessThanOrEqual(20);
     expect(plan.notes).toEqual([{ code: "asm.timeTrim", params: { exerciseId: "NX-MOT-02", limit: 20 } }]);
     expect(buildPlan(makeInput({ settings: makeSettings({ sessionMin: 40 }) })).limitMin).toBe(40);
+  });
+
+  it("быстрая утомляемость — потолок, а не замена настройки: более короткое занятие специалиста сохраняется", () => {
+    // «Занятие не дольше 20 минут» (§2, ограничение fatigue): при настройке 15 минут ребёнок с утомляемостью
+    // не должен получать занятие длиннее, чем дети без ограничения.
+    const fatigue = makeProfile({ constraints: ["fatigue"] });
+    for (const sessionMin of [5, 15, 19, 20]) {
+      const input = makeInput({ profile: fatigue, settings: makeSettings({ sessionMin }) });
+      const plan = buildPlan(input);
+      expect(plan.limitMin, `sessionMin ${sessionMin}`).toBe(sessionMin);
+      expect(plan.stages.plan.limit).toBe(sessionMin);
+      expect(sessionLimitMin(input)).toBe(sessionMin);
+      const mainCount = plan.items.filter((i) => i.role === "main").length;
+      expect(plan.totalMin <= sessionMin || mainCount === 1, `sessionMin ${sessionMin}: ${plan.totalMin} мин`).toBe(true);
+      // замена тоже держит более короткий лимит
+      plan.items.forEach((item, idx) => {
+        for (const alt of alternativesFor(plan, idx, input, 20)) {
+          const after = plan.totalMin - ex(item.exerciseId).durationMin + ex(alt.exerciseId).durationMin;
+          expect(after <= sessionMin || after <= plan.totalMin, `${item.exerciseId} → ${alt.exerciseId}`).toBe(true);
+        }
+      });
+    }
+    // тот же лимит, что у ребёнка без ограничения при 15 минутах
+    expect(buildPlan(makeInput({ settings: makeSettings({ sessionMin: 15 }) })).limitMin).toBe(15);
   });
 
   it("порядок ролей и отсутствие дублей", () => {
@@ -494,6 +521,54 @@ describe("объяснения (§6.3)", () => {
       const c = plan.candidates.find((x) => x.exerciseId === item.exerciseId)!;
       expect(item.reasons).toContainEqual({ code: "why.history", params: { kind: c.varietyKind } });
     }
+  });
+
+  it("история: упражнение после паузы стоп-сигнала объясняется стоп-сигналом, а не «новое упражнение»", () => {
+    // Стоп 1 декабря; пауза (2 занятия) истекла, записи в модели уже нет; на двух последних занятиях упражнения не было.
+    const history = [
+      session("2026-11-27", [done("NX-MOT-02", 2)]),
+      session("2026-12-01", [stopped("NX-MOT-02", "жалоба на усталость в ногах")]),
+      session("2026-12-03", [done("CG-REG-02", 2)]),
+      session("2026-12-05", [done("NX-FIN-02", 2)]),
+    ];
+    const input = makeInput({ history });
+    const c = candidate(input, "NX-MOT-02");
+    // скоринг §6.2 не меняется: на двух последних занятиях упражнения не было → variety 1.0
+    expect(c.varietyKind).toBe("new");
+    expect(c.variety).toBe(1);
+    const reason = { code: "why.history", params: { kind: "new", stopDate: "2026-12-01", stopReason: "жалоба на усталость в ногах" } };
+    expect(historyReason("NX-MOT-02", "new", history)).toEqual(reason);
+    expect(formatReason(reason)).toBe("возвращаем после паузы: стоп-сигнал на занятии 1 декабря 2026 (жалоба на усталость в ногах)");
+    // в собранном плане — то же объяснение
+    const item = buildPlan(input).items.find((i) => i.exerciseId === "NX-MOT-02");
+    expect(item, "NX-MOT-02 в плане").toBeDefined();
+    expect(item!.reasons).toContainEqual(reason);
+    expect(item!.reasons).not.toContainEqual({ code: "why.history", params: { kind: "new" } });
+  });
+
+  it("история: «новое упражнение» — только если его ещё не выполняли", () => {
+    const history = [
+      session("2026-11-24", [done("NX-FIN-02", 3)]),
+      session("2026-11-27", [done("CG-REG-01", 2)]),
+      session("2026-12-01", [done("CG-MEM-02", 2), { exerciseId: "NX-FIN-01", q: null, engagement: null, stopped: false }]),
+    ];
+    // выполнялось раньше двух последних занятий
+    expect(historyReason("NX-FIN-02", "new", history)).toEqual({ code: "why.history", params: { kind: "new", seen: true } });
+    expect(formatReason(historyReason("NX-FIN-02", "new", history))).toBe("не было на двух последних занятиях — разнообразие нагрузки");
+    // стояло в плане, но не выполнялось — по-прежнему новое; совсем не было — новое
+    expect(historyReason("NX-FIN-01", "new", history)).toEqual({ code: "why.history", params: { kind: "new" } });
+    expect(historyReason("NX-MOT-04", "new", history)).toEqual({ code: "why.history", params: { kind: "new" } });
+    expect(formatReason(historyReason("NX-MOT-04", "new", history))).toBe("новое упражнение — разнообразие нагрузки");
+    // выполнено после стопа — это уже не «возврат после паузы»
+    const later = [...history, session("2026-12-03", [stopped("NX-FIN-02")]), session("2026-12-05", [done("NX-FIN-02", 2)])];
+    expect(historyReason("NX-FIN-02", "again", later)).toEqual({ code: "why.history", params: { kind: "again" } });
+    expect(historyReason("NX-FIN-02", "again", [...later].reverse())).toEqual({ code: "why.history", params: { kind: "again" } });
+    // специалист снял паузу раньше: последнее появление — стоп, хотя на предпоследнем занятии упражнение было
+    const released = [session("2026-12-01", [done("NX-FIN-02", 3)]), session("2026-12-03", [stopped("NX-FIN-02", "риск падения")])];
+    expect(historyReason("NX-FIN-02", "maintain", released)).toEqual({
+      code: "why.history",
+      params: { kind: "maintain", stopDate: "2026-12-03", stopReason: "риск падения" },
+    });
   });
 });
 

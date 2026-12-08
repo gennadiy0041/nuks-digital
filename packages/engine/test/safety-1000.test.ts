@@ -81,7 +81,8 @@ function priorities(input: PlanInput): DomainCode[] {
 function assemble(input: PlanInput, ranked: Candidate[], prio: DomainCode[]) {
   const byId = byIdOf(input.catalog);
   const ex = (c: Candidate) => byId.get(c.exerciseId)!;
-  const limit = input.profile.constraints.includes("fatigue") ? 20 : input.settings.sessionMin;
+  // «Занятие не дольше 20 минут» при утомляемости — потолок: более короткая настройка специалиста сохраняется.
+  const limit = input.profile.constraints.includes("fatigue") ? Math.min(20, input.settings.sessionMin) : input.settings.sessionMin;
   const chosen = new Set<string>();
   const blockedHigh: string[] = [];
   let high = 0;
@@ -180,13 +181,14 @@ interface Coverage {
 function checkPlan(input: PlanInput, plan: Plan, tag: string, v: (msg: string) => void, cov: Coverage): void {
   const byId = byIdOf(input.catalog);
   const fatigue = input.profile.constraints.includes("fatigue");
-  const limit = fatigue ? 20 : input.settings.sessionMin;
+  const limit = fatigue ? Math.min(20, input.settings.sessionMin) : input.settings.sessionMin;
   const sound = input.profile.constraints.includes("sound");
   const items = plan.items;
   const planIds = items.map((i) => i.exerciseId);
 
   if (plan.limitMin !== limit) v(`${tag}: лимит ${plan.limitMin}, ожидалось ${limit}`);
-  if (fatigue && plan.limitMin !== 20) v(`${tag}: при утомляемости лимит не 20`);
+  if (fatigue && plan.limitMin > 20) v(`${tag}: при утомляемости лимит ${plan.limitMin} > 20`);
+  if (plan.limitMin > input.settings.sessionMin) v(`${tag}: лимит ${plan.limitMin} длиннее настройки ${input.settings.sessionMin}`);
   if (new Set(planIds).size !== planIds.length) v(`${tag}: дубли в плане ${planIds.join(",")}`);
   const prio = priorities(input);
   if (JSON.stringify(plan.priorities) !== JSON.stringify(prio)) v(`${tag}: приоритеты ${plan.priorities} вместо ${prio}`);
@@ -307,7 +309,7 @@ describe("1 000 тестовых профилей без нарушений", ()
   it("каждый план безопасен и собран по правилам", () => {
     const violations: string[] = [];
     const stats = { fatigue: 0, vestibular: 0, physical: 0, young: 0, old: 0, trimmed: 0, high: 0, paused: 0, blocked: 0, withHistory: 0, items: 0 };
-    const extra = { multiHigh: 0, shortSession: 0, boundaryExact: 0, boundaryBefore: 0 };
+    const extra = { multiHigh: 0, shortSession: 0, fatigueShort: 0, boundaryExact: 0, boundaryBefore: 0 };
     const cov: Coverage = { highLimitNotes: 0, highNoteDroppedByTrim: 0, overLimitOneMain: 0, altHighFiltered: 0, altTimeFiltered: 0, soundAdaptations: 0 };
     cases.forEach(({ input, boundary }, k) => {
       const plan = buildPlan(input);
@@ -331,6 +333,7 @@ describe("1 000 тестовых профилей без нарушений", ()
       stats.items += plan.items.length;
       if (input.catalog.filter((e) => e.intensity === "high").length > 1) extra.multiHigh++;
       if (input.settings.sessionMin < 15) extra.shortSession++;
+      if (c.includes("fatigue") && input.settings.sessionMin < 20) extra.fatigueShort++;
       if (boundary?.exact) extra.boundaryExact++;
       if (boundary && !boundary.exact) extra.boundaryBefore++;
     });
@@ -353,6 +356,7 @@ describe("1 000 тестовых профилей без нарушений", ()
     // …и ветки, которые на каталоге MVP с одним интенсивным упражнением не срабатывают
     expect(extra.multiHigh).toBeGreaterThan(200);
     expect(extra.shortSession).toBeGreaterThan(100);
+    expect(extra.fatigueShort).toBeGreaterThan(30); // утомляемость при настройке короче 20 минут
     expect(extra.boundaryExact).toBeGreaterThan(30);
     expect(extra.boundaryBefore).toBeGreaterThan(30);
     expect(cov.highLimitNotes).toBeGreaterThan(30); // «не больше одного интенсивного» отклонило кандидата

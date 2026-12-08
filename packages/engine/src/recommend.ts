@@ -30,7 +30,7 @@ import type {
 
 /** Числовые правила подбора и сборки (§6.2). Вынесены, чтобы их можно было показать специалисту. */
 export const PLAN_RULES = Object.freeze({
-  /** Лимит занятия при быстрой утомляемости (fatigue), минут. */
+  /** Потолок длительности занятия при быстрой утомляемости (fatigue), минут: min(20, sessionMin). */
   fatigueLimitMin: 20,
   /** Сколько доменов с самым низким уровнем считаются приоритетами. */
   priorityCount: 2,
@@ -218,9 +218,14 @@ export function fitsRole(ex: Exercise, role: PlanRole): boolean {
   }
 }
 
-/** Лимит времени занятия: 20 минут при fatigue, иначе настройка sessionMin. */
+/**
+ * Лимит времени занятия: настройка sessionMin; при fatigue — не больше 20 минут.
+ * «Занятие не дольше 20 минут» — потолок: более короткая настройка специалиста сохраняется,
+ * иначе ребёнок с быстрой утомляемостью получал бы самое длинное занятие.
+ */
 export function sessionLimitMin(input: Pick<PlanInput, "profile" | "settings">): number {
-  return input.profile.constraints.includes("fatigue") ? PLAN_RULES.fatigueLimitMin : input.settings.sessionMin;
+  const setting = input.settings.sessionMin;
+  return input.profile.constraints.includes("fatigue") ? Math.min(PLAN_RULES.fatigueLimitMin, setting) : setting;
 }
 
 /* ───────────────────────── объяснения (§6.3) ───────────────────────── */
@@ -240,6 +245,40 @@ export function difficultyZone(
   const hi = t + half;
   const zone = p < lo ? "harder" : p > hi ? "easier" : "in";
   return { p, lo, hi, zone };
+}
+
+/** Последнее выполнение или остановка упражнения в истории (занятия, где оно стояло, но не выполнялось, не в счёт). */
+function lastAttempt(exerciseId: string, history: History): { date: string; stopped: boolean; reason?: string } | undefined {
+  for (let i = history.length - 1; i >= 0; i--) {
+    const s = history[i];
+    if (!s) continue;
+    for (let j = s.items.length - 1; j >= 0; j--) {
+      const r = s.items[j];
+      if (!r || r.exerciseId !== exerciseId) continue;
+      if (r.stopped) return { date: s.date, stopped: true, reason: r.stopReason };
+      if (r.q !== null && r.q !== undefined) return { date: s.date, stopped: false };
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Объяснение по истории (§6.3) для упражнения с типом variety `kind`. Скоринг §6.2 смотрит только на два последних
+ * занятия, а объяснение — на всю историю, чтобы не вводить специалиста в заблуждение:
+ * - последнее появление упражнения — стоп-сигнал (пауза истекла или снята специалистом) → дата и причина стопа;
+ * - «новое» (variety 1.0), но упражнение уже выполняли раньше двух последних занятий → `seen`.
+ * Порядок истории во входных данных не важен.
+ */
+export function historyReason(exerciseId: string, kind: VarietyKind, history: History): Reason {
+  const params: Record<string, string | number | boolean> = { kind };
+  const last = lastAttempt(exerciseId, chronological(history));
+  if (last?.stopped) {
+    params.stopDate = last.date;
+    if (last.reason) params.stopReason = last.reason;
+  } else if (last && kind === "new") {
+    params.seen = true;
+  }
+  return { code: "why.history", params };
 }
 
 function domainReason(d: DomainCode, ctx: Context): Reason {
@@ -270,7 +309,7 @@ function explainItem(c: Candidate, ex: Exercise, role: PlanRole, ctx: Context): 
     params: { diff: ex.difficulty, p: z.p, zone: z.zone, lo: z.lo, hi: z.hi },
   });
 
-  reasons.push({ code: "why.history", params: { kind: c.varietyKind } });
+  reasons.push(historyReason(c.exerciseId, c.varietyKind, ctx.history));
 
   // §6.3: «если ограничение есть, а упражнение без нагрузки» — для любого слота.
   if (profile.constraints.includes("vestibular") && !ex.vestibular) {
@@ -420,8 +459,8 @@ export function buildPlan(input: PlanInput): Plan {
  * До `limit` (по умолчанию 4) лучших альтернатив для пункта плана `index` того же типа:
  * warmup → move (сложность ≤ 2, не высокая интенсивность); main → move/table; game → game; finish → finish.
  * Замена соблюдает те же правила занятия, что и сборка (§6.2): не предлагает упражнения, уже стоящие в плане;
- * не даёт второго упражнения высокой интенсивности; не выводит занятие за лимит времени (20 минут при fatigue,
- * иначе sessionMin) и не удлиняет занятие, которое уже длиннее лимита (исключение п.7 «один пункт основного блока»).
+ * не даёт второго упражнения высокой интенсивности; не выводит занятие за лимит времени (sessionMin, при fatigue —
+ * не больше 20 минут) и не удлиняет занятие, которое уже длиннее лимита (исключение п.7 «один пункт основного блока»).
  * Длительность считается по текущим пунктам плана, лимит — по текущему профилю и настройкам.
  */
 export function alternativesFor(plan: Plan, index: number, input: PlanInput, limit: number = PLAN_RULES.alternatives): Candidate[] {

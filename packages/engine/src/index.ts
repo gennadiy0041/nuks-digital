@@ -71,6 +71,7 @@ export {
   sessionLimitMin,
   difficultyZone,
   varietyFor,
+  historyReason,
   engagementFor,
 } from "./recommend";
 export { REASON_CODES, formatDate, pluralRu } from "./explain";

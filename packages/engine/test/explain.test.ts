@@ -211,11 +211,11 @@ describe("formatReason: шаблоны §6.3", () => {
       "Не удалось определить возраст ребёнка: проверьте год и месяц рождения в профиле. Возрастной диапазон упражнения 6–10 лет.",
     );
     expect(formatReason({ code: "excl.stop", params: { date: "2026-12-01", reason: "" } })).toBe(
-      "Стоп-сигнал на занятии 01.12.2026. Пауза продолжается; вернуть раньше может только специалист.",
+      "Стоп-сигнал на занятии 1 декабря 2026. Пауза продолжается; вернуть раньше может только специалист.",
     );
     // число в строке по-прежнему понимается
     expect(formatReason({ code: "excl.stop", params: { date: "2026-12-01", reason: "", remaining: "2" } })).toBe(
-      "Стоп-сигнал на занятии 01.12.2026. Пауза ещё 2 занятия; вернуть раньше может только специалист.",
+      "Стоп-сигнал на занятии 1 декабря 2026. Пауза ещё 2 занятия; вернуть раньше может только специалист.",
     );
   });
 });
@@ -256,7 +256,7 @@ describe.skipIf(!hasSpec)("тексты совпадают с NUKS_SPEC.md", () 
     const age = quoted(s62, /→ «(Возрастной диапазон[^»]+)»/).replace("A–B", "6–10").replace("X,Y", "5,8");
     expect(formatReason({ code: "excl.age", params: { min: 6, max: 10, age: 5.8 } })).toBe(age);
     const stop = quoted(s62, /→ «(Стоп-сигнал на занятии[^»]+)»/)
-      .replace("ДАТА", "01.12.2026")
+      .replace("ДАТА", "1 декабря 2026")
       .replace("(причина)", "(жалоба на усталость в ногах)")
       .replace("N занятий", "5 занятий");
     expect(formatReason({ code: "excl.stop", params: { date: "2026-12-01", reason: "жалоба на усталость в ногах", remaining: 5 } })).toBe(stop);
@@ -320,10 +320,41 @@ describe("вспомогательные форматтеры", () => {
     ]);
   });
 
-  it("даты", () => {
-    expect(formatDate("2026-12-01")).toBe("01.12.2026");
-    expect(formatDate("2026-12-01T10:00:00Z")).toBe("01.12.2026");
+  it("даты: ru — «1 декабря 2026», как в интерфейсе кабинета; en — ISO", () => {
+    expect(formatDate("2026-12-01")).toBe("1 декабря 2026");
+    expect(formatDate("2026-12-01T10:00:00Z")).toBe("1 декабря 2026");
+    expect(formatDate("2026-12-01", "kk")).toBe("1 декабря 2026");
+    const months = Array.from({ length: 12 }, (_, i) => formatDate(`2027-${String(i + 1).padStart(2, "0")}-08`));
+    expect(months).toEqual([
+      "8 января 2027",
+      "8 февраля 2027",
+      "8 марта 2027",
+      "8 апреля 2027",
+      "8 мая 2027",
+      "8 июня 2027",
+      "8 июля 2027",
+      "8 августа 2027",
+      "8 сентября 2027",
+      "8 октября 2027",
+      "8 ноября 2027",
+      "8 декабря 2027",
+    ]);
     expect(formatDate("2026-12-01", "en")).toBe("2026-12-01");
     expect(formatDate("вчера")).toBe("вчера");
+    // несуществующий месяц выводится как есть
+    expect(formatDate("2026-13-01")).toBe("2026-13-01");
+  });
+
+  it("история: возврат после паузы стоп-сигнала и «не было на двух последних занятиях»", () => {
+    const stop = { code: "why.history", params: { kind: "new", stopDate: "2026-12-01", stopReason: "риск падения" } };
+    expect(formatReason(stop)).toBe("возвращаем после паузы: стоп-сигнал на занятии 1 декабря 2026 (риск падения)");
+    expect(formatReason(stop, "en")).toBe("back after a pause: stop signal at the session on 2026-12-01 (риск падения)");
+    expect(formatReason({ code: "why.history", params: { kind: "new", stopDate: "2026-12-01" } })).toBe(
+      "возвращаем после паузы: стоп-сигнал на занятии 1 декабря 2026",
+    );
+    const seen = { code: "why.history", params: { kind: "new", seen: true } };
+    expect(formatReason(seen)).toBe("не было на двух последних занятиях — разнообразие нагрузки");
+    expect(formatReason(seen, "en")).toBe("not in the last two sessions — variety of load");
+    expect(formatReason({ code: "why.history", params: { kind: "new" } })).toBe("новое упражнение — разнообразие нагрузки");
   });
 });

@@ -1,0 +1,224 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/*
+ * NUKS Digital — дизайн-токены.
+ * Палитра снята с референсов зверушек из валяной шерсти и питч-ролика: персик, терракота (ёжик), джинса (медвежонок),
+ * олива (черепаха), горчица (шарф зайчика), лиса, сливки; чернила — тёплый тёмно-коричневый.
+ * Только светлая тема: спокойная палитра для детей с сенсорной чувствительностью.
+ */
+:root {
+  --radius: 1rem;
+
+  --background: #fbf6ef;
+  --foreground: #2b1b12;
+  --card: #ffffff;
+  --card-foreground: #2b1b12;
+  --popover: #ffffff;
+  --popover-foreground: #2b1b12;
+  --primary: #a8533a;
+  --primary-foreground: #fff8f0;
+  --secondary: #f2e7d9;
+  --secondary-foreground: #2b1b12;
+  --muted: #f4ede3;
+  --muted-foreground: #6b5a4e;
+  --accent: #eaf0f5;
+  --accent-foreground: #2e4660;
+  --destructive: #b3412e;
+  --destructive-foreground: #fff8f0;
+  --border: #e8dccd;
+  --input: #ddcdbb;
+  --ring: #56708f;
+
+  /* бренд */
+  --peach: #f6d9bc;
+  --peach-soft: #fae9d8;
+  --terracotta: #a8533a;
+  --denim: #56708f;
+  --denim-dark: #3f5875;
+  --olive: #6e7a33;
+  --mustard: #d9a034;
+  --fox: #b8532a;
+  --cream: #f4e6cf;
+  --ink: #2b1b12;
+
+  /* статусы (только в кабинете; в детском режиме красного нет) */
+  --success: #5f7a2e;
+  --success-soft: #eef2e3;
+  --warning: #a8771a;
+  --warning-soft: #fbf1dc;
+  --danger-soft: #f8e4df;
+  --ai: #3f5875;
+  --ai-soft: #e8eef5;
+
+  /* домены цифрового профиля */
+  --domain-mot: #a8533a;
+  --domain-crs: #56708f;
+  --domain-fin: #b8841c;
+  --domain-att: #6e7a33;
+  --domain-mem: #7e5a8c;
+  --domain-reg: #2f7f76;
+
+  --chart-1: var(--domain-mot);
+  --chart-2: var(--domain-crs);
+  --chart-3: var(--domain-fin);
+  --chart-4: var(--domain-att);
+  --chart-5: var(--domain-mem);
+  --chart-6: var(--domain-reg);
+
+  /* детский режим */
+  --kid-bg: #f7dcc1;
+  --kid-card: #fff6ea;
+  --kid-ink: #2b1b12;
+  --kid-soft: #efc9a6;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-peach: var(--peach);
+  --color-peach-soft: var(--peach-soft);
+  --color-terracotta: var(--terracotta);
+  --color-denim: var(--denim);
+  --color-denim-dark: var(--denim-dark);
+  --color-olive: var(--olive);
+  --color-mustard: var(--mustard);
+  --color-fox: var(--fox);
+  --color-cream: var(--cream);
+  --color-ink: var(--ink);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger-soft: var(--danger-soft);
+  --color-ai: var(--ai);
+  --color-ai-soft: var(--ai-soft);
+
+  --color-domain-mot: var(--domain-mot);
+  --color-domain-crs: var(--domain-crs);
+  --color-domain-fin: var(--domain-fin);
+  --color-domain-att: var(--domain-att);
+  --color-domain-mem: var(--domain-mem);
+  --color-domain-reg: var(--domain-reg);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+
+  --color-kid-bg: var(--kid-bg);
+  --color-kid-card: var(--kid-card);
+  --color-kid-ink: var(--kid-ink);
+  --color-kid-soft: var(--kid-soft);
+
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 10px);
+
+  --font-sans: var(--font-golos), ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-display: var(--font-unbounded), var(--font-golos), ui-sans-serif, sans-serif;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "kern" 1;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+/* Войлочная фактура: статичный шум, ничего не мигает. */
+@utility felt {
+  position: relative;
+  isolation: isolate;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.18;
+    mix-blend-mode: multiply;
+    border-radius: inherit;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .18 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+}
+
+/* Мягкое «дыхание» тренера: период 4 с (далеко от порога 3 вспышки в секунду). */
+@keyframes coach-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-1.5%) scale(1.015);
+  }
+}
+@utility animate-coach-breathe {
+  animation: coach-breathe 4s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+
+@keyframes coach-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-8%);
+  }
+  60% {
+    transform: translateY(-8%);
+  }
+}
+@utility animate-coach-hop {
+  animation: coach-hop 0.9s ease-in-out 2;
+  transform-origin: 50% 100%;
+}
+
+/* Уважаем системную настройку «уменьшить движение». */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

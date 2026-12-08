@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "source": "temporary cutouts from assets/references/characters_sheet.png (replace with Blender renders in phase 2)",
+  "coaches": {
+    "bear": {
+      "name": "Медвежонок",
+      "still": "/coaches/bear/still.webp",
+      "stillSize": [
+        574,
+        768
+      ],
+      "avatar": "/coaches/bear/avatar.webp",
+      "animations": {},
+      "temporary": true
+    },
+    "monkey": {
+      "name": "Обезьянка",
+      "still": "/coaches/monkey/still.webp",
+      "stillSize": [
+        576,
+        768
+      ],
+      "avatar": "/coaches/monkey/avatar.webp",
+      "animations": {},
+      "temporary": true
+    },
+    "rabbit": {
+      "name": "Зайчик",
+      "still": "/coaches/rabbit/still.webp",
+      "stillSize": [
+        488,
+        768
+      ],
+      "avatar": "/coaches/rabbit/avatar.webp",
+      "animations": {},
+      "temporary": true
+    },
+    "fox": {
+      "name": "Лиса",
+      "still": "/coaches/fox/still.webp",
+      "stillSize": [
+        537,
+        768
+      ],
+      "avatar": "/coaches/fox/avatar.webp",
+      "animations": {},
+      "temporary": true
+    },
+    "turtle": {
+      "name": "Черепаха",
+      "still": "/coaches/turtle/still.webp",
+      "stillSize": [
+        768,
+        585
+      ],
+      "avatar": "/coaches/turtle/avatar.webp",
+      "animations": {},
+      "temporary": true
+    },
+    "hedgehog": {
+      "name": "Ёжик",
+      "still": "/coaches/hedgehog/still.webp",
+      "stillSize": [
+        647,
+        768
+      ],
+      "avatar": "/coaches/hedgehog/avatar.webp",
+      "animations": {},
+      "temporary": true
+    },
+    "owl": {
+      "name": "Сова",
+      "still": "/coaches/owl/still.webp",
+      "stillSize": [
+        541,
+        768
+      ],
+      "avatar": "/coaches/owl/avatar.webp",
+      "animations": {},
+      "temporary": true
+    },
+    "firefly": {
+      "name": "Светлячок",
+      "still": "/coaches/firefly/still.webp",
+      "stillSize": [
+        768,
+        695
+      ],
+      "avatar": "/coaches/firefly/avatar.webp",
+      "animations": {},
+      "temporary": true
+    }
+  }
+}

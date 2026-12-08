@@ -1,0 +1,408 @@
+// NUKS Digital — схема данных.
+// Принцип минимума данных: имя или псевдоним, год и месяц рождения, цели, ограничения без диагнозов. ИИН не собираем.
+// Все данные ребёнка принадлежат организации (центру или частному специалисту); доступ проверяется в src/lib/dal.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────── Better Auth: пользователи, сессии, организации ─────────────────────────
+
+model User {
+  id            String   @id
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  locale        String   @default("ru")
+  isDemo        Boolean  @default(false)
+
+  sessions    Session[]
+  accounts    Account[]
+  members     Member[]
+  invitations Invitation[]
+
+  @@map("user")
+}
+
+model Session {
+  id                   String   @id
+  expiresAt            DateTime
+  token                String   @unique
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  ipAddress            String?
+  userAgent            String?
+  userId               String
+  activeOrganizationId String?
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model Organization {
+  id            String    @id
+  name          String
+  slug          String    @unique
+  logo          String?
+  metadata      String?
+  createdAt     DateTime  @default(now())
+  /// center — центр, private — частный специалист
+  kind          String    @default("center")
+  city          String?
+  isDemo        Boolean   @default(false)
+  demoExpiresAt DateTime?
+  /// Тариф без онлайн-оплаты: заявка и ручная активация (pilot | center | private)
+  plan          String    @default("pilot")
+  planStatus    String    @default("active")
+
+  members     Member[]
+  invitations Invitation[]
+  children    Child[]
+  auditLogs   AuditLog[]
+
+  @@index([isDemo, demoExpiresAt])
+  @@map("organization")
+}
+
+model Member {
+  id             String       @id
+  organizationId String
+  userId         String
+  /// owner — руководитель, admin — старший специалист, member — специалист
+  role           String
+  createdAt      DateTime     @default(now())
+  /// Должность: дефектолог, психолог, логопед…
+  title          String?
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  children       Child[]      @relation("ChildSpecialist")
+
+  @@index([organizationId])
+  @@index([userId])
+  @@map("member")
+}
+
+model Invitation {
+  id             String       @id
+  organizationId String
+  email          String
+  role           String?
+  status         String       @default("pending")
+  expiresAt      DateTime
+  createdAt      DateTime     @default(now())
+  inviterId      String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  inviter        User         @relation(fields: [inviterId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([email])
+  @@map("invitation")
+}
+
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rateLimit")
+}
+
+// ───────────────────────── Ребёнок, согласие, оценка, модель ─────────────────────────
+
+model Child {
+  id             String   @id @default(cuid())
+  organizationId String
+  /// Member.id ведущего специалиста
+  specialistId   String?
+  /// Имя или псевдоним
+  displayName    String
+  birthYear      Int
+  birthMonth     Int
+  /// GoalKey[] из движка
+  goals          String[]
+  /// ConstraintKey[] из движка (без диагнозов)
+  constraints    String[]
+  /// Упражнения, исключённые специалистом вручную
+  blocked        String[]
+  note           String?
+  /// Любимый тренер ребёнка в детском режиме (CoachKey)
+  coach          String   @default("bear")
+  /// active | archived | stopped (отозвано согласие — обработка остановлена)
+  status         String   @default("active")
+  isDemo         Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  specialist   Member?      @relation("ChildSpecialist", fields: [specialistId], references: [id], onDelete: SetNull)
+  consents     Consent[]
+  assessments  Assessment[]
+  model        ChildModel?
+  lessons      Lesson[]
+
+  @@index([organizationId, status])
+  @@index([specialistId])
+  @@map("child")
+}
+
+/// Согласие законного представителя: версионированный текст, кто, когда и на что согласился.
+model Consent {
+  id           String    @id @default(cuid())
+  childId      String
+  /// Версия текста согласия (src/lib/consent.ts)
+  version      String
+  guardianName String
+  relation     String
+  /// Обработка данных для занятий
+  processing   Boolean
+  /// Отдельное согласие: обезличенные данные для улучшения правил
+  research     Boolean   @default(false)
+  grantedAt    DateTime  @default(now())
+  revokedAt    DateTime?
+  /// User.id того, кто внёс согласие
+  recordedById String
+  child        Child     @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId])
+  @@map("consent")
+}
+
+model Assessment {
+  id          String   @id @default(cuid())
+  childId     String
+  authorId    String
+  /// initial | repeat
+  kind        String
+  /// AssessmentScores: id пункта → 0–3
+  scores      Json
+  /// Уровни доменов по самой оценке (DomainLevels)
+  levels      Json
+  /// Уровни модели после применения оценки (для повторной — после слияния 50/50)
+  levelsAfter Json
+  createdAt   DateTime @default(now())
+  child       Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, createdAt])
+  @@map("assessment")
+}
+
+/// Текущая модель ребёнка (снимок). История восстанавливается по занятиям (modelBefore/modelAfter).
+model ChildModel {
+  childId   String   @id
+  /// Record<DomainCode, number>
+  theta     Json
+  /// Record<exerciseId, number>
+  delta     Json
+  /// Record<exerciseId, StopRecord>
+  stop      Json
+  xp        Int      @default(0)
+  badges    String[]
+  /// Record<exerciseId, number>
+  counts    Json
+  updatedAt DateTime @updatedAt
+  child     Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@map("child_model")
+}
+
+// ───────────────────────── Занятия ─────────────────────────
+
+model Lesson {
+  id               String    @id @default(cuid())
+  childId          String
+  /// User.id специалиста, который ведёт занятие
+  specialistUserId String
+  /// planned | active | completed | cancelled
+  status           String    @default("planned")
+  plannedFor       DateTime  @default(now())
+  startedAt        DateTime?
+  completedAt      DateTime?
+  /// Снимок плана AI-модуля (Plan из движка) — исходная рекомендация
+  plan             Json
+  /// ChildModel до занятия
+  modelBefore      Json
+  /// ChildModel после занятия
+  modelAfter       Json?
+  /// SessionOutcome: журнал адаптации, изменения уровней, XP, значки
+  outcome          Json?
+  /// Текущая станция для детского экрана
+  currentIndex     Int       @default(0)
+  /// Токен детского экрана (доступ только к этому занятию, без данных профиля)
+  kidToken         String?   @unique
+  /// 6-значный код подключения планшета
+  kidCode          String?
+  kidCodeExpiresAt DateTime?
+  kidPairedAt      DateTime?
+  note             String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  child     Child          @relation(fields: [childId], references: [id], onDelete: Cascade)
+  items     LessonItem[]
+  decisions PlanDecision[]
+
+  @@index([childId, status])
+  @@index([specialistUserId, status])
+  @@index([kidCode])
+  @@map("lesson")
+}
+
+model LessonItem {
+  id          String    @id @default(cuid())
+  lessonId    String
+  /// Порядок в занятии (0…)
+  position    Int
+  exerciseId  String
+  /// warmup | main | game | finish
+  role        String
+  /// ai — предложено AI-модулем, specialist — замена специалиста
+  source      String    @default("ai")
+  /// accepted | pending — решение специалиста по пункту
+  decision    String    @default("pending")
+  /// Прогноз самостоятельного выполнения на момент планирования
+  predicted   Float
+  score       Float
+  /// Reason[] — «рекомендовано, потому что…»
+  reasons     Json
+  /// Reason[] — адаптации (например, жест вместо звука)
+  adaptations Json
+  /// Убрано специалистом (остаётся в журнале)
+  removed     Boolean   @default(false)
+  /// Оценка 0–3
+  q           Int?
+  /// Вовлечённость 1–5
+  engagement  Int?
+  note        String?
+  stopped     Boolean   @default(false)
+  stopReason  String?
+  /// GameMetrics из мини-игры
+  gameMetrics Json?
+  /// Ребёнок нажал «Готово» на своём экране
+  kidDoneAt   DateTime?
+  completedAt DateTime?
+  lesson      Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([lessonId, position])
+  @@map("lesson_item")
+}
+
+/// Журнал решений специалиста по AI-плану.
+model PlanDecision {
+  id           String   @id @default(cuid())
+  lessonId     String
+  actorId      String
+  /// accept | replace | remove | restore | reset
+  type         String
+  position     Int?
+  fromExercise String?
+  toExercise   String?
+  createdAt    DateTime @default(now())
+  lesson       Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([lessonId])
+  @@map("plan_decision")
+}
+
+// ───────────────────────── Служебное ─────────────────────────
+
+/// Журнал действий и доступа к данным ребёнка.
+model AuditLog {
+  id             String       @id @default(cuid())
+  organizationId String
+  actorId        String?
+  childId        String?
+  action         String
+  payload        Json?
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@index([childId])
+  @@map("audit_log")
+}
+
+/// Настройки специалиста: веса скоринга, целевая зона, длительность, код выхода из детского режима.
+model SpecialistSettings {
+  id             String   @id @default(cuid())
+  userId         String
+  organizationId String
+  /// { need, diff, var, eng }
+  weights        Json
+  target         Float    @default(0.7)
+  sessionMin     Int      @default(25)
+  gamification   Boolean  @default(true)
+  showScores     Boolean  @default(true)
+  /// Код взрослого для выхода из детского режима (4 цифры)
+  kidExitPin     String   @default("1234")
+  updatedAt      DateTime @updatedAt
+
+  @@unique([userId, organizationId])
+  @@map("specialist_settings")
+}
+
+/// Заявки с лендинга (пилот, тариф). Без онлайн-оплаты.
+model PilotRequest {
+  id        String   @id @default(cuid())
+  name      String
+  org       String?
+  city      String?
+  role      String?
+  contact   String
+  message   String?
+  createdAt DateTime @default(now())
+
+  @@map("pilot_request")
+}
+
+/// Ограничение частоты демо-входов (хэш IP, без хранения самого адреса).
+model DemoLogin {
+  id        String   @id @default(cuid())
+  ipHash    String
+  createdAt DateTime @default(now())
+
+  @@index([ipHash, createdAt])
+  @@map("demo_login")
+}

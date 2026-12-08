@@ -1,0 +1,81 @@
+"use client";
+
+/**
+ * Мягкие звуки детского режима, синтезированные WebAudio (без файлов и внешних запросов).
+ * Тихие синусы с плавной атакой и затуханием. Нет резких и «ошибочных» звуков: даже «попробуем ещё» звучит дружелюбно.
+ * Можно выключить (кнопка динамика в углу); настройка хранится в localStorage.
+ */
+
+const STORAGE_KEY = "nuks-kid-sound";
+let ctx: AudioContext | null = null;
+let enabled: boolean | null = null;
+
+export function isSoundEnabled(): boolean {
+  if (enabled === null) {
+    try {
+      enabled = typeof window === "undefined" ? true : window.localStorage.getItem(STORAGE_KEY) !== "off";
+    } catch {
+      enabled = true;
+    }
+  }
+  return enabled;
+}
+
+export function setSoundEnabled(on: boolean) {
+  enabled = on;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, on ? "on" : "off");
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Вызывать в обработчике касания («Начать»): браузеры запускают звук только после жеста. */
+export function unlockAudio() {
+  if (typeof window === "undefined") return;
+  const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctor) return;
+  ctx ??= new Ctor();
+  if (ctx.state === "suspended") void ctx.resume();
+}
+
+function tone(freq: number, startOffset: number, duration: number, peak = 0.06) {
+  if (!ctx || !isSoundEnabled()) return;
+  const t0 = ctx.currentTime + startOffset;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(freq, t0);
+  gain.gain.setValueAtTime(0, t0);
+  gain.gain.linearRampToValueAtTime(peak, t0 + 0.03);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(t0);
+  osc.stop(t0 + duration + 0.05);
+}
+
+export const sounds = {
+  /** Касание кнопки. */
+  tap() {
+    tone(587, 0, 0.12, 0.035);
+  },
+  /** Станция пройдена: два мягких тона вверх. */
+  chime() {
+    tone(659, 0, 0.35);
+    tone(880, 0.14, 0.45);
+  },
+  /** Маршрут пройден / награда: мягкое арпеджио. */
+  success() {
+    tone(523, 0, 0.4, 0.05);
+    tone(659, 0.16, 0.4, 0.05);
+    tone(784, 0.32, 0.6, 0.05);
+  },
+  /** Мини-игра: попадание. */
+  sparkle() {
+    tone(988, 0, 0.22, 0.04);
+  },
+  /** «Попробуем ещё раз» — нейтральный тёплый тон, не сигнал ошибки. */
+  soft() {
+    tone(440, 0, 0.3, 0.03);
+  },
+};

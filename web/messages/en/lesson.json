@@ -448,7 +448,7 @@
     },
     "home": {
       "title": "What you can do at home",
-      "none": "Home activities will appear after the authors of the method review the exercises. For now, we don’t give exercises for home — it’s safer this way.",
+      "none": "The specialist hasn’t assigned any exercises for home yet. When they do, instructions and safety rules will appear here.",
       "list": "The specialist has approved these exercises for home:"
     },
     "notStarted": "Sessions haven’t started yet. The report will fill in after the first sessions.",

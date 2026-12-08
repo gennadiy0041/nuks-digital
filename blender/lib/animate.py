@@ -160,17 +160,23 @@ def bake_keys(ch, keyed, spec):
     return act
 
 
-def shadow_follow(ch, shadow, keyed, radius):
-    """Key the contact shadow under the root: it follows the root on the floor and fades when airborne."""
+def shadow_follow(ch, shadow, keyed, radius, opt=None):
+    """Key the contact shadow under the root: it follows the root on the floor and fades when airborne.
+    opt (spec "shadow"): offset [x, y] from the root (m), scale [x, y], z of the floor it lies on (a mat),
+    rest_height of the root above that floor (a lying body is not «airborne»)."""
     rig = ch.rig
-    mat = shadow.data.materials[0]
+    opt = opt or {}
+    off = opt.get("offset", (0.0, 0.0))
+    sx, sy = opt.get("scale", (1.0, 1.0))
+    z = opt.get("z", 0.0004)
+    z0 = opt.get("rest_height", 0.0)
     for frame, pose in keyed:
         pose_apply(ch, pose)
         p = rig.obj.matrix_world @ rig.obj.pose.bones["root"].head
-        hop = max(0.0, p.z)
+        hop = max(0.0, p.z - z0)
         k = max(0.45, 1.0 - hop / (ch.height * 0.45))
-        shadow.location = (p.x, p.y, 0.0004)
-        shadow.scale = (radius * (0.8 + 0.2 * k), radius * 0.8 * (0.8 + 0.2 * k), 1.0)
+        shadow.location = (p.x + off[0], p.y + off[1], z)
+        shadow.scale = (radius * (0.8 + 0.2 * k) * sx, radius * 0.8 * (0.8 + 0.2 * k) * sy, 1.0)
         shadow.keyframe_insert("location", frame=frame)
         shadow.keyframe_insert("scale", frame=frame)
 
@@ -256,6 +262,13 @@ def add_props(spec, ch, coll):
                 nib = core.blob("prop_nib_%s" % side, (0.0022, 0.0022, 0.0022), loc=tip + d * 0.0062, coll=coll)
                 M.assign(nib, M.flat("prop_nib", "#3b3b3b"))
                 ch.rig.attach(nib, "hand." + side)
+        elif kind == "mat":
+            # soft exercise mat on the floor
+            t = p.get("thickness", 0.012)
+            mo = core.blob("prop_mat", (p["width"] / 2, p["depth"] / 2, t / 2), loc=(p.get("x", 0.0), p.get("y", 0.0), t / 2),
+                           shape=core.superellipsoid_shape(0.12), coll=coll)
+            M.assign(mo, M.felt("prop_mat", p.get("color", "#8fb3c4"), bump=0.15, fibre=0.25))
+            made["mat"] = mo
         elif kind == "paper":
             top_z = p["height"] * ch.height
             sheet = core.blob("prop_paper", (p["width"] / 2, p["depth"] / 2, 0.0008), loc=(0, p.get("y", -0.08), top_z + 0.0008),
@@ -307,6 +320,166 @@ def add_props(spec, ch, coll):
     return made
 
 
+def _grid_material(name, paper, line, cell, width):
+    """Squared paper in the board's local XZ plane: thin lines every `cell` metres."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.inputs["Roughness"].default_value = 0.95
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Object"], sep.inputs[0])
+    masks = []
+    for axis in ("X", "Z"):
+        m = nt.nodes.new("ShaderNodeMath")
+        m.operation = 'PINGPONG'           # distance to the nearest line, 0..cell/2
+        m.inputs[1].default_value = cell / 2
+        nt.links.new(sep.outputs[axis], m.inputs[0])
+        lt = nt.nodes.new("ShaderNodeMath")
+        lt.operation = 'LESS_THAN'
+        nt.links.new(m.outputs[0], lt.inputs[0])
+        lt.inputs[1].default_value = width / 2
+        masks.append(lt)
+    mx = nt.nodes.new("ShaderNodeMath")
+    mx.operation = 'MAXIMUM'
+    nt.links.new(masks[0].outputs[0], mx.inputs[0])
+    nt.links.new(masks[1].outputs[0], mx.inputs[1])
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = 'RGBA'
+    nt.links.new(mx.outputs[0], mix.inputs["Factor"])
+    mix.inputs["A"].default_value = core.lin(paper)
+    mix.inputs["B"].default_value = core.lin(line)
+    nt.links.new(mix.outputs["Result"], bsdf.inputs["Base Color"])
+    nt.links.new(bsdf.outputs[0], out.inputs[0])
+    return mat
+
+
+def add_dictation(spec, coll, made):
+    """Grid board + a line that grows along `steps` (cells: "u", "d", "l", "r"), keyed in its material:
+    the visible length follows `times` (seconds at each corner), then the line fades out and resets
+    before the loop point, so frame 1 (only the start dot) equals the last frame."""
+    import bmesh
+    d = spec.get("dictation")
+    if not d:
+        return
+    fps = spec.get("fps", 24)
+    b = d["board"]
+    cell = b["cell"]
+    cx, cy, cz = b["center"]
+    w, h = b["size"]
+    # board: thin felt-framed panel facing the viewer (−Y), squared paper in front
+    frame = core.blob("prop_board_frame", (w / 2 + 0.008, 0.006, h / 2 + 0.008), loc=(cx, cy + 0.004, cz),
+                      shape=core.superellipsoid_shape(0.12), coll=coll)
+    M.assign(frame, M.wood("board_wood", "#c99a5e"))
+    bm = bmesh.new()
+    for x, z in ((-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)):
+        bm.verts.new((x, 0.0, z))
+    bm.faces.new(bm.verts)
+    me = bpy.data.meshes.new("prop_board_paper")
+    bm.to_mesh(me)
+    bm.free()
+    paper = bpy.data.objects.new("prop_board_paper", me)
+    paper.location = (cx, cy - 0.0025, cz)
+    coll.objects.link(paper)
+    paper.data.materials.append(_grid_material("prop_grid", "#fbf6ee", "#a9c4dc", cell, 0.0009))
+    # legs so the board stands on the floor
+    for sx in (-1, 1):
+        leg = core.sweep("prop_board_leg", [(cx + sx * w * 0.38, cy + 0.006, cz - h / 2), (cx + sx * w * 0.42, cy + 0.006, 0.0)],
+                         0.0045, sides=10, samples=4, coll=coll)
+        M.assign(leg, M.wood("board_wood", "#c99a5e"))
+    # the path: start dot + polyline in board coordinates (x right, z up), origin at d["start"] (cells from centre)
+    sx0, sz0 = d["start"]
+    pts = [(sx0 * cell, sz0 * cell)]
+    for st in d["steps"]:
+        x, z = pts[-1]
+        dx, dz = {"r": (cell, 0), "l": (-cell, 0), "u": (0, cell), "d": (0, -cell)}[st]
+        pts.append((x + dx, z + dz))
+    lw = d.get("width", 0.0042) / 2
+    y = cy - 0.0034
+    bm = bmesh.new()
+    lay = bm.verts.layers.float.new("s")
+    for k in range(len(pts) - 1):
+        (x0, z0), (x1, z1) = pts[k], pts[k + 1]
+        tx, tz = (x1 - x0) / cell, (z1 - z0) / cell        # unit direction (axis-aligned)
+        nx, nz = -tz, tx
+        # square caps: extend each segment by half the width, so corners close
+        a = (x0 - tx * lw, z0 - tz * lw)
+        c = (x1 + tx * lw, z1 + tz * lw)
+        sa = k - lw / cell
+        sc = k + 1 + lw / cell
+        quad = []
+        for (px, pz), sv in ((a, sa), (c, sc)):
+            for sign in (1, -1):
+                v = bm.verts.new((cx + px + nx * lw * sign, y - 0.0002 * (k % 2), cz + pz + nz * lw * sign))
+                v[lay] = sv
+                quad.append(v)
+        bm.faces.new((quad[0], quad[1], quad[3], quad[2]))
+    me = bpy.data.meshes.new("prop_dictation_line")
+    bm.to_mesh(me)
+    bm.free()
+    line = bpy.data.objects.new("prop_dictation_line", me)
+    coll.objects.link(line)
+    # line material: colour where s < head, times fade; head and fade are keyed
+    mat = bpy.data.materials.new("prop_dictation_ink")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.inputs["Base Color"].default_value = core.lin(d.get("color", "#2f5e8e"))
+    bsdf.inputs["Roughness"].default_value = 0.9
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    attr = nt.nodes.new("ShaderNodeAttribute")
+    attr.attribute_name = "s"
+    head = nt.nodes.new("ShaderNodeValue")
+    head.name = "head"
+    fade = nt.nodes.new("ShaderNodeValue")
+    fade.name = "fade"
+    lt = nt.nodes.new("ShaderNodeMath")
+    lt.operation = 'LESS_THAN'
+    nt.links.new(attr.outputs["Fac"], lt.inputs[0])
+    nt.links.new(head.outputs[0], lt.inputs[1])
+    mul = nt.nodes.new("ShaderNodeMath")
+    mul.operation = 'MULTIPLY'
+    nt.links.new(lt.outputs[0], mul.inputs[0])
+    nt.links.new(fade.outputs[0], mul.inputs[1])
+    mx = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(mul.outputs[0], mx.inputs["Fac"])
+    nt.links.new(tr.outputs[0], mx.inputs[1])
+    nt.links.new(bsdf.outputs[0], mx.inputs[2])
+    nt.links.new(mx.outputs[0], out.inputs[0])
+    mat.surface_render_method = 'BLENDED'
+    line.data.materials.append(mat)
+    # start dot (always visible)
+    dot = core.blob("prop_dictation_dot", (lw * 1.6, 0.0012, lw * 1.6), loc=(cx + pts[0][0], y - 0.0004, cz + pts[0][1]), coll=coll)
+    M.assign(dot, M.flat("prop_dictation_dot", d.get("color", "#2f5e8e")))
+    # keys: head = number of cells drawn (linear between corners), fade 1 -> 0 at the end, reset while invisible
+    times = d["times"]                      # len(steps) + 1 times: start of the first stroke ... end of the last
+    last = 1 + round(spec["duration"] * fps)
+    kh = [(1, 0.0), (1 + round(times[0] * fps), 0.0)]
+    for k in range(1, len(times)):
+        kh.append((1 + round(times[k] * fps), float(k)))
+    f_fade0 = 1 + round(d["fade"][0] * fps)
+    f_fade1 = 1 + round(d["fade"][1] * fps)
+    kh.append((f_fade1 + 1, float(len(times) - 1)))
+    kh.append((f_fade1 + 2, 0.0))
+    kh.append((last, 0.0))
+    for f, v in kh:
+        head.outputs[0].default_value = v + 0.0001 if v > 0 else 0.0
+        head.outputs[0].keyframe_insert("default_value", frame=f)
+    for f, v in ((1, 1.0), (f_fade0, 1.0), (f_fade1, 0.0), (f_fade1 + 2, 0.0), (f_fade1 + 3, 1.0), (last, 1.0)):
+        fade.outputs[0].default_value = v
+        fade.outputs[0].keyframe_insert("default_value", frame=f)
+    act = nt.animation_data.action
+    for fc in act.fcurves:
+        for kp in fc.keyframe_points:
+            kp.interpolation = 'LINEAR'
+    made["dictation"] = line
+
+
 def add_traces(spec, ch, coll, last):
     """Felt-pen lines under the markers (props: {"type": "marker", "trace": true} + a paper sheet): the nib path
     over the whole loop, already on the paper at frame 1, so the shape to draw reads from across the room and
@@ -352,6 +525,22 @@ def add_traces(spec, ch, coll, last):
     sc.frame_set(1)
 
 
+def stage(spec, ch, coll, cam, keyed):
+    """Props and camera for an animation. Framing: idle/happy/wave/explain share the 'card' frame; exercises fit
+    their whole motion (props excluded unless `frame_props`, e.g. the dictation board)."""
+    if spec.get("framing", "card") == "card":
+        pts = card_points(ch, coll)
+    else:
+        pts = motion_points(ch, coll, keyed, spec.get("frame_z"), frame_bones_of(spec))
+    made = add_props(spec, ch, coll)
+    add_dictation(spec, coll, made)
+    if spec.get("frame_props"):
+        import numpy as np
+        pts = np.concatenate([pts, studio.visible_points([o for o in coll.all_objects if o.name.startswith("prop_board")])])
+    studio.frame(cam, pts, direction=spec.get("camera_dir", (0.0, -1.0, 0.12)), fill=spec.get("fill", 0.9))
+    return made
+
+
 def run(args):
     """Render one or more animations of one coach in a single Blender session.
     The scene is built once (EEVEE compiles its shaders once, ~2 min); between animations only the
@@ -385,15 +574,9 @@ def run(args):
         ch.rig.apply({})
         keyed = resolve(spec, ch)
         last = keyed[-1][0]
-        # framing: idle/happy share the 'card' framing; exercises fit their whole motion (props excluded)
-        if spec.get("framing", "card") == "card":
-            pts = card_points(ch, coll)
-        else:
-            pts = motion_points(ch, coll, keyed, spec.get("frame_z"), frame_bones_of(spec))
-        add_props(spec, ch, coll)
-        studio.frame(cam, pts, direction=spec.get("camera_dir", (0.0, -1.0, 0.12)), fill=spec.get("fill", 0.9))
+        stage(spec, ch, coll, cam, keyed)
         bake_keys(ch, keyed, spec)
-        shadow_follow(ch, shadow, keyed, spec.get("shadow_r", 0.5) * ch.height)
+        shadow_follow(ch, shadow, keyed, spec.get("shadow_r", 0.5) * ch.height, spec.get("shadow"))
         add_traces(spec, ch, coll, last)
         sc.frame_start = 1
         sc.frame_end = last
@@ -496,12 +679,7 @@ def posecheck(args):
     ch = characters.load(name).build(coll)
     spec = load_spec(anim_id, name)
     keyed = resolve(spec, ch)
-    if spec.get("framing", "card") == "card":
-        pts = card_points(ch, coll)
-    else:
-        pts = motion_points(ch, coll, keyed, spec.get("frame_z"), frame_bones_of(spec))
-    add_props(spec, ch, coll)
-    studio.frame(cam, pts, direction=spec.get("camera_dir", (0.0, -1.0, 0.12)), fill=spec.get("fill", 0.9))
+    stage(spec, ch, coll, cam, keyed)
     studio.cycles_still(sc, res=args.res or 360, samples=args.samples or 24, transparent=False)
     bgn = next(n for n in sc.world.node_tree.nodes if n.type == "BACKGROUND")
     bgn.inputs["Color"].default_value = core.lin("#FFF6EA")

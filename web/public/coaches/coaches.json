@@ -395,6 +395,15 @@
           "mirrored": true,
           "exerciseId": "NX-CRS-04"
         },
+        "NX-MOT-04": {
+          "mp4": "/coaches/hedgehog/NX-MOT-04.mp4",
+          "webm": "/coaches/hedgehog/NX-MOT-04.webm",
+          "poster": "/coaches/hedgehog/NX-MOT-04.jpg",
+          "durationSec": 6.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": "NX-MOT-04"
+        },
         "explain": {
           "mp4": "/coaches/hedgehog/explain.mp4",
           "webm": "/coaches/hedgehog/explain.webm",
@@ -460,6 +469,15 @@
           "loop": true,
           "mirrored": false,
           "exerciseId": "CG-MEM-02"
+        },
+        "NX-FIN-03": {
+          "mp4": "/coaches/owl/NX-FIN-03.mp4",
+          "webm": "/coaches/owl/NX-FIN-03.webm",
+          "poster": "/coaches/owl/NX-FIN-03.jpg",
+          "durationSec": 8.042,
+          "loop": true,
+          "mirrored": false,
+          "exerciseId": "NX-FIN-03"
         },
         "explain": {
           "mp4": "/coaches/owl/explain.mp4",

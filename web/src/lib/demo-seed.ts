@@ -3,6 +3,7 @@
  * История занятий моделируется той же моделью, что работает в системе (@nuks/engine → simulateDemoChild).
  * Без "server-only": используется и демо-входом, и сидом.
  */
+import { randomUUID } from "node:crypto";
 import { DEMO_CHILDREN, simulateDemoChild, type CoachKey, type Plan } from "@nuks/engine";
 import { DEMO_CONSENT_VERSION } from "@/lib/consent";
 import type { Db } from "@/lib/db-client";
@@ -39,6 +40,11 @@ export async function seedDemoOrganization(
   opts: { organizationId: string; memberId: string; userId: string; now: Date },
 ): Promise<void> {
   const { organizationId, memberId, userId, now } = opts;
+
+  // Решение демо-центра: какие упражнения можно давать домой (в каталоге по умолчанию — ни одно; решают специалисты).
+  await db.orgExerciseSetting.createMany({
+    data: DEMO_HOME_SAFE.map((exerciseId) => ({ organizationId, exerciseId, homeSafe: true, updatedByUserId: userId })),
+  });
 
   for (const spec of DEMO_CHILDREN) {
     const sim = simulateDemoChild(spec, now);
@@ -127,6 +133,48 @@ export async function seedDemoOrganization(
           },
         });
       }
+
+      // Семья Амира: вымышленный законный представитель (без пароля — войти им нельзя) и задания домой с отметками.
+      if (spec.id === "amir") {
+        const parent = await tx.user.create({
+          data: {
+            id: randomUUID(),
+            name: "Демо: мама Амира",
+            email: `demo-parent-${organizationId.slice(0, 8)}@demo.example.com`,
+            emailVerified: false,
+            isDemo: true,
+          },
+        });
+        await tx.childGuardian.create({ data: { childId: child.id, userId: parent.id, relation: "мать" } });
+        const assignedAt = dateAtKz(isoDate(new Date(now.getTime() - 7 * DAY)), 12, 0);
+        for (const [exerciseId, doneDaysAgo] of DEMO_HOME_TASKS) {
+          await tx.homeTask.create({
+            data: {
+              childId: child.id,
+              exerciseId,
+              assignedByUserId: userId,
+              createdAt: assignedAt,
+              logs: {
+                create: doneDaysAgo.map((d) => ({
+                  userId: parent.id,
+                  doneAt: dateAtKz(isoDate(new Date(now.getTime() - d * DAY)), 19, 0),
+                })),
+              },
+            },
+          });
+        }
+      }
     });
   }
 }
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Демо: упражнения, которые демо-центр разрешил давать домой (без инвентаря, низкая интенсивность, без вестибулярной нагрузки). */
+const DEMO_HOME_SAFE = ["NX-FIN-01", "NX-FIN-02", "NX-CRS-01", "NX-REL-01"] as const;
+
+/** Демо: задания домой Амира и дни (назад), когда родитель отметил «сделали». */
+const DEMO_HOME_TASKS: ReadonlyArray<readonly [string, readonly number[]]> = [
+  ["NX-FIN-01", [6, 4, 2]],
+  ["NX-REL-01", [5, 1]],
+];

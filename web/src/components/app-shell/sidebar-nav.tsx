@@ -4,15 +4,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { NAV_ITEMS, isActive } from "./nav-items";
+import { isActive, navItemsFor } from "./nav-items";
 
 /** Боковая навигация кабинета (ноутбук, планшет в альбомной ориентации). */
-export function SidebarNav() {
+export function SidebarNav({ isHead = false }: { isHead?: boolean }) {
   const pathname = usePathname();
   const t = useTranslations("common.nav");
   return (
     <nav aria-label={t("sections")} className="flex flex-col gap-1">
-      {NAV_ITEMS.map(({ href, key, icon: Icon, exact }) => {
+      {navItemsFor(isHead).map(({ href, key, icon: Icon, exact }) => {
         const active = isActive(pathname, href, exact);
         return (
           <Link
@@ -35,7 +35,7 @@ export function SidebarNav() {
 }
 
 /** Нижняя панель на телефоне и планшете в портретной ориентации. */
-export function MobileNav() {
+export function MobileNav({ isHead = false }: { isHead?: boolean }) {
   const pathname = usePathname();
   const t = useTranslations("common.nav");
   return (
@@ -43,8 +43,8 @@ export function MobileNav() {
       aria-label={t("sections")}
       className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
     >
-      <ul className="mx-auto grid max-w-xl grid-cols-4">
-        {NAV_ITEMS.map(({ href, key, icon: Icon, exact }) => {
+      <ul className={cn("mx-auto grid max-w-xl", isHead ? "grid-cols-5" : "grid-cols-4")}>
+        {navItemsFor(isHead).map(({ href, key, icon: Icon, exact }) => {
           const active = isActive(pathname, href, exact);
           return (
             <li key={href}>

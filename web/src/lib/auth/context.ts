@@ -66,7 +66,12 @@ export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
 /** Для страниц и Server Actions кабинета: без входа — на /login. */
 export async function requireAuth(): Promise<AuthContext> {
   const ctx = await getAuthContext();
-  if (!ctx) redirect("/login");
+  if (!ctx) {
+    // Законный представитель без членства в центре — в кабинет родителя, а не на страницу входа.
+    const s = await auth.api.getSession({ headers: await headers() });
+    if (s && (await prisma.childGuardian.count({ where: { userId: s.user.id } })) > 0) redirect("/parent");
+    redirect("/login");
+  }
   return ctx;
 }
 

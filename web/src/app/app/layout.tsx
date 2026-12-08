@@ -55,7 +55,7 @@ export default async function CabinetLayout({ children }: { children: React.Reac
             </span>
             <span className="font-display text-lg font-bold tracking-tight">NUKS Digital</span>
           </Link>
-          <SidebarNav />
+          <SidebarNav isHead={ctx.isHead} />
           <div className="mt-auto space-y-3">
             <div className="rounded-xl bg-secondary/70 p-3 text-sm">
               <p className="font-semibold leading-snug">{ctx.org.name}</p>
@@ -96,7 +96,7 @@ export default async function CabinetLayout({ children }: { children: React.Reac
           </main>
         </div>
       </div>
-      <MobileNav />
+      <MobileNav isHead={ctx.isHead} />
       {tour && <DemoTour childId={tour.childId} plannedLessonId={tour.plannedLessonId} />}
     </div>
     </IntlScope>

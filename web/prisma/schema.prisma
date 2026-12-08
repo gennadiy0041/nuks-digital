@@ -29,6 +29,7 @@ model User {
   accounts    Account[]
   members     Member[]
   invitations Invitation[]
+  guardianOf  ChildGuardian[]
 
   @@map("user")
 }
@@ -97,10 +98,13 @@ model Organization {
   plan          String    @default("pilot")
   planStatus    String    @default("active")
 
-  members     Member[]
-  invitations Invitation[]
-  children    Child[]
-  auditLogs   AuditLog[]
+  members          Member[]
+  invitations      Invitation[]
+  children         Child[]
+  auditLogs        AuditLog[]
+  staffInvites     StaffInvite[]
+  planRequests     PlanRequest[]
+  exerciseSettings OrgExerciseSetting[]
 
   @@index([isDemo, demoExpiresAt])
   @@map("organization")
@@ -176,12 +180,16 @@ model Child {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  specialist   Member?      @relation("ChildSpecialist", fields: [specialistId], references: [id], onDelete: SetNull)
-  consents     Consent[]
-  assessments  Assessment[]
-  model        ChildModel?
-  lessons      Lesson[]
+  organization  Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  specialist    Member?         @relation("ChildSpecialist", fields: [specialistId], references: [id], onDelete: SetNull)
+  consents      Consent[]
+  guardians     ChildGuardian[]
+  parentInvites ParentInvite[]
+  homeTasks     HomeTask[]
+  dataRequests  DataRequest[]
+  assessments   Assessment[]
+  model         ChildModel?
+  lessons       Lesson[]
 
   @@index([organizationId, status])
   @@index([specialistId])
@@ -405,4 +413,143 @@ model DemoLogin {
 
   @@index([ipHash, createdAt])
   @@map("demo_login")
+}
+
+// ───────────────────────── Фаза 3: семья, команда центра, тариф ─────────────────────────
+
+/// Законный представитель с доступом к кабинету родителя (только свой ребёнок, только чтение отчётов и заданий).
+model ChildGuardian {
+  id        String   @id @default(cuid())
+  childId   String
+  userId    String
+  /// мать | отец | законный представитель
+  relation  String
+  createdAt DateTime @default(now())
+  child     Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([childId, userId])
+  @@index([userId])
+  @@map("child_guardian")
+}
+
+/// Приглашение родителя: специалист передаёт ссылку сам (WhatsApp, Telegram). В БД — только хэш токена.
+model ParentInvite {
+  id               String    @id @default(cuid())
+  childId          String
+  organizationId   String
+  tokenHash        String    @unique
+  relation         String
+  createdById      String
+  createdAt        DateTime  @default(now())
+  expiresAt        DateTime
+  acceptedAt       DateTime?
+  acceptedByUserId String?
+  revokedAt        DateTime?
+  child            Child     @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId])
+  @@map("parent_invite")
+}
+
+/// Задание домой: только упражнения, отмеченные специалистами как безопасные для дома.
+model HomeTask {
+  id               String        @id @default(cuid())
+  childId          String
+  exerciseId       String
+  assignedByUserId String
+  note             String?
+  active           Boolean       @default(true)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  child            Child         @relation(fields: [childId], references: [id], onDelete: Cascade)
+  logs             HomeTaskLog[]
+
+  @@index([childId, active])
+  @@map("home_task")
+}
+
+/// Отметка родителя «сделали».
+model HomeTaskLog {
+  id      String   @id @default(cuid())
+  taskId  String
+  userId  String
+  doneAt  DateTime @default(now())
+  comment String?
+  task    HomeTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, doneAt])
+  @@map("home_task_log")
+}
+
+/// Запрос законного представителя на выгрузку или удаление данных ребёнка. Исполняет центр.
+model DataRequest {
+  id                String    @id @default(cuid())
+  childId           String
+  organizationId    String
+  /// export | delete
+  type              String
+  /// open | done | rejected
+  status            String    @default("open")
+  requestedByUserId String
+  comment           String?
+  createdAt         DateTime  @default(now())
+  resolvedAt        DateTime?
+  resolvedByUserId  String?
+  child             Child     @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status])
+  @@map("data_request")
+}
+
+/// Приглашение специалиста в центр (ссылку передаёт руководитель). В БД — только хэш токена.
+model StaffInvite {
+  id               String       @id @default(cuid())
+  organizationId   String
+  /// admin | member
+  role             String       @default("member")
+  title            String?
+  tokenHash        String       @unique
+  createdById      String
+  createdAt        DateTime     @default(now())
+  expiresAt        DateTime
+  acceptedAt       DateTime?
+  acceptedByUserId String?
+  revokedAt        DateTime?
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@map("staff_invite")
+}
+
+/// Заявка на тариф (без онлайн-оплаты): активация вручную администратором платформы.
+model PlanRequest {
+  id                String       @id @default(cuid())
+  organizationId    String
+  /// center | private
+  plan              String
+  /// open | activated | rejected
+  status            String       @default("open")
+  requestedByUserId String
+  contact           String?
+  comment           String?
+  createdAt         DateTime     @default(now())
+  resolvedAt        DateTime?
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@map("plan_request")
+}
+
+/// Решение центра: какие упражнения можно давать домой (по умолчанию — ни одно, решают специалисты).
+model OrgExerciseSetting {
+  organizationId  String
+  exerciseId      String
+  homeSafe        Boolean      @default(false)
+  updatedAt       DateTime     @updatedAt
+  updatedByUserId String?
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([organizationId, exerciseId])
+  @@map("org_exercise_setting")
 }

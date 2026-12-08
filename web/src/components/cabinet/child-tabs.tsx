@@ -3,11 +3,11 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardCheck, FileText, LineChart, Sparkles, UserRound } from "lucide-react";
+import { ClipboardCheck, FileText, HeartHandshake, LineChart, Sparkles, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
-/** Вкладки страниц ребёнка: Профиль, Оценка, AI-план, Динамика, Отчёт (навигация ссылками, не ARIA-tabs). */
+/** Вкладки страниц ребёнка: Профиль, Оценка, AI-план, Динамика, Отчёт, Семья (навигация ссылками, не ARIA-tabs). */
 export function ChildTabs({ childId }: { childId: string }) {
   const pathname = usePathname();
   const t = useTranslations("cabinet");
@@ -29,6 +29,7 @@ export function ChildTabs({ childId }: { childId: string }) {
     { key: "plan", href: `${base}/plan`, icon: Sparkles },
     { key: "dynamics", href: `${base}/dynamics`, icon: LineChart },
     { key: "report", href: `${base}/report`, icon: FileText },
+    { key: "family", href: `${base}/family`, icon: HeartHandshake },
   ].map((tab) => ({ ...tab, active: tab.active ?? (pathname === tab.href || pathname.startsWith(`${tab.href}/`)) }));
 
   return (

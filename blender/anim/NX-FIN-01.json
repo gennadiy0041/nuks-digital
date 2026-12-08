@@ -9,7 +9,7 @@
  "mirrored": true,
  "base": "table",
  "framing": "motion",
- "fill": 0.9,
+ "fill": 0.92,
  "camera_dir": [
   0.2,
   -1.0,
@@ -84,6 +84,6 @@
  ],
  "frame_z": [
   0.2,
-  0.62
+  0.78
  ]
 }

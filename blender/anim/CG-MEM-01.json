@@ -1,0 +1,29 @@
+{
+  "id": "CG-MEM-01",
+  "exerciseId": "CG-MEM-01",
+  "title": "Светлячки: светлячок-ведущий плавно летает восьмёркой, свечение ровное",
+  "coach": "firefly",
+  "duration": 4.0,
+  "fps": 24,
+  "loop": true,
+  "mirrored": false,
+  "base": "stand",
+  "framing": "motion",
+  "fill": 0.8,
+  "keys": [
+    {"t": 0.0, "pose": {}},
+    {"t": 1.0, "pose": {"root": {"loc_h": [0.32, 0.0, 0.12]}, "body": {"out": -10, "fwd": 4}, "head": {"twist": -14}}},
+    {"t": 2.0, "pose": {"root": {"loc_h": [0.0, 0.0, 0.0]}, "body": {"out": 0}}},
+    {"t": 3.0, "pose": {"root": {"loc_h": [-0.32, 0.0, 0.12]}, "body": {"out": 10, "fwd": 4}, "head": {"twist": 14}}},
+    {"t": 4.0, "same_as": 0}
+  ],
+  "blinks": [2.1],
+  "osc": [
+    {"bone": "wing0.L", "channel": "out", "amp": 18, "freq": 3, "phase": 0.0},
+    {"bone": "wing0.R", "channel": "out", "amp": 18, "freq": 3, "phase": 0.0},
+    {"bone": "wing1.L", "channel": "out", "amp": 15, "freq": 3, "phase": 0.12},
+    {"bone": "wing1.R", "channel": "out", "amp": 15, "freq": 3, "phase": 0.12},
+    {"bone": "antenna.L", "channel": "out", "amp": 8, "freq": 1, "phase": 0.0},
+    {"bone": "antenna.R", "channel": "out", "amp": 8, "freq": 1, "phase": 0.5}
+  ]
+}

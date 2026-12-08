@@ -33,10 +33,8 @@ web/e2e/.auth/
 # Blender heavy files: scripts and final assets are tracked, sources and frames are not
 *.blend
 *.blend1
-!blender/out/
 blender/out/frames/
 blender/out/tmp/
-__pycache__/
 
 # pitch video project and the AI brief stay local
 video/

@@ -1,0 +1,23 @@
+{
+  "id": "CG-ATT-01",
+  "exerciseId": "CG-ATT-01",
+  "title": "Зоркий глаз: сова-ведущая внимательно смотрит то влево, то вправо",
+  "coach": "owl",
+  "duration": 4.0,
+  "fps": 24,
+  "loop": true,
+  "mirrored": false,
+  "base": "stand",
+  "framing": "card",
+  "keys": [
+    {"t": 0.0, "pose": {}},
+    {"t": 0.7, "pose": {"head": {"twist": 32, "out": 4}, "look.L": {"out": 14}, "look.R": {"out": -14}}},
+    {"t": 1.4, "pose": {"head": {"twist": 32, "out": 4}, "look.L": {"out": 14}, "look.R": {"out": -14}}},
+    {"t": 2.0, "pose": {"head": {"twist": -32, "out": -4}, "look.L": {"out": -14}, "look.R": {"out": 14}}},
+    {"t": 2.7, "pose": {"head": {"twist": -32, "out": -4}, "look.L": {"out": -14}, "look.R": {"out": 14}}},
+    {"t": 3.3, "pose": {"head": {"fwd": -4}, "wing.L": {"out": 6}, "wing.R": {"out": 6},
+                        "eye.L": {"scale": [1.0, 0.75, 1.0]}, "eye.R": {"scale": [1.0, 0.75, 1.0]}}},
+    {"t": 4.0, "same_as": 0}
+  ],
+  "blinks": [1.7]
+}

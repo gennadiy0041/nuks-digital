@@ -50,8 +50,7 @@ def export(name, manifest):
     avatar(still, meta, os.path.join(dst, "avatar.webp"))
     entry = manifest["coaches"].setdefault(name, {"name": NAMES[name]})
     entry["name"] = entry.get("name") or NAMES[name]
-    entry["still"] = "/coaches/%s/still.webp" % name
-    entry["stillPng"] = "/coaches/%s/still.png" % name
+    entry["still"] = "/coaches/%s/still.webp" % name   # still.png (lossless master) sits next to it
     entry["stillSize"] = [im.width, im.height]
     entry["avatar"] = "/coaches/%s/avatar.webp" % name
     anims = {}

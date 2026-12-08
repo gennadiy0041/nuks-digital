@@ -227,6 +227,22 @@ def add_props(spec, ch, coll):
                                      0.006, sides=10, samples=4, coll=coll)
                     M.assign(leg, M.wood("table_wood", "#c99a5e"))
             made["table"] = top
+        elif kind == "ball":
+            # felt ball flying along keyed positions (metres, armature space; mirrored with the poses)
+            r = p.get("radius", 0.03)
+            ball = core.blob("prop_ball", (r, r, r), coll=coll, lumps=0.0004, seed=3)
+            stripe = [((0, 0, 0), (r * 1.2, r * 1.2, r * 0.28))]
+            M.assign(ball, M.felt("prop_ball", p.get("color", "#e2a83a"), regions=[(p.get("stripe", "#5f8fb0"), stripe)]))
+            fps = spec.get("fps", 24)
+            for t, loc in p["keys"]:
+                x, y, z = loc
+                if spec.get("mirrored"):
+                    x = -x
+                ball.location = (x, y, z)
+                ball.rotation_euler = (t * 4.0, t * 1.5, 0.0)
+                ball.keyframe_insert("location", frame=1 + round(t * fps))
+                ball.keyframe_insert("rotation_euler", frame=1 + round(t * fps))
+            made["ball"] = ball
         elif kind == "tape":
             # painter's tape line on the floor; its cross marks slide backwards (treadmill) for walking in place
             bm_len = p.get("length", 1.2)

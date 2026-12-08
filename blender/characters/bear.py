@@ -227,6 +227,18 @@ def build(coll):
         hips["forearm." + side] = {"out": -62, "fwd": 14}
         hips["hand." + side] = {"out": -18}
     ch.poses["hips"] = hips
+    # catch / throw a ball (Лови — бросай)
+    ch.poses["catch_ready"] = {"upper_arm.L": {"fwd": 32, "out": 10}, "upper_arm.R": {"fwd": 32, "out": 10},
+                               "forearm.L": {"fwd": 40, "out": -8}, "forearm.R": {"fwd": 40, "out": -8}}
+    ch.poses["catch"] = {"upper_arm.L": {"fwd": 54, "out": -6}, "upper_arm.R": {"fwd": 54, "out": -6},
+                         "forearm.L": {"fwd": 52, "out": -14}, "forearm.R": {"fwd": 52, "out": -14},
+                         "torso": {"fwd": 4}, "head": {"fwd": 6}}
+    ch.poses["swing"] = {"upper_arm.L": {"fwd": 2, "out": 0}, "upper_arm.R": {"fwd": 2, "out": 0},
+                         "forearm.L": {"fwd": 22, "out": -12}, "forearm.R": {"fwd": 22, "out": -12},
+                         "torso": {"fwd": 10}, "root": {"loc_h": [0, 0, -0.01]}}
+    ch.poses["throw"] = {"upper_arm.L": {"fwd": 82, "out": -2}, "upper_arm.R": {"fwd": 82, "out": -2},
+                         "forearm.L": {"fwd": 12, "out": -8}, "forearm.R": {"fwd": 12, "out": -8},
+                         "torso": {"fwd": -4}, "head": {"fwd": -6}}
     # ready to march: elbows bent, paws in front
     ch.poses["march"] = {"upper_arm.L": {"out": 10, "fwd": 8}, "upper_arm.R": {"out": 10, "fwd": 8},
                          "forearm.L": {"fwd": 48, "out": -6}, "forearm.R": {"fwd": 48, "out": -6}}

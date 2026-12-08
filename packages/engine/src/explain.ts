@@ -1,0 +1,271 @@
+import { exerciseText, getExercise } from "./content/catalog";
+import { domainName, isDomainCode } from "./content/domains";
+import { GOALS, goalName } from "./content/goals";
+import type { GoalKey, Lang, Reason } from "./types";
+
+/**
+ * Локализация кодов причин (Reason) по шаблонам §6.2–§6.4.
+ * ru — основной язык (тексты исключений дословно из §6.2), en — перевод, kk — пока откат на ru
+ * (казахские шаблоны появятся после проверки носителем).
+ */
+
+type Params = Record<string, string | number | boolean>;
+type TemplateLang = "ru" | "en";
+type Template = (p: Params, lang: TemplateLang) => string;
+
+function str(p: Params, key: string): string {
+  const v = p[key];
+  return v === undefined ? "" : String(v);
+}
+
+function num(p: Params, key: string, fallback = 0): number {
+  const v = p[key];
+  if (typeof v === "number" && Number.isFinite(v)) return v;
+  if (typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v))) return Number(v);
+  return fallback;
+}
+
+function flag(p: Params, key: string): boolean {
+  const v = p[key];
+  return v === true || v === "true";
+}
+
+/** Русская форма множественного числа: 1 занятие, 2 занятия, 5 занятий. */
+export function pluralRu(n: number, one: string, few: string, many: string): string {
+  const a = Math.abs(Math.trunc(n));
+  const n10 = a % 10;
+  const n100 = a % 100;
+  if (n10 === 1 && n100 !== 11) return one;
+  if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return few;
+  return many;
+}
+
+/** Число с одним знаком после запятой: ru — «4,9», en — «4.9». */
+function decimal1(x: number, lang: TemplateLang): string {
+  const s = x.toFixed(1);
+  return lang === "ru" ? s.replace(".", ",") : s;
+}
+
+/** ISO-дата (YYYY-MM-DD…) → ru «ДД.ММ.ГГГГ», en «YYYY-MM-DD». Непонятная строка выводится как есть. */
+export function formatDate(iso: string, lang: Lang = "ru"): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!m) return iso;
+  const [, y, mo, d] = m;
+  return lang === "en" ? `${y}-${mo}-${d}` : `${d}.${mo}.${y}`;
+}
+
+function domainOf(p: Params, lang: TemplateLang): string {
+  const d = str(p, "domain");
+  return isDomainCode(d) ? domainName(d, lang) : d;
+}
+
+const GOAL_KEYS: ReadonlySet<string> = new Set(GOALS.map((g) => g.key));
+
+function goalOf(p: Params, lang: TemplateLang): string {
+  const g = str(p, "goal");
+  return GOAL_KEYS.has(g) ? goalName(g as GoalKey, lang) : g;
+}
+
+function exerciseOf(p: Params, lang: TemplateLang): string {
+  const id = str(p, "exerciseId");
+  const ex = getExercise(id);
+  return ex ? exerciseText(ex, lang).name : id;
+}
+
+/** Кавычки: ru — «ёлочки», en — “лапки”. */
+function q(text: string, lang: TemplateLang): string {
+  return lang === "ru" ? `«${text}»` : `“${text}”`;
+}
+
+function sessionsWord(n: number, lang: TemplateLang): string {
+  return lang === "ru" ? pluralRu(n, "занятие", "занятия", "занятий") : n === 1 ? "session" : "sessions";
+}
+
+/** История (§6.2–§6.3): variety по последнему и предпоследнему занятию. */
+const HISTORY_TEXT: Record<TemplateLang, Record<string, string>> = {
+  ru: {
+    repeat: "на прошлом занятии было трудно — повторяем для закрепления",
+    again: "ещё один повтор: на прошлом занятии получилось с небольшой помощью",
+    mastered: "освоено — акцент смещается, упражнение будет реже",
+    maintain: "возвращаем для поддержания навыка",
+    new: "новое упражнение — разнообразие нагрузки",
+  },
+  en: {
+    repeat: "it was hard last session — repeating to consolidate",
+    again: "one more repetition: last session it went with a little help",
+    mastered: "mastered — the focus shifts, the exercise will appear less often",
+    maintain: "bringing it back to maintain the skill",
+    new: "a new exercise — variety of load",
+  },
+};
+
+/** Роль пункта плана (§6.3). */
+const ROLE_TEXT: Record<TemplateLang, Record<string, string>> = {
+  ru: {
+    warmup: "разминка, низкая или средняя интенсивность",
+    main: "основной блок занятия",
+    game: "цифровое игровое упражнение, результат фиксируется автоматически",
+    finish: "спокойное завершение",
+  },
+  en: {
+    warmup: "warm-up, low or medium intensity",
+    main: "main block of the session",
+    game: "digital game exercise, the result is recorded automatically",
+    finish: "calm finish",
+  },
+};
+
+const TEMPLATES: Record<string, Record<TemplateLang, Template>> = {
+  /* ───── исключения (§6.2, тексты ru дословно) ───── */
+  "excl.manual": {
+    ru: () =>
+      "Ручная техника: система её не планирует и не выдаёт родителям. Применяется только очно, по решению квалифицированного специалиста.",
+    en: () =>
+      "Manual technique: the system does not plan it or give it to parents. It is applied only in person, at the decision of a qualified specialist.",
+  },
+  "excl.age": {
+    ru: (p, l) =>
+      `Возрастной диапазон упражнения ${num(p, "min")}–${num(p, "max")} лет, ребёнку ${decimal1(num(p, "age"), l)}.`,
+    en: (p, l) =>
+      `The exercise age range is ${num(p, "min")}–${num(p, "max")} years; the child is ${decimal1(num(p, "age"), l)}.`,
+  },
+  "excl.vestibular": {
+    ru: () => "Содержит вестибулярную нагрузку, а в профиле отмечено ограничение вестибулярной нагрузки.",
+    en: () => "Contains vestibular load, and the profile notes a restriction on vestibular load.",
+  },
+  "excl.physical": {
+    ru: () => "Высокая интенсивность при отмеченном ограничении физической нагрузки.",
+    en: () => "High intensity while the profile notes a restriction on physical load.",
+  },
+  "excl.stop": {
+    ru: (p, l) => {
+      const n = num(p, "remaining");
+      const reason = str(p, "reason");
+      return `Стоп-сигнал на занятии ${formatDate(str(p, "date"), l)}${reason ? ` (${reason})` : ""}. Пауза ещё ${n} ${sessionsWord(n, l)}; вернуть раньше может только специалист.`;
+    },
+    en: (p, l) => {
+      const n = num(p, "remaining");
+      const reason = str(p, "reason");
+      return `Stop signal at the session on ${formatDate(str(p, "date"), l)}${reason ? ` (${reason})` : ""}. Paused for ${n} more ${sessionsWord(n, l)}; only a specialist can bring it back earlier.`;
+    },
+  },
+  "excl.blocked": {
+    ru: () => "Исключено специалистом вручную.",
+    en: () => "Excluded manually by the specialist.",
+  },
+
+  /* ───── адаптации ───── */
+  "adapt.sound": {
+    ru: () => "Адаптация: заменить звуковой сигнал на жест или карточку (чувствительность к звукам).",
+    en: () => "Adaptation: replace the sound signal with a gesture or a card (sensitivity to sounds).",
+  },
+
+  /* ───── «Упражнение рекомендовано, потому что…» (§6.3) ───── */
+  "why.domain": {
+    ru: (p, l) =>
+      `работает на домен ${q(domainOf(p, l), l)}: текущий уровень ${num(p, "level")}/100` +
+      (flag(p, "priority") ? ` — один из двух приоритетов профиля (средний уровень профиля ${num(p, "avg")})` : ""),
+    en: (p, l) =>
+      `works on the ${q(domainOf(p, l), l)} domain: current level ${num(p, "level")}/100` +
+      (flag(p, "priority") ? ` — one of the two profile priorities (average profile level ${num(p, "avg")})` : ""),
+  },
+  "why.goal": {
+    ru: (p, l) => `связано с целью: ${q(goalOf(p, l), l)}`,
+    en: (p, l) => `linked to the goal: ${q(goalOf(p, l), l)}`,
+  },
+  "why.difficulty": {
+    ru: (p) => {
+      const head = `сложность ${num(p, "diff")}/5: прогноз самостоятельного выполнения ${num(p, "p")}%`;
+      switch (str(p, "zone")) {
+        case "in":
+          return `${head} — в целевой зоне ${num(p, "lo", 60)}–${num(p, "hi", 80)}% (посильно, но с усилием)`;
+        case "easier":
+          return `${head} — чуть легче целевой зоны, лучший безопасный вариант`;
+        case "harder":
+          return `${head} — чуть сложнее целевой зоны, нужна помощь специалиста`;
+        default:
+          return head;
+      }
+    },
+    en: (p) => {
+      const head = `difficulty ${num(p, "diff")}/5: predicted independent success ${num(p, "p")}%`;
+      switch (str(p, "zone")) {
+        case "in":
+          return `${head} — within the ${num(p, "lo", 60)}–${num(p, "hi", 80)}% target zone (achievable, with effort)`;
+        case "easier":
+          return `${head} — slightly easier than the target zone, the best safe option`;
+        case "harder":
+          return `${head} — slightly harder than the target zone, the specialist's help is needed`;
+        default:
+          return head;
+      }
+    },
+  },
+  "why.history": {
+    ru: (p) => HISTORY_TEXT.ru[str(p, "kind")] ?? "учтена история занятий",
+    en: (p) => HISTORY_TEXT.en[str(p, "kind")] ?? "session history taken into account",
+  },
+  "why.vestibularSafe": {
+    ru: () => "без вестибулярной нагрузки — учтено ограничение из профиля",
+    en: () => "no vestibular load — the restriction in the profile is taken into account",
+  },
+  "why.role": {
+    ru: (p) => ROLE_TEXT.ru[str(p, "role")] ?? "часть занятия",
+    en: (p) => ROLE_TEXT.en[str(p, "role")] ?? "part of the session",
+  },
+
+  /* ───── заметки сборки ───── */
+  "asm.timeTrim": {
+    ru: (p, l) =>
+      `${q(exerciseOf(p, l), l)} убрано из плана: занятие не укладывалось в лимит ${num(p, "limit")} мин.`,
+    en: (p, l) =>
+      `${q(exerciseOf(p, l), l)} was removed from the plan: the session did not fit the ${num(p, "limit")}-minute limit.`,
+  },
+  "asm.highIntensityLimit": {
+    ru: (p, l) =>
+      `${q(exerciseOf(p, l), l)} не включено: в плане уже есть упражнение высокой интенсивности (не больше одного на занятие).`,
+    en: (p, l) =>
+      `${q(exerciseOf(p, l), l)} was not included: the plan already has a high-intensity exercise (no more than one per session).`,
+  },
+
+  /* ───── журнал обновления (§6.4) ───── */
+  "upd.easier": {
+    ru: (p, l) =>
+      `${q(exerciseOf(p, l), l)}: результат ${num(p, "result")}% при прогнозе ${num(p, "p")}% — упражнение легче, чем ожидалось; система повысит сложность.`,
+    en: (p, l) =>
+      `${q(exerciseOf(p, l), l)}: result ${num(p, "result")}% with a forecast of ${num(p, "p")}% — easier than expected; the system will raise the difficulty.`,
+  },
+  "upd.harder": {
+    ru: (p, l) =>
+      `${q(exerciseOf(p, l), l)}: результат ${num(p, "result")}% при прогнозе ${num(p, "p")}% — упражнение сложнее, чем ожидалось; система снизит сложность.`,
+    en: (p, l) =>
+      `${q(exerciseOf(p, l), l)}: result ${num(p, "result")}% with a forecast of ${num(p, "p")}% — harder than expected; the system will lower the difficulty.`,
+  },
+  "upd.stopped": {
+    ru: (p, l) => {
+      const n = num(p, "remaining", 2);
+      const reason = str(p, "reason");
+      return `${q(exerciseOf(p, l), l)} остановлено${reason ? ` (${reason})` : ""}. Пауза на ${n} ${sessionsWord(n, l)}; вернуть раньше может только специалист.`;
+    },
+    en: (p, l) => {
+      const n = num(p, "remaining", 2);
+      const reason = str(p, "reason");
+      return `${q(exerciseOf(p, l), l)} was stopped${reason ? ` (${reason})` : ""}. Paused for ${n} ${sessionsWord(n, l)}; only a specialist can bring it back earlier.`;
+    },
+  },
+  "upd.level": {
+    ru: (p, l) => `Домен ${q(domainOf(p, l), l)}: ${num(p, "before")} → ${num(p, "after")}`,
+    en: (p, l) => `Domain ${q(domainOf(p, l), l)}: ${num(p, "before")} → ${num(p, "after")}`,
+  },
+};
+
+/** Коды, для которых есть шаблоны (для проверок и интерфейса). */
+export const REASON_CODES: readonly string[] = Object.freeze(Object.keys(TEMPLATES));
+
+/** Локализует код причины по шаблонам §6.3 (ru обязательно, en желательно, kk — откат на ru). */
+export function formatReason(reason: Reason, lang: Lang = "ru"): string {
+  const tl: TemplateLang = lang === "en" ? "en" : "ru";
+  const tpl = TEMPLATES[reason.code];
+  if (!tpl) return reason.code;
+  return tpl[tl](reason.params ?? {}, tl);
+}

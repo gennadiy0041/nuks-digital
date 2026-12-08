@@ -1,0 +1,20 @@
+{
+  "name": "@nuks/engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI-модуль NUKS Digital: адаптивная модель (Эло / 1PL-IRT), фильтры безопасности, подбор занятия, объяснения. Чистые детерминированные функции без БД и сети.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

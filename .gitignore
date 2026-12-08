@@ -1,0 +1,49 @@
+# deps
+node_modules/
+.pnpm-store/
+
+# next / builds
+.next/
+.next-*/
+out/
+build/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# prisma generated client
+web/src/generated/
+
+# env & secrets
+.env
+.env.*
+!.env.example
+
+# tests
+web/.agent-tmp/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+web/e2e/.auth/
+
+# local database (embedded-postgres keeps data in %LOCALAPPDATA% by default)
+.pgdata/
+
+# Blender heavy files: scripts and final assets are tracked, sources and frames are not
+*.blend
+*.blend1
+blender/out/frames/
+blender/out/tmp/
+
+# pitch video project and the AI brief stay local
+video/
+PROMPT.md
+
+# OS / editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/

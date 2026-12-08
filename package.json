@@ -1,0 +1,23 @@
+{
+  "name": "nuks-digital",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NUKS Digital — цифровой маршрут развития по методике НУКС для специалистов, детей и родителей",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm --filter web build",
+    "start": "pnpm --filter web start",
+    "lint": "pnpm -r --if-present lint",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "test:e2e": "pnpm --filter web test:e2e",
+    "db:start": "pnpm --filter web db:start",
+    "db:migrate": "pnpm --filter web db:migrate",
+    "db:deploy": "pnpm --filter web db:deploy",
+    "db:seed": "pnpm --filter web db:seed"
+  }
+}

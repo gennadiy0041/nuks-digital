@@ -1,0 +1,97 @@
+{
+  "_source": "assets/references/characters_sheet.png",
+  "_method": "mean sRGB of a box inside the material (blender/tools/palette.py)",
+  "studio": {
+    "bg": "#fadab9",
+    "bg_top": "#fde1c4"
+  },
+  "bear": {
+    "fur": "#b96729",
+    "fur_head": "#c9732e",
+    "muzzle": "#ce8f4c",
+    "nose": "#512f15",
+    "ear_inner": "#783b11",
+    "brow": "#5f3a1f",
+    "denim": "#5d5e5e",
+    "pocket": "#747474",
+    "button": "#d99748",
+    "foot": "#a45c20"
+  },
+  "monkey": {
+    "fur": "#914716",
+    "fur_head": "#bb723c",
+    "face": "#cd9557",
+    "ear": "#ce7e42",
+    "nose": "#da7b49",
+    "vest": "#3f4a39",
+    "button": "#bb7e36",
+    "hand": "#cd8349",
+    "foot": "#db9258",
+    "tail": "#884418",
+    "brow": "#6e4121"
+  },
+  "rabbit": {
+    "fur": "#827366",
+    "fur_head": "#a8a099",
+    "muzzle": "#c39461",
+    "chest": "#dfb488",
+    "ear_inner": "#e19064",
+    "nose": "#a95e36",
+    "scarf": "#c47311",
+    "tail": "#d2a67a",
+    "paw": "#cfa578",
+    "brow": "#43352b"
+  },
+  "turtle": {
+    "shell": "#7c835e",
+    "groove": "#7b6133",
+    "skin": "#aa7929",
+    "leg": "#ce9b3f",
+    "beak": "#fac878",
+    "toe": "#cd872f",
+    "plastron": "#693e16",
+    "brow": "#543d2a"
+  },
+  "fox": {
+    "fur": "#f47d3d",
+    "fur_body": "#ac562a",
+    "cream": "#ecbb87",
+    "legs": "#402b20",
+    "ear_inner": "#e6a573",
+    "ear_tip": "#5a3c31",
+    "nose": "#3a2416",
+    "tail": "#d96224",
+    "tail_tip": "#f3c89a",
+    "brow": "#583627"
+  },
+  "hedgehog": {
+    "body": "#e8ab73",
+    "face": "#dda15f",
+    "spikes": "#914d2d",
+    "arm": "#d48152",
+    "foot": "#cd7e4e",
+    "ear": "#c56d40",
+    "nose": "#513119",
+    "brow": "#754a29"
+  },
+  "owl": {
+    "face": "#f7cc9e",
+    "chest": "#d39454",
+    "rim": "#ba621e",
+    "wing": "#974d14",
+    "wing_dark": "#8c491d",
+    "beak": "#d47523",
+    "feet": "#b47030",
+    "talon": "#4e3018",
+    "brow": "#d3955f"
+  },
+  "firefly": {
+    "head": "#7b9385",
+    "body": "#474d43",
+    "glow": "#fdec95",
+    "glow_edge": "#f1c186",
+    "wing": "#c6c7a6",
+    "antenna": "#5d573c",
+    "blush": "#8a6f4c"
+  }
+}

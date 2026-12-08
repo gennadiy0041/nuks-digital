@@ -220,7 +220,7 @@ describe("formatReason: казахские шаблоны", () => {
     );
     expect(formatReason({ code: "why.history", params: { kind: "new" } }, "kk")).toBe("жаңа жаттығу — жүктемені әртараптандыру");
     expect(formatReason({ code: "why.history", params: { kind: "new", stopDate: "2026-12-01", stopReason: "риск падения" } }, "kk")).toBe(
-      "үзілістен кейін қайтарамыз: 2026 ж. 1 желтоқсан күнгі сабақта тоқтау белгісі берілген (риск падения)",
+      "үзілістен кейін қайтарамыз: 2026 ж. 1 желтоқсан күнгі сабақта тоқтау белгісі берілген (құлап қалу қаупі)",
     );
     expect(formatReason({ code: "why.role", params: { role: "finish" } }, "kk")).toBe("сабырлы аяқтау");
     expect(formatReason({ code: "why.vestibularSafe" }, "kk")).toBe("вестибулярлық жүктеме жоқ — профильдегі шектеу ескерілді");
@@ -234,13 +234,13 @@ describe("formatReason: казахские шаблоны", () => {
       "2026 ж. 1 желтоқсан күнгі сабақта тоқтау белгісі берілді. Үзіліс тағы 1 сабаққа созылады; жаттығуды ертерек тек маман қайтара алады.",
     );
     expect(formatReason({ code: "excl.stop", params: { date: "", reason: "отказ, плач" } }, "kk")).toBe(
-      "Сабақта тоқтау белгісі берілді (отказ, плач). Үзіліс жалғасуда; жаттығуды ертерек тек маман қайтара алады.",
+      "Сабақта тоқтау белгісі берілді (бас тарту, жылау). Үзіліс жалғасуда; жаттығуды ертерек тек маман қайтара алады.",
     );
     expect(formatReason({ code: "asm.timeTrim", params: { exerciseId: "NX-FIN-02", limit: 20 } }, "kk")).toBe(
       "«Сақина» жаттығуы жоспардан алынды: сабақ 20 минуттық шектеуге сыймады.",
     );
     expect(formatReason({ code: "upd.stopped", params: { exerciseId: "NX-MOT-01", reason: "риск падения", remaining: 2 } }, "kk")).toBe(
-      "«Құтан» жаттығуы тоқтатылды (риск падения). Үзіліс 2 сабаққа созылады; жаттығуды ертерек тек маман қайтара алады.",
+      "«Құтан» жаттығуы тоқтатылды (құлап қалу қаупі). Үзіліс 2 сабаққа созылады; жаттығуды ертерек тек маман қайтара алады.",
     );
     expect(formatReason({ code: "upd.easier", params: { exerciseId: "NX-MOT-01", result: 100, p: 62 } }, "kk")).toBe(
       "«Құтан»: нәтиже 100%, болжам 62% болған — жаттығу күтілгеннен жеңіл; жүйе күрделілігін арттырады.",
@@ -502,7 +502,10 @@ describe("вспомогательные форматтеры", () => {
   it("история: возврат после паузы стоп-сигнала и «не было на двух последних занятиях»", () => {
     const stop = { code: "why.history", params: { kind: "new", stopDate: "2026-12-01", stopReason: "риск падения" } };
     expect(formatReason(stop)).toBe("возвращаем после паузы: стоп-сигнал на занятии 1 декабря 2026 (риск падения)");
-    expect(formatReason(stop, "en")).toBe("back after a pause: stop signal at the session on 2026-12-01 (риск падения)");
+    expect(formatReason(stop, "en")).toBe("back after a pause: stop signal at the session on 2026-12-01 (risk of falling)");
+    // Свободный текст специалиста не переводится.
+    const free = { code: "why.history", params: { kind: "new", stopDate: "2026-12-01", stopReason: "устал после прогулки" } };
+    expect(formatReason(free, "en")).toBe("back after a pause: stop signal at the session on 2026-12-01 (устал после прогулки)");
     expect(formatReason({ code: "why.history", params: { kind: "new", stopDate: "2026-12-01" } })).toBe(
       "возвращаем после паузы: стоп-сигнал на занятии 1 декабря 2026",
     );

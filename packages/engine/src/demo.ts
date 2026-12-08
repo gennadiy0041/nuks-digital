@@ -1,6 +1,7 @@
 import { CATALOG } from "./content/catalog";
 import { DOMAIN_CODES } from "./content/domains";
 import { deepFreeze } from "./content/freeze";
+import { DEMO_DATA_NOTE_I18N } from "./content/labels";
 import { GONOGO_DEFAULTS, goNoGoMetrics, goNoGoScore, sequenceMetrics, type GoNoGoTrial } from "./games";
 import { clamp, difficultyB, initModel, levelsFromAssessment, mapDomains, sigmoid, weightOf } from "./model";
 import { buildPlan } from "./recommend";
@@ -18,6 +19,7 @@ import type {
   GoNoGoMetrics,
   History,
   ItemResult,
+  Lang,
   Plan,
   Score03,
   SimulatedChild,
@@ -33,6 +35,11 @@ export const DEMO_SPECIALIST = {
 
 /** Подпись на графиках демо-профиля (§8). */
 export const DEMO_DATA_NOTE = "Данные демо-профиля смоделированы программой и не являются результатом применения методики";
+
+/** Подпись демо-профиля на языке интерфейса. */
+export function demoDataNote(lang: Lang = "ru"): string {
+  return lang === "kk" || lang === "en" ? DEMO_DATA_NOTE_I18N[lang] : DEMO_DATA_NOTE;
+}
 
 const DAY_MS = 86_400_000;
 

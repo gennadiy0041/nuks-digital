@@ -6,9 +6,10 @@ export * from "./types";
 
 // Контент (ДЕМО: требует проверки авторами методики)
 export { DOMAINS, DOMAIN_CODES, domainName } from "./content/domains";
-export { CHECKLIST, SCORE_LABELS } from "./content/checklist";
+export { CHECKLIST, SCORE_LABELS, checklistText, scoreLabel } from "./content/checklist";
 export { GOALS, CONSTRAINTS, goalName, constraintName } from "./content/goals";
-export { CATALOG, BASE_STOP_SIGNALS, MANUAL_CARD_TEXT, getExercise, exerciseText } from "./content/catalog";
+export { CATALOG, BASE_STOP_SIGNALS, MANUAL_CARD_TEXT, getExercise, exerciseText, manualCardText } from "./content/catalog";
+export { stopReasonText } from "./content/labels";
 
 // Настройки
 export { DEFAULT_SETTINGS } from "./settings";
@@ -39,7 +40,7 @@ export { formatReason } from "./explain";
 export { applySessionResults } from "./update";
 
 // Геймификация (§6.5)
-export { XP_RULES, LEVEL_NAMES, BADGES, levelForXp, streakLength } from "./gamification";
+export { XP_RULES, LEVEL_NAMES, BADGES, levelForXp, streakLength, levelName, badgeText } from "./gamification";
 
 // Мини-игры (§6.6)
 export { GAME_THRESHOLDS, goNoGoSchedule, goNoGoMetrics, sequenceMetrics } from "./games";
@@ -86,6 +87,6 @@ export {
   earnedBadges,
 } from "./gamification";
 export type { BadgeContext } from "./gamification";
-export { GONOGO_DEFAULTS, GAME_SPECIALIST_NOTE } from "./games";
+export { GONOGO_DEFAULTS, GAME_SPECIALIST_NOTE, gameSpecialistNote } from "./games";
 export type { GoNoGoTrial } from "./games";
-export { DEMO_DATA_NOTE, demoProfile, isoDate } from "./demo";
+export { DEMO_DATA_NOTE, demoDataNote, demoProfile, isoDate } from "./demo";

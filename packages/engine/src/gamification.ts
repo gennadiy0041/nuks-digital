@@ -1,5 +1,6 @@
 import { deepFreeze } from "./content/freeze";
-import type { BadgeKey, History, ItemResult, SessionRecord, XpLevel } from "./types";
+import { translatedBadge, translatedLevelName } from "./content/labels";
+import type { BadgeKey, History, ItemResult, Lang, SessionRecord, XpLevel } from "./types";
 
 /** §6.5 */
 export const XP_RULES = { exerciseDone: 10, exerciseTried: 5, session: 20, streakBonus: 15, streakMin: 3, streakGapDays: 5 } as const;
@@ -18,6 +19,20 @@ export const BADGES: readonly { key: BadgeKey; name: string; condition: string }
   { key: "effort", name: "Старание", condition: "20 упражнений попробовано" },
   { key: "calm", name: "Спокойствие", condition: "«Воздушный шар» 5 раз" },
 ]);
+
+/** Название уровня на языке интерфейса (kk/en — черновой перевод; незнакомый уровень — русское или пусто). */
+export function levelName(level: number, lang: Lang = "ru"): string {
+  if (lang === "kk" || lang === "en") return translatedLevelName(level, lang) ?? LEVEL_NAMES[level] ?? "";
+  return LEVEL_NAMES[level] ?? "";
+}
+
+/** Название и условие значка на языке интерфейса. */
+export function badgeText(key: BadgeKey, lang: Lang = "ru"): { name: string; condition: string } {
+  const ru = BADGES.find((b) => b.key === key);
+  const base = { name: ru?.name ?? key, condition: ru?.condition ?? "" };
+  if (lang === "kk" || lang === "en") return translatedBadge(key, lang) ?? base;
+  return base;
+}
 
 /** Числовые условия значков (§6.5). */
 export const BADGE_RULES = Object.freeze({

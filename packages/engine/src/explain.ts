@@ -1,6 +1,7 @@
 import { exerciseText, getExercise } from "./content/catalog";
 import { domainName, isDomainCode } from "./content/domains";
 import { GOALS, goalName } from "./content/goals";
+import { stopReasonText } from "./content/labels";
 import type { GoalKey, Lang, Reason } from "./types";
 
 /**
@@ -424,5 +425,19 @@ export function formatReason(reason: Reason, lang: Lang = "ru"): string {
   const tl: Lang = lang === "kk" || lang === "en" ? lang : "ru";
   const tpl = TEMPLATES[reason.code];
   if (!tpl) return reason.code;
-  return tpl[tl](reason.params ?? {}, tl);
+  return tpl[tl](localizeStopReasons(reason.params ?? {}, tl), tl);
+}
+
+/** Стандартные причины остановки (хранятся по-русски) — на язык интерфейса; свободный текст специалиста не меняется. */
+function localizeStopReasons(p: Params, lang: Lang): Params {
+  if (lang === "ru") return p;
+  let out = p;
+  for (const key of ["reason", "stopReason"] as const) {
+    const v = p[key];
+    if (typeof v === "string" && v) {
+      const t = stopReasonText(v, lang);
+      if (t !== v) out = { ...out, [key]: t };
+    }
+  }
+  return out;
 }

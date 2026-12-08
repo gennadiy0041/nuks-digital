@@ -1,5 +1,6 @@
+import { GAME_SPECIALIST_NOTE_I18N } from "./content/labels";
 import { mulberry32 } from "./rng";
-import type { GoNoGoMetrics, Score03, SequenceMetrics } from "./types";
+import type { GoNoGoMetrics, Lang, Score03, SequenceMetrics } from "./types";
 
 /**
  * Пороги перевода игровых метрик в оценку 0–3 (предложение; показываются специалисту, он может исправить).
@@ -16,6 +17,11 @@ export const GONOGO_DEFAULTS = { trials: 20, targetShare: 0.7, maxNonTargetRun: 
 
 /** Подпись для специалиста (§6.6). */
 export const GAME_SPECIALIST_NOTE = "Игровые показатели фиксируют выполнение упражнения. Это не психометрический тест.";
+
+/** Подпись для специалиста на языке интерфейса. */
+export function gameSpecialistNote(lang: Lang = "ru"): string {
+  return lang === "kk" || lang === "en" ? GAME_SPECIALIST_NOTE_I18N[lang] : GAME_SPECIALIST_NOTE;
+}
 
 export interface GoNoGoTrial {
   target: boolean;

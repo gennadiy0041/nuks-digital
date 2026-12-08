@@ -160,7 +160,7 @@ describe("жёсткие фильтры безопасности (§6.2)", () =>
       "Стоп-сигнал на занятии 1 декабря 2026 (риск падения). Пауза продолжается; вернуть раньше может только специалист.",
     );
     expect(formatReason(r[0]!, "en")).toBe(
-      "Stop signal at the session on 2026-12-01 (риск падения). The pause continues; only a specialist can bring it back earlier.",
+      "Stop signal at the session on 2026-12-01 (risk of falling). The pause continues; only a specialist can bring it back earlier.",
     );
     expect(isPaused(input, "NX-FIN-01")).toBe(false); // записи нет
   });

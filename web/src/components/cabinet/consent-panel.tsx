@@ -41,11 +41,14 @@ export function ConsentPanel({
   status,
   active,
   history,
+  relationLabels,
 }: {
   childId: string;
   status: string;
+  /** relation — уже подпись на языке интерфейса. */
   active: ConsentView | null;
   history: { id: string; text: string; closedText: string | null }[];
+  relationLabels?: Record<string, string>;
 }) {
   const t = useTranslations("cabinet");
   const [revokeOpen, setRevokeOpen] = useState(false);
@@ -161,6 +164,7 @@ export function ConsentPanel({
                 }}
                 errors={errors}
                 idPrefix="renew"
+                relationLabels={relationLabels}
               />
               <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
                 <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={() => setRenewOpen(false)}>

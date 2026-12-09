@@ -7,7 +7,9 @@ import { ChildEditForm } from "@/components/cabinet/child-edit-form";
 import { CONSTRAINT_KEYS, GOAL_KEYS, kzYearMonth, orderedUnique } from "@/components/cabinet/child-rules";
 import { ConsentPanel } from "@/components/cabinet/consent-panel";
 import { DataRightsPanel } from "@/components/cabinet/data-rights-panel";
+import { getRelationLabels, relationLabel } from "@/components/cabinet/relation-labels";
 import { ChildTransferLink } from "@/components/team/child-transfer-link";
+import { getAppLocale } from "@/i18n/locale";
 import { requireAuth } from "@/lib/auth/context";
 import { isCoachKey } from "@/lib/coaches";
 import { getChildForEdit } from "@/lib/dal/children";
@@ -25,7 +27,7 @@ export default async function EditChildPage({ params }: { params: Promise<{ id: 
   const { child, activeConsent, consents } = await getChildForEdit(ctx, id);
   // Профиль, законный представитель и история согласий — доступ к данным ребёнка пишется в журнал.
   await logChildView(ctx, child.id, "edit");
-  const t = await getTranslations("cabinet");
+  const [t, locale, relationLabels] = await Promise.all([getTranslations("cabinet"), getAppLocale(), getRelationLabels()]);
   const now = new Date();
   const writable = child.status === "active";
 
@@ -63,9 +65,9 @@ export default async function EditChildPage({ params }: { params: Promise<{ id: 
           activeConsent
             ? {
                 guardianName: activeConsent.guardianName,
-                relation: activeConsent.relation,
+                relation: relationLabel(relationLabels, activeConsent.relation),
                 version: activeConsent.version,
-                grantedText: formatDate(activeConsent.grantedAt, now),
+                grantedText: formatDate(activeConsent.grantedAt, { locale, now }),
                 research: activeConsent.research,
               }
             : null
@@ -74,9 +76,10 @@ export default async function EditChildPage({ params }: { params: Promise<{ id: 
           .filter((c) => c.revokedAt)
           .map((c) => ({
             id: c.id,
-            text: t("consent.historyItem", { date: formatDate(c.grantedAt, now), version: c.version, guardian: c.guardianName }),
-            closedText: c.revokedAt ? t("consent.revokedAt", { date: formatDate(c.revokedAt, now) }) : null,
+            text: t("consent.historyItem", { date: formatDate(c.grantedAt, { locale, now }), version: c.version, guardian: c.guardianName }),
+            closedText: c.revokedAt ? t("consent.revokedAt", { date: formatDate(c.revokedAt, { locale, now }) }) : null,
           }))}
+        relationLabels={relationLabels}
       />
 
       {/* Руководителю и старшему специалисту: кто ведёт ребёнка и «Передать другому специалисту». */}

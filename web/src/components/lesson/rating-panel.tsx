@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Check, Gamepad2, Loader2, OctagonPause, Star, Undo2 } from "lucide-react";
 import type { GameMetrics } from "@nuks/engine";
 import type { NoteSaveResult, RunnerItem, RunnerRefs } from "@/components/lesson/runner-types";
+import { displayStopReason, type StopReasonOption } from "@/components/lesson/stop-reason";
 import { focusWhenReady, useReturnFocus } from "@/components/lesson/use-return-focus";
 import { Button } from "@/components/ui/button";
 import {
@@ -132,7 +133,11 @@ export function RatingPanel({
         <div className="flex flex-col gap-3 rounded-2xl border-2 border-destructive/40 bg-danger-soft p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="font-semibold">{t("stop.stoppedTitle")}</p>
-            {item.stopReason && <p className="text-sm">{t("stop.stoppedReason", { reason: item.stopReason })}</p>}
+            {item.stopReason && (
+              <p className="text-sm">
+                {t("stop.stoppedReason", { reason: displayStopReason(item.stopReason, refs.stopReasonLabels) })}
+              </p>
+            )}
           </div>
           {editable && (
             <Button
@@ -324,10 +329,11 @@ function StopDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCloseAutoFocus: (event: Event) => void;
-  reasons: string[];
+  reasons: StopReasonOption[];
   onStop: (reason: string, details: string) => Promise<boolean>;
 }) {
   const t = useTranslations("lesson.run.stop");
+  const options: StopReasonOption[] = [...reasons, { value: "other", label: t("other") }];
   const [reason, setReason] = useState<string>("");
   const [details, setDetails] = useState("");
   const [busy, setBusy] = useState(false);
@@ -358,20 +364,20 @@ function StopDialog({
         <form onSubmit={submit} className="space-y-4">
           <fieldset className="space-y-2">
             <legend className="mb-1 text-sm font-bold">{t("reason")}</legend>
-            {[...reasons, "other"].map((r) => (
+            {options.map((r) => (
               <label
-                key={r}
+                key={r.value}
                 className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-2 px-3 py-2 has-checked:border-primary has-checked:bg-peach-soft"
               >
                 <input
                   type="radio"
                   name="stop-reason"
-                  value={r}
-                  checked={reason === r}
-                  onChange={() => setReason(r)}
+                  value={r.value}
+                  checked={reason === r.value}
+                  onChange={() => setReason(r.value)}
                   className="size-5 accent-[var(--primary)]"
                 />
-                <span className="font-medium">{r === "other" ? t("other") : capitalize(r)}</span>
+                <span className="font-medium">{capitalize(r.label)}</span>
               </label>
             ))}
           </fieldset>

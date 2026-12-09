@@ -1,22 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { ChevronRight } from "lucide-react";
 import {
-  GAME_SPECIALIST_NOTE,
   GAME_THRESHOLDS,
-  SCORE_LABELS,
-  STOP_REASONS,
   exerciseText,
+  gameSpecialistNote,
   getExercise,
+  scoreLabel,
   type GameMetrics,
   type PlanRole,
-  type Score03,
 } from "@nuks/engine";
-import { exerciseName, reasonTexts, toLang } from "@/components/lesson/format";
+import { exerciseName, reasonTexts, stopReasonLabels, stopReasonOptions, toLang } from "@/components/lesson/format";
 import { LessonRunner } from "@/components/lesson/lesson-runner";
 import { Notice } from "@/components/lesson/notice";
 import type { LessonStatus, RunnerItem, RunnerRefs } from "@/components/lesson/runner-types";
+import { getAppLocale } from "@/i18n/locale";
 import { requireAuth } from "@/lib/auth/context";
 import { coachForExercise } from "@/lib/coaches";
 import { getAccessibleLesson } from "@/lib/dal/access";
@@ -34,7 +33,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const ctx = await requireAuth();
   const { id } = await params;
   const lesson = await getAccessibleLesson(ctx, id);
-  const [settings, t, locale] = await Promise.all([getSettings(ctx), getTranslations("lesson"), getLocale()]);
+  const [settings, t, locale] = await Promise.all([getSettings(ctx), getTranslations("lesson"), getAppLocale()]);
   const lang = toLang(locale);
   await logChildView(ctx, lesson.childId, "lesson", { lessonId: lesson.id });
 
@@ -73,11 +72,12 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
     };
   });
 
-  const scoreLabel = (s: Score03) => (lang !== "ru" && SCORE_LABELS.i18n[lang][s]) || SCORE_LABELS[s];
   const refs: RunnerRefs = {
-    scoreLabels: [scoreLabel(0), scoreLabel(1), scoreLabel(2), scoreLabel(3)],
-    stopReasons: [...STOP_REASONS],
-    gameNote: GAME_SPECIALIST_NOTE,
+    scoreLabels: [scoreLabel(0, lang), scoreLabel(1, lang), scoreLabel(2, lang), scoreLabel(3, lang)],
+    stopReasons: stopReasonOptions(lang),
+    // Записанные причины (в том числе из демо-истории) — чтобы плашка «Остановлено» показала их на языке интерфейса.
+    stopReasonLabels: stopReasonLabels(lang, lesson.items.map((it) => it.stopReason)),
+    gameNote: gameSpecialistNote(lang),
     thresholds: {
       gonogo: [...GAME_THRESHOLDS.gonogo.q],
       sequence: [...GAME_THRESHOLDS.sequence.q],

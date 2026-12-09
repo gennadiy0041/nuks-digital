@@ -1,25 +1,29 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { Award, CalendarClock, ChevronRight, FileText, LineChart, Sparkles } from "lucide-react";
 import { z } from "zod";
 import {
   BADGES,
   DOMAIN_CODES,
+  badgeText,
   domainName,
   formatReason,
   getExercise,
   levelForXp,
+  levelName,
+  type BadgeKey,
   type DomainCode,
   type Reason,
 } from "@nuks/engine";
 import { AiBadge, DemoContentBadge } from "@/components/ai-badge";
 import { LevelChangeList, type LevelChangeRow } from "@/components/charts/level-change";
 import { formatDecimal, Section } from "@/components/lesson/bits";
-import { exerciseName, toLang } from "@/components/lesson/format";
+import { exerciseName, stopReasonFor, toLang } from "@/components/lesson/format";
 import { Notice } from "@/components/lesson/notice";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { getAppLocale } from "@/i18n/locale";
 import { requireAuth } from "@/lib/auth/context";
 import { getAccessibleLesson } from "@/lib/dal/access";
 import { activeItemsOf, logChildView } from "@/lib/dal/lessons";
@@ -61,7 +65,7 @@ export default async function LessonSummaryPage({ params }: { params: Promise<{ 
   const ctx = await requireAuth();
   const { id } = await params;
   const lesson = await getAccessibleLesson(ctx, id);
-  const [t, locale, settings] = await Promise.all([getTranslations("lesson"), getLocale(), getSettings(ctx)]);
+  const [t, locale, settings] = await Promise.all([getTranslations("lesson"), getAppLocale(), getSettings(ctx)]);
   const lang = toLang(locale);
   await logChildView(ctx, lesson.childId, "lesson.summary", { lessonId: lesson.id });
 
@@ -91,9 +95,10 @@ export default async function LessonSummaryPage({ params }: { params: Promise<{ 
   const stopped = items.filter((i) => i.stopped);
   const avgQ = rated.length > 0 ? rated.reduce((s, i) => s + (i.q ?? 0), 0) / rated.length : null;
   const level = levelForXp(o.model.xp);
+  const levelTitle = levelName(level.level, lang) || level.name;
   const badges = o.newBadges
-    .map((key) => BADGES.find((b) => b.key === key))
-    .filter((b): b is (typeof BADGES)[number] => b !== undefined);
+    .filter((key): key is BadgeKey => BADGES.some((b) => b.key === key))
+    .map((key) => ({ key, ...badgeText(key, lang) }));
   const levelRows: LevelChangeRow[] = DOMAIN_CODES.map((d) => ({
     domain: d,
     name: domainName(d, lang, true),
@@ -103,12 +108,12 @@ export default async function LessonSummaryPage({ params }: { params: Promise<{ 
   const journal = o.journal.map((r) => formatReason(r as Reason, lang));
   const doneAt = lesson.completedAt ?? lesson.updatedAt;
   const when = lesson.startedAt
-    ? `${formatDate(doneAt)}, ${formatTime(lesson.startedAt)}–${formatTime(doneAt)}`
-    : formatDate(doneAt);
+    ? `${formatDate(doneAt, { locale })}, ${formatTime(lesson.startedAt, locale)}–${formatTime(doneAt, locale)}`
+    : formatDate(doneAt, { locale });
 
   const rows = items.map((it) => {
     const status = it.stopped
-      ? t("summary.table.stopped", { reason: it.stopReason ?? "—" })
+      ? t("summary.table.stopped", { reason: it.stopReason ? stopReasonFor(it.stopReason, lang) : "—" })
       : it.q !== null
         ? t("summary.table.done")
         : t("summary.table.skipped");
@@ -178,7 +183,7 @@ export default async function LessonSummaryPage({ params }: { params: Promise<{ 
         <StatTile label={t("summary.tiles.stopped")} value={stopped.length} />
         <StatTile
           label={t("summary.tiles.avgQ")}
-          value={avgQ === null ? "—" : t("summary.tiles.avgQValue", { value: formatDecimal(avgQ) })}
+          value={avgQ === null ? "—" : t("summary.tiles.avgQValue", { value: formatDecimal(avgQ, 1, locale) })}
         />
         <StatTile label={t("summary.tiles.xp")} value={`+${o.xp.total} XP`} />
       </div>
@@ -319,7 +324,7 @@ export default async function LessonSummaryPage({ params }: { params: Promise<{ 
             </div>
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="font-semibold">{t("summary.rewards.level", { name: level.name })}</p>
+                <p className="font-semibold">{t("summary.rewards.level", { name: levelTitle })}</p>
                 {o.levelAfter > o.levelBefore && (
                   <span className="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold">
                     {t("summary.rewards.levelUp")}
@@ -328,7 +333,7 @@ export default async function LessonSummaryPage({ params }: { params: Promise<{ 
               </div>
               <Progress
                 value={Math.round(level.progress * 100)}
-                aria-label={t("summary.rewards.level", { name: level.name })}
+                aria-label={t("summary.rewards.level", { name: levelTitle })}
                 className="h-2.5 bg-secondary"
               />
               <p className="text-sm text-muted-foreground">

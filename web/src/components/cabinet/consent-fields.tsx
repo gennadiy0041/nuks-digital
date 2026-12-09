@@ -28,11 +28,14 @@ export function ConsentFields({
   onChange,
   errors,
   idPrefix = "consent",
+  relationLabels,
 }: {
   value: ConsentValue;
   onChange: (patch: Partial<ConsentValue>) => void;
   errors: ConsentErrors;
   idPrefix?: string;
+  /** Подписи «мать / отец / законный представитель» на языке интерфейса (getRelationLabels на сервере). */
+  relationLabels?: Record<string, string>;
 }) {
   const t = useTranslations("cabinet");
   const id = (s: string) => `${idPrefix}-${s}`;
@@ -87,7 +90,7 @@ export function ConsentFields({
             <SelectContent>
               {GUARDIAN_RELATIONS.map((r) => (
                 <SelectItem key={r} value={r} className="min-h-10">
-                  {r}
+                  {relationLabels?.[r] ?? r}
                 </SelectItem>
               ))}
             </SelectContent>

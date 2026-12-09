@@ -1,0 +1,526 @@
+/*
+ * Презентация /pitch: слайды 16:9, вёрстка в «единицах макета» 1280×720 (--u = 1/1280 ширины слайда), поэтому
+ * слайд выглядит одинаково в окне любого размера и в PDF. На телефоне в портрете — обычная вертикальная страница:
+ * --u фиксирован, колонки складываются, высота слайда по содержимому.
+ */
+.pitch {
+  --ink: #2b1b12;
+  --muted: #6b5a4e;
+  --paper: #fbf6ef;
+  --peach: #f6d9bc;
+  --peach-soft: #fae9d8;
+  --terra: #a8533a;
+  --terra-dark: #8f4430;
+  --denim: #3f5875;
+  --olive: #5f6b2b;
+  --teal: #2f7f76;
+  --line: #ead3bd;
+  background: #e9dccd;
+  color: var(--ink);
+  font-family: var(--font-golos), ui-sans-serif, system-ui, sans-serif;
+  min-height: 100dvh;
+  padding: 16px 0 64px;
+}
+
+.pitch-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  margin: -16px 0 16px;
+  background: rgb(251 246 239 / 0.92);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+.pitch-bar a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--ink);
+  border: 1.5px solid rgb(43 27 18 / 0.15);
+  background: #fff;
+}
+.pitch-bar a.primary {
+  background: var(--terra);
+  border-color: var(--terra);
+  color: #fff8f0;
+}
+
+.slide {
+  container-type: inline-size;
+  --u: calc(100cqw / 1280);
+  position: relative;
+  width: min(calc(100vw - 32px), calc((100dvh - 96px) * 16 / 9), 1600px);
+  aspect-ratio: 16 / 9;
+  margin: 0 auto 20px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: 0 18px 40px -24px rgb(43 27 18 / 0.55);
+  scroll-margin-top: 72px;
+}
+.slide-in {
+  position: absolute;
+  inset: 0;
+  padding: calc(var(--u) * 52) calc(var(--u) * 64) calc(var(--u) * 44);
+  display: flex;
+  flex-direction: column;
+}
+.slide.felt {
+  background: radial-gradient(120% 90% at 85% 10%, #fae9d8 0%, #f6d9bc 55%, #efc9a6 100%);
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 12);
+  font-size: calc(var(--u) * 17);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--terra-dark);
+  text-transform: uppercase;
+}
+.eyebrow .num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(var(--u) * 34);
+  height: calc(var(--u) * 34);
+  border-radius: 999px;
+  background: var(--terra);
+  color: #fff8f0;
+  font-size: calc(var(--u) * 16);
+}
+.title {
+  margin-top: calc(var(--u) * 12);
+  font-family: var(--font-unbounded), var(--font-golos), sans-serif;
+  font-weight: 700;
+  font-size: calc(var(--u) * 40);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.lead {
+  margin-top: calc(var(--u) * 12);
+  font-size: calc(var(--u) * 21);
+  line-height: 1.4;
+  color: rgb(43 27 18 / 0.82);
+}
+.body {
+  flex: 1;
+  min-height: 0;
+  margin-top: calc(var(--u) * 26);
+}
+.foot {
+  margin-top: calc(var(--u) * 14);
+  font-size: calc(var(--u) * 12.5);
+  line-height: 1.35;
+  color: var(--muted);
+}
+.foot b {
+  color: var(--ink);
+}
+
+/* Сетки */
+.cols {
+  display: grid;
+  gap: calc(var(--u) * 22);
+  height: 100%;
+}
+.cols-2 {
+  grid-template-columns: 1fr 1fr;
+}
+.cols-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+.cols-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+.cols-5-7 {
+  grid-template-columns: 5fr 7fr;
+}
+.cols-7-5 {
+  grid-template-columns: 7fr 5fr;
+}
+
+/* Карточки */
+.card {
+  border-radius: calc(var(--u) * 20);
+  background: #fff;
+  border: 1px solid var(--line);
+  padding: calc(var(--u) * 20) calc(var(--u) * 22);
+  min-width: 0;
+}
+.card h3 {
+  font-size: calc(var(--u) * 22);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.card p,
+.card li {
+  font-size: calc(var(--u) * 17);
+  line-height: 1.4;
+  color: rgb(43 27 18 / 0.85);
+}
+.card ul {
+  margin-top: calc(var(--u) * 10);
+  display: grid;
+  gap: calc(var(--u) * 7);
+}
+.card li {
+  position: relative;
+  padding-left: calc(var(--u) * 18);
+}
+.card li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: calc(var(--u) * 8);
+  height: calc(var(--u) * 8);
+  border-radius: 999px;
+  background: var(--terra);
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 8);
+  padding: calc(var(--u) * 5) calc(var(--u) * 12);
+  border-radius: 999px;
+  font-size: calc(var(--u) * 14);
+  font-weight: 700;
+  background: var(--peach-soft);
+  color: var(--terra-dark);
+}
+
+/* Цифры проблемы */
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 8);
+}
+.stat .value {
+  font-family: var(--font-unbounded), var(--font-golos), sans-serif;
+  font-weight: 800;
+  font-size: calc(var(--u) * 46);
+  line-height: 1;
+  color: var(--terra);
+  letter-spacing: -0.02em;
+}
+.stat .label {
+  font-size: calc(var(--u) * 17);
+  line-height: 1.35;
+}
+.stat .src {
+  margin-top: auto;
+  font-size: calc(var(--u) * 12.5);
+  color: var(--muted);
+}
+
+/* Шаги цикла */
+.steps {
+  display: grid;
+  align-content: start;
+  gap: calc(var(--u) * 14);
+  counter-reset: s;
+}
+.steps li {
+  display: flex;
+  gap: calc(var(--u) * 14);
+  align-items: flex-start;
+  font-size: calc(var(--u) * 18);
+  line-height: 1.32;
+}
+.steps li::before {
+  counter-increment: s;
+  content: counter(s);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--u) * 32);
+  height: calc(var(--u) * 32);
+  border-radius: 999px;
+  background: var(--denim);
+  color: #fff;
+  font-weight: 700;
+  font-size: calc(var(--u) * 16);
+}
+.steps b {
+  display: block;
+}
+.steps span {
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+/* Скриншоты */
+.shot {
+  position: relative;
+  border-radius: calc(var(--u) * 14);
+  overflow: hidden;
+  background: #fff;
+  border: calc(var(--u) * 6) solid #2b1b12;
+  box-shadow: 0 calc(var(--u) * 18) calc(var(--u) * 40) calc(var(--u) * -22) rgb(43 27 18 / 0.6);
+}
+.shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+}
+.shot.phone {
+  border-radius: calc(var(--u) * 26);
+  border-width: calc(var(--u) * 7);
+}
+.shot-caption {
+  margin-top: calc(var(--u) * 10);
+  font-size: calc(var(--u) * 16);
+  font-weight: 700;
+  text-align: center;
+}
+.shot-caption span {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+  font-size: calc(var(--u) * 14);
+}
+
+/* Дорожная карта */
+.road {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: calc(var(--u) * 18);
+  position: relative;
+}
+.road::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--u) * 15);
+  height: calc(var(--u) * 4);
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--olive) 0 25%, var(--line) 25% 100%);
+}
+.road .dot {
+  position: relative;
+  width: calc(var(--u) * 34);
+  height: calc(var(--u) * 34);
+  border-radius: 999px;
+  background: #fff;
+  border: calc(var(--u) * 4) solid var(--line);
+}
+.road .done .dot {
+  background: var(--olive);
+  border-color: var(--olive);
+}
+.road .when {
+  margin-top: calc(var(--u) * 14);
+  font-family: var(--font-unbounded), var(--font-golos), sans-serif;
+  font-weight: 700;
+  font-size: calc(var(--u) * 19);
+}
+.road .what {
+  margin-top: calc(var(--u) * 8);
+  font-size: calc(var(--u) * 16.5);
+  line-height: 1.4;
+  color: rgb(43 27 18 / 0.85);
+}
+
+/* Команда */
+.person {
+  display: flex;
+  gap: calc(var(--u) * 16);
+  align-items: center;
+}
+.person .mono {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--u) * 64);
+  height: calc(var(--u) * 64);
+  border-radius: 999px;
+  color: #fff8f0;
+  font-weight: 800;
+  font-size: calc(var(--u) * 20);
+  outline: calc(var(--u) * 2) dashed rgb(255 255 255 / 0.45);
+  outline-offset: calc(var(--u) * -7);
+}
+.person h3 {
+  font-size: calc(var(--u) * 20);
+  font-weight: 800;
+  line-height: 1.2;
+}
+.person p {
+  margin-top: calc(var(--u) * 4);
+  font-size: calc(var(--u) * 16);
+  line-height: 1.35;
+  color: rgb(43 27 18 / 0.8);
+}
+
+.card .price,
+.price {
+  font-family: var(--font-unbounded), var(--font-golos), sans-serif;
+  font-weight: 800;
+  font-size: calc(var(--u) * 30);
+  color: var(--terra);
+  line-height: 1.1;
+}
+.qr {
+  background: #fff;
+  border-radius: calc(var(--u) * 16);
+  padding: calc(var(--u) * 12);
+  width: calc(var(--u) * 150);
+  height: calc(var(--u) * 150);
+  flex: none;
+}
+.qr svg {
+  width: 100%;
+  height: 100%;
+}
+.coach-row {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--u) * 6);
+}
+.coach-row img {
+  height: auto;
+}
+
+/* Полоса фактов внизу слайда */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: calc(var(--u) * 14);
+}
+.facts div {
+  border-radius: calc(var(--u) * 16);
+  background: var(--peach-soft);
+  padding: calc(var(--u) * 14) calc(var(--u) * 16);
+  font-size: calc(var(--u) * 15.5);
+  line-height: 1.35;
+}
+.facts b {
+  display: block;
+  font-family: var(--font-unbounded), var(--font-golos), sans-serif;
+  font-size: calc(var(--u) * 24);
+  line-height: 1.1;
+  color: var(--terra);
+  margin-bottom: calc(var(--u) * 6);
+}
+.big-cards .card h3 {
+  font-size: calc(var(--u) * 25);
+}
+.big-cards .card li {
+  font-size: calc(var(--u) * 19);
+}
+.big-cards .card ul {
+  gap: calc(var(--u) * 12);
+  margin-top: calc(var(--u) * 16);
+}
+
+/* Телефон в портрете: обычная страница, колонки в столбик */
+@media (max-width: 760px) and (orientation: portrait) {
+  .slide {
+    --u: 0.68px;
+    width: calc(100vw - 20px);
+    aspect-ratio: auto;
+    border-radius: 12px;
+  }
+  .slide-in {
+    position: relative;
+    padding: 26px 18px 22px;
+  }
+  .title {
+    font-size: 27px;
+  }
+  .lead {
+    font-size: 16px;
+  }
+  .card p,
+  .card li,
+  .steps li,
+  .stat .label,
+  .road .what,
+  .person p {
+    font-size: 15px;
+  }
+  .card h3,
+  .person h3 {
+    font-size: 17px;
+  }
+  .foot,
+  .stat .src {
+    font-size: 11.5px;
+  }
+  .cols-2,
+  .cols-3,
+  .cols-4,
+  .cols-5-7,
+  .cols-7-5,
+  .road,
+  .facts {
+    grid-template-columns: 1fr;
+  }
+  .cols {
+    grid-template-columns: 1fr !important;
+  }
+  .big-cards .card h3 {
+    font-size: 18px;
+  }
+  .big-cards .card li,
+  .facts div {
+    font-size: 15px;
+  }
+  .facts b {
+    font-size: 20px;
+  }
+  .road::before {
+    display: none;
+  }
+  .hide-phone {
+    display: none !important;
+  }
+  .shot.phone {
+    max-width: 280px;
+    margin: 0 auto;
+  }
+}
+
+/* Печать / PDF: страница = слайд 1280×720, без панели */
+@page {
+  size: 1280px 720px;
+  margin: 0;
+}
+@media print {
+  .pitch {
+    background: #fff;
+    padding: 0;
+  }
+  .pitch-bar {
+    display: none;
+  }
+  .slide {
+    width: 1280px;
+    height: 720px;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+    break-after: page;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

@@ -142,5 +142,11 @@
     "closed": "The session is over — the child’s screen can no longer be opened.",
     "stopped": "The legal guardian withdrew consent — the child’s screen is unavailable.",
     "error": "That didn’t work. Check your connection and try again."
+  },
+  "play": {
+    "title": "Mini-games",
+    "lead": "Pick a game and press the big button.",
+    "note": "Demo: the result is not saved anywhere. In a session, the game records the result automatically.",
+    "back": "Back to the website"
   }
 }

@@ -8,9 +8,10 @@ import { toast } from "sonner";
 import {
   CHECKLIST,
   DOMAIN_CODES,
-  SCORE_LABELS,
+  checklistText,
   domainName,
   levelFromTheta,
+  scoreLabel,
   thetaFromLevel,
   type DomainCode,
   type Score03,
@@ -154,7 +155,7 @@ export function AssessmentForm({
                     <fieldset key={item.id} className="min-w-0">
                       <legend className="mb-2.5 text-[15px] leading-snug font-medium">
                         <span className="mr-1.5 align-[0.1em] text-xs font-semibold text-muted-foreground">{item.id}</span>
-                        {(lang !== "ru" && item.i18n?.[lang]) || item.text}
+                        {checklistText(item, lang)}
                       </legend>
                       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                         {SCORES.map((score) => {
@@ -181,7 +182,7 @@ export function AssessmentForm({
                               />
                               <span className="font-display text-xl leading-none font-bold">{score}</span>
                               <span className={cn("text-xs leading-tight", checked ? "" : "text-muted-foreground")}>
-                                {(lang !== "ru" && SCORE_LABELS.i18n[lang][score]) || SCORE_LABELS[score]}
+                                {scoreLabel(score, lang)}
                               </span>
                             </label>
                           );

@@ -7,8 +7,8 @@ import { ChildStatusBadge } from "@/components/cabinet/ui";
 import { Button } from "@/components/ui/button";
 import { requireAuth } from "@/lib/auth/context";
 import { getChildHeader } from "@/lib/dal/children";
-import { formatDate } from "@/lib/format";
-import { formatAge } from "@/lib/utils";
+import { getAppLocale } from "@/i18n/locale";
+import { formatAgeText, formatDate } from "@/lib/format";
 
 /**
  * Шапка всех страниц ребёнка: аватар (любимый тренер), имя, возраст, статус согласия и вкладки.
@@ -25,14 +25,14 @@ export default async function ChildLayout({
   const { id } = await params;
   const ctx = await requireAuth();
   const { child, consent } = await getChildHeader(ctx, id);
-  const t = await getTranslations("cabinet");
+  const [t, locale] = await Promise.all([getTranslations("cabinet"), getAppLocale()]);
   const now = new Date();
 
   const consentNote =
     child.status === "stopped" && consent?.revokedAt
-      ? t("childHeader.consentRevoked", { date: formatDate(consent.revokedAt, now) })
+      ? t("childHeader.consentRevoked", { date: formatDate(consent.revokedAt, { locale, now }) })
       : consent && !consent.revokedAt
-        ? t("childHeader.consentSince", { date: formatDate(consent.grantedAt, now) })
+        ? t("childHeader.consentSince", { date: formatDate(consent.grantedAt, { locale, now }) })
         : null;
 
   return (
@@ -59,7 +59,7 @@ export default async function ChildLayout({
         <div className="min-w-0 flex-1">
           <h1 className="font-display text-2xl leading-tight font-bold tracking-tight break-words sm:text-3xl">{child.displayName}</h1>
           <p className="mt-1 text-muted-foreground">
-            {formatAge(child.birthYear, child.birthMonth, now)}
+            {formatAgeText(child.birthYear, child.birthMonth, now, locale)}
             {child.isDemo && <span> · {t("childHeader.demoProfile")}</span>}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">

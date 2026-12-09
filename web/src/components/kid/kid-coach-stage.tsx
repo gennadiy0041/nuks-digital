@@ -1,8 +1,9 @@
 "use client";
 
 import type { CoachKey } from "@nuks/engine";
+import { useLocale } from "next-intl";
 import { CoachImage } from "@/components/coach-image";
-import { COACHES } from "@/lib/coaches";
+import { coachName } from "@/lib/coaches";
 import type { KidMedia } from "@/lib/kid/types";
 import { cn } from "@/lib/utils";
 
@@ -30,11 +31,11 @@ export function KidCoachStage({
   priority?: boolean;
   children?: React.ReactNode;
 }) {
-  const info = COACHES[coach];
+  const locale = useLocale();
   return (
     <figure
       className={cn("kid-card kid-card-stitch relative isolate flex items-end justify-center overflow-hidden", className)}
-      aria-label={label ?? info.name}
+      aria-label={label ?? coachName(coach, locale)}
     >
       <div
         aria-hidden

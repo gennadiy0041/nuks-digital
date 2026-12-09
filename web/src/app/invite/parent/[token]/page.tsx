@@ -6,6 +6,7 @@ import { FileHeart, House, LinkIcon, ShieldCheck } from "lucide-react";
 import { InviteAccept } from "@/components/parent/invite-accept";
 import { InviteAuthForms } from "@/components/parent/invite-forms";
 import { getParentT } from "@/components/parent/intl";
+import { getAppLocale } from "@/i18n/locale";
 import { auth } from "@/lib/auth";
 import { COACHES } from "@/lib/coaches";
 import { isGuardianOf, lookupInvite } from "@/lib/dal/parents";
@@ -47,10 +48,11 @@ async function InviteShell({ title, children }: { title: string; children: React
 export default async function ParentInvitePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const now = new Date();
-  const [lookup, session, t] = await Promise.all([
+  const [lookup, session, t, locale] = await Promise.all([
     lookupInvite(token, now),
     auth.api.getSession({ headers: await headers() }),
     getParentT("invite"),
+    getAppLocale(),
   ]);
 
   // Своя уже принятая ссылка (и доступ не закрыт) — просто открываем кабинет.
@@ -112,7 +114,7 @@ export default async function ParentInvitePage({ params }: { params: Promise<{ t
       </ul>
       <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
         <LinkIcon className="size-4 shrink-0" aria-hidden />
-        {t("validUntil", { date: formatDate(lookup.expiresAt, now) })}
+        {t("validUntil", { date: formatDate(lookup.expiresAt, { locale, now }) })}
       </p>
       {lookup.isDemo && <p className="mt-2 text-sm font-medium text-muted-foreground">{t("demoNote")}</p>}
 

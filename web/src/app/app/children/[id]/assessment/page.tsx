@@ -4,6 +4,7 @@ import { ShieldOff } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { AssessmentForm } from "@/components/cabinet/assessment-form";
 import { Button } from "@/components/ui/button";
+import { getAppLocale } from "@/i18n/locale";
 import { requireAuth } from "@/lib/auth/context";
 import { getAssessmentPageData } from "@/lib/dal/assessments";
 import { logChildView } from "@/lib/dal/lessons";
@@ -20,7 +21,7 @@ export default async function AssessmentPage({ params }: { params: Promise<{ id:
   const data = await getAssessmentPageData(ctx, id);
   // Уровни ребёнка и прошлая оценка — доступ к данным ребёнка пишется в журнал.
   await logChildView(ctx, data.child.id, "assessment");
-  const t = await getTranslations("cabinet");
+  const [t, locale] = await Promise.all([getTranslations("cabinet"), getAppLocale()]);
   const now = new Date();
 
   if (data.child.status !== "active") {
@@ -48,7 +49,7 @@ export default async function AssessmentPage({ params }: { params: Promise<{ id:
       theta={data.theta}
       currentLevels={data.currentLevels}
       lastAssessmentText={
-        data.lastAssessment ? t("assessment.lastAssessment", { date: formatDate(data.lastAssessment.createdAt, now) }) : null
+        data.lastAssessment ? t("assessment.lastAssessment", { date: formatDate(data.lastAssessment.createdAt, { locale, now }) }) : null
       }
     />
   );

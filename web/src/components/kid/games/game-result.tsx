@@ -1,10 +1,10 @@
 "use client";
 
 import type { CoachKey } from "@nuks/engine";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { CoachImage } from "@/components/coach-image";
-import { COACHES } from "@/lib/coaches";
+import { coachName } from "@/lib/coaches";
 import { sounds } from "@/lib/kid/sounds";
 import type { KidLang } from "@/lib/kid/types";
 import { voice } from "@/lib/voice";
@@ -28,6 +28,7 @@ export function GameResult({
   onNext: () => void;
 }) {
   const t = useTranslations("kid.games");
+  const locale = useLocale();
   const phrase = t("result");
   const ready = stars !== null;
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -52,7 +53,7 @@ export function GameResult({
           )}
         />
         <div className={cn("relative", ready && "animate-coach-hop")}>
-          <CoachImage coach={coach} alt={COACHES[coach].name} sizes="(orientation: landscape) 24vw, 46vw" />
+          <CoachImage coach={coach} alt={coachName(coach, locale)} sizes="(orientation: landscape) 24vw, 46vw" />
         </div>
       </div>
       <div className="flex flex-col items-center gap-5">

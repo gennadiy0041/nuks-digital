@@ -1,11 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { toLang } from "@/components/lesson/format";
 import { getParentT } from "@/components/parent/intl";
 import { FamilyError, MAX_ACTIVE_TASKS, MAX_PENDING_INVITES } from "@/components/parent/rules";
+import { getAppLocale } from "@/i18n/locale";
 import { requireAuth } from "@/lib/auth/context";
 import { exportChildData, type ChildDataFile } from "@/lib/dal/children";
 import { hasOpenRequest, resolveDataRequest } from "@/lib/dal/data-requests";
@@ -44,7 +45,7 @@ export async function createParentInviteAction(
   try {
     const { token, expiresAt } = await createParentInvite(ctx, id, z.string().max(40).parse(relation));
     refresh(id);
-    return { ok: true, token, expiresText: formatDate(expiresAt) };
+    return { ok: true, token, expiresText: formatDate(expiresAt, { locale: await getAppLocale() }) };
   } catch (e) {
     return toError(e);
   }
@@ -111,7 +112,7 @@ export async function exportForRequestAction(childId: string, requestId: string)
   const id = idSchema.parse(childId);
   if (!(await hasOpenRequest(ctx, id, idSchema.parse(requestId), "export"))) return toError(new FamilyError("requestGone"));
   const t = await getTranslations("cabinet");
-  const file = await exportChildData(ctx, id, new Date(), t, toLang(await getLocale()));
+  const file = await exportChildData(ctx, id, new Date(), t, toLang(await getAppLocale()));
   return { ok: true, ...file };
 }
 

@@ -3,13 +3,15 @@ import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto
 import {
   BADGES,
   GAME_THRESHOLDS,
-  LEVEL_NAMES,
+  badgeText,
   exerciseText,
   getExercise,
   goNoGoMetrics,
   goNoGoSchedule,
   levelForXp,
+  levelName,
   sequenceMetrics,
+  type BadgeKey,
   type GameMetrics,
 } from "@nuks/engine";
 import { z } from "zod";
@@ -306,7 +308,12 @@ function gameFor(lessonId: string, kind: string | undefined): KidGame | null {
   return null;
 }
 
-function rewardFor(lesson: TokenLesson): KidReward | null {
+function isBadgeKey(key: string): key is BadgeKey {
+  return BADGES.some((b) => b.key === key);
+}
+
+/** Награды на языке экрана ребёнка (язык запроса планшета): названия уровней и значков из движка. */
+function rewardFor(lesson: TokenLesson, lang: KidLang): KidReward | null {
   const outcome = outcomeSchema.safeParse(lesson.outcome);
   if (!outcome.success) return null;
   const xpGained = Math.max(0, Math.round(outcome.data.xp.total));
@@ -318,12 +325,12 @@ function rewardFor(lesson: TokenLesson): KidReward | null {
     xpGained,
     xpTotal,
     level: lvl.level,
-    levelName: lvl.name,
-    nextLevelName: lvl.next === null ? null : (LEVEL_NAMES[lvl.level + 1] ?? null),
+    levelName: levelName(lvl.level, lang) || lvl.name,
+    nextLevelName: lvl.next === null ? null : levelName(lvl.level + 1, lang) || null,
     progress: lvl.progress,
     badges: (outcome.data.newBadges ?? []).map((key) => ({
       key,
-      name: BADGES.find((b) => b.key === key)?.name ?? key,
+      name: isBadgeKey(key) ? badgeText(key, lang).name : key,
     })),
   };
 }
@@ -378,7 +385,7 @@ function buildState(lesson: TokenLesson, gamification: boolean, lang: KidLang): 
       (current === stations[stations.length - 1]?.position && stations[stations.length - 1]?.done === true),
     stations,
     stars,
-    reward: status === "completed" && gamification ? rewardFor(lesson) : null,
+    reward: status === "completed" && gamification ? rewardFor(lesson, lang) : null,
   };
 }
 

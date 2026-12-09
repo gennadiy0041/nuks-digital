@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
   ArrowLeftRight,
@@ -46,7 +46,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { COACHES } from "@/lib/coaches";
+import { COACHES, coachName } from "@/lib/coaches";
 import { formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -497,6 +497,7 @@ function PlanItemCard({
   onRestore: () => void;
 }) {
   const t = useTranslations("lesson");
+  const locale = useLocale();
   const coach = COACHES[item.coach];
   const specialist = item.source === "specialist";
   const acceptRef = useRef<HTMLButtonElement>(null);
@@ -544,7 +545,7 @@ function PlanItemCard({
           className={cn("size-12 shrink-0 overflow-hidden rounded-2xl sm:size-16", item.removed && "opacity-50 grayscale")}
           style={{ backgroundColor: coach.soft }}
         >
-          <CoachImage coach={item.coach} variant="avatar" sizes="64px" alt={coach.name} />
+          <CoachImage coach={item.coach} variant="avatar" sizes="64px" alt={coachName(item.coach, locale)} />
         </div>
 
         <div className="min-w-0 flex-1 space-y-2">

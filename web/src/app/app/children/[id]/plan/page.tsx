@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { PlayCircle, RefreshCw } from "lucide-react";
-import { MANUAL_CARD_TEXT, domainName, getExercise, isManual, type PlanRole } from "@nuks/engine";
+import { domainName, getExercise, isManual, manualCardText, type PlanRole } from "@nuks/engine";
 import { AiBadge } from "@/components/ai-badge";
 import { exerciseName, reasonTexts, toLang } from "@/components/lesson/format";
 import { Notice } from "@/components/lesson/notice";
@@ -19,6 +19,7 @@ import {
 } from "@/components/lesson/plan-sections";
 import type { PlanItemView } from "@/components/lesson/plan-types";
 import { Button } from "@/components/ui/button";
+import { getAppLocale } from "@/i18n/locale";
 import { requireAuth } from "@/lib/auth/context";
 import { coachForExercise } from "@/lib/coaches";
 import { getAccessibleChild } from "@/lib/dal/access";
@@ -44,7 +45,8 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const child = await getAccessibleChild(ctx, id);
   const t = await getTranslations("lesson");
-  const lang = toLang(await getLocale());
+  const locale = await getAppLocale();
+  const lang = toLang(locale);
 
   if (child.status !== "active") {
     return <Notice coach="turtle" headingLevel={2} title={t("plan.stopped.title")} text={t("plan.stopped.text")} />;
@@ -176,7 +178,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
         <p className="text-muted-foreground">
           {lesson.status === "draft"
             ? t("plan.subtitleDraft")
-            : t("plan.subtitle", { date: formatDateTime(lesson.plannedFor) })}
+            : t("plan.subtitle", { date: formatDateTime(lesson.plannedFor, { locale }) })}
         </p>
       </header>
 
@@ -222,7 +224,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
         notes={reasonTexts(stored.notes, lang)}
       />
 
-      <PlanExcluded items={excluded} manualText={MANUAL_CARD_TEXT} />
+      <PlanExcluded items={excluded} manualText={manualCardText(lang)} />
 
       {showScores && <PlanCandidates rows={candidates} weights={context.settings.weights} />}
 

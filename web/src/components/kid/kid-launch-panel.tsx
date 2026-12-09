@@ -3,7 +3,7 @@
 import { CheckCircle2, Eye, EyeOff, Loader2, Lock, MonitorSmartphone, RefreshCw, Tablet, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
@@ -36,6 +36,7 @@ function formatCode(code: string): string {
  */
 export function KidLaunchPanel({ lessonId }: { lessonId: string }) {
   const t = useTranslations("kid.launch");
+  const locale = useLocale();
   const router = useRouter();
   const origin = useSyncExternalStore(noop, getOrigin, () => "");
   const [status, setStatus] = useState<KidAccessStatusView | null>(null);
@@ -245,7 +246,7 @@ export function KidLaunchPanel({ lessonId }: { lessonId: string }) {
           {!pairing && pairedAt && (
             <p className="mt-3 flex items-center gap-2 text-sm font-medium text-success">
               <CheckCircle2 className="size-4" aria-hidden />
-              {t("pairedAt", { time: formatTime(pairedAt) })}
+              {t("pairedAt", { time: formatTime(pairedAt, locale) })}
             </p>
           )}
         </>

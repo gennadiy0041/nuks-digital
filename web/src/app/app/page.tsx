@@ -17,8 +17,8 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import { getLocale, getTranslations } from "next-intl/server";
-import type { Lang } from "@nuks/engine";
+import { getTranslations } from "next-intl/server";
+import { stopReasonText, type Lang } from "@nuks/engine";
 import { auditDetails, auditLabel } from "@/components/cabinet/audit-format";
 import { ChildAvatar } from "@/components/cabinet/child-avatar";
 import { CardSkeleton, StatsSkeleton } from "@/components/cabinet/skeletons";
@@ -27,7 +27,8 @@ import { formatWhen } from "@/components/cabinet/when";
 import { CoachImage } from "@/components/coach-image";
 import { exerciseName, toLang } from "@/components/lesson/format";
 import { Button } from "@/components/ui/button";
-import { TIME_ZONE } from "@/i18n/config";
+import type { Locale } from "@/i18n/config";
+import { getAppLocale } from "@/i18n/locale";
 import { requireAuth, type AuthContext } from "@/lib/auth/context";
 import {
   countChildren,
@@ -38,7 +39,7 @@ import {
   type Reminder,
 } from "@/lib/dal/dashboard";
 import { getRecentActivity } from "@/lib/dal/journal";
-import { formatDate, formatTime } from "@/lib/format";
+import { dateFormatter, formatDate, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type T = (key: string, values?: Record<string, string | number>) => string;
@@ -48,8 +49,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("dashboard.metaTitle") };
 }
 
-const hourFmt = new Intl.DateTimeFormat("ru-RU", { timeZone: TIME_ZONE, hour: "numeric", hourCycle: "h23" });
-const dayFmt = new Intl.DateTimeFormat("ru-RU", { timeZone: TIME_ZONE, weekday: "long", day: "numeric", month: "long" });
+/** Час по Казахстану (0–23) для приветствия: только число, от языка не зависит. */
+const hourFmt = dateFormatter("ru", { hour: "numeric", hourCycle: "h23" });
 
 function greetingKey(now: Date): "morning" | "day" | "evening" | "night" {
   const h = Number(hourFmt.format(now));
@@ -120,9 +121,9 @@ async function StatsRow({ ctx, now }: { ctx: AuthContext; now: Date }) {
 
 /* ───────────────────────── Занятия на сегодня ───────────────────────── */
 
-async function TodaySection({ ctx, now }: { ctx: AuthContext; now: Date }) {
+async function TodaySection({ ctx, now, locale }: { ctx: AuthContext; now: Date; locale: Locale }) {
   const t = await getTranslations("cabinet");
-  const lessons = await getTodayLessons(ctx, now);
+  const lessons = await getTodayLessons(ctx, now, locale);
   return (
     <Section
       id="today"
@@ -160,7 +161,7 @@ async function TodaySection({ ctx, now }: { ctx: AuthContext; now: Date }) {
               >
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   <span className="flex h-12 w-16 shrink-0 items-center justify-center rounded-xl bg-peach-soft font-display text-base font-bold tabular-nums">
-                    {formatTime(l.plannedFor)}
+                    {formatTime(l.plannedFor, locale)}
                   </span>
                   <ChildAvatar coach={l.child.coach} size={48} />
                   <div className="min-w-0">
@@ -199,7 +200,7 @@ async function TodaySection({ ctx, now }: { ctx: AuthContext; now: Date }) {
 
 /* ───────────────────────── Напоминания ───────────────────────── */
 
-function reminderView(r: Reminder, t: T, now: Date, lang: Lang) {
+function reminderView(r: Reminder, t: T, now: Date, locale: Locale, lang: Lang) {
   const profile = `/app/children/${r.childId}`;
   switch (r.kind) {
     case "consent":
@@ -217,8 +218,9 @@ function reminderView(r: Reminder, t: T, now: Date, lang: Lang) {
         tone: "bg-warning-soft text-warning",
         title: t("dashboard.reminders.pauseTitle", { name: r.childName, exercise: exerciseName(r.exerciseId, lang) }),
         text: t("dashboard.reminders.pauseText", {
-          date: formatDate(new Date(`${r.date}T12:00:00+05:00`), now),
-          reason: r.reason ? `: ${r.reason}` : "",
+          date: formatDate(new Date(`${r.date}T12:00:00+05:00`), { locale, now }),
+          // Стандартная причина хранится по-русски — переводится; свободный текст специалиста — как есть.
+          reason: r.reason ? `: ${stopReasonText(r.reason, lang)}` : "",
           remaining: r.remaining,
         }),
         action: t("dashboard.reminders.pauseAction"),
@@ -240,17 +242,17 @@ function reminderView(r: Reminder, t: T, now: Date, lang: Lang) {
         title: t("dashboard.reminders.reassessTitle", { name: r.childName }),
         text:
           r.lessonsSince >= 6
-            ? t("dashboard.reminders.reassessLessons", { date: formatDate(r.lastAssessedAt, now), count: r.lessonsSince })
-            : t("dashboard.reminders.reassessDays", { date: formatDate(r.lastAssessedAt, now), days: r.daysSince }),
+            ? t("dashboard.reminders.reassessLessons", { date: formatDate(r.lastAssessedAt, { locale, now }), count: r.lessonsSince })
+            : t("dashboard.reminders.reassessDays", { date: formatDate(r.lastAssessedAt, { locale, now }), days: r.daysSince }),
         action: t("dashboard.reminders.reassessAction"),
         href: `${profile}/assessment`,
       };
   }
 }
 
-async function RemindersSection({ ctx, now }: { ctx: AuthContext; now: Date }) {
+async function RemindersSection({ ctx, now, locale }: { ctx: AuthContext; now: Date; locale: Locale }) {
   const t = await getTranslations("cabinet");
-  const lang = toLang(await getLocale());
+  const lang = toLang(locale);
   const reminders = await getReminders(ctx, now);
   return (
     <Section
@@ -265,7 +267,7 @@ async function RemindersSection({ ctx, now }: { ctx: AuthContext; now: Date }) {
       ) : (
         <ul className="space-y-2.5">
           {reminders.map((r, i) => {
-            const v = reminderView(r, t, now, lang);
+            const v = reminderView(r, t, now, locale, lang);
             const Icon = v.icon;
             return (
               <li key={`${r.kind}-${r.childId}-${i}`}>
@@ -296,9 +298,9 @@ async function RemindersSection({ ctx, now }: { ctx: AuthContext; now: Date }) {
 
 /* ───────────────────────── Последние действия ───────────────────────── */
 
-async function ActivitySection({ ctx, now }: { ctx: AuthContext; now: Date }) {
+async function ActivitySection({ ctx, now, locale }: { ctx: AuthContext; now: Date; locale: Locale }) {
   const t = await getTranslations("cabinet");
-  const lang = toLang(await getLocale());
+  const lang = toLang(locale);
   const entries = await getRecentActivity(ctx, 6);
   return (
     <Section
@@ -320,7 +322,7 @@ async function ActivitySection({ ctx, now }: { ctx: AuthContext; now: Date }) {
             const actor = e.isMe ? t("common.you") : (e.actorName ?? t("common.unknownActor"));
             return (
               <li key={e.id} className="flex flex-col gap-0.5 py-3 sm:flex-row sm:gap-4">
-                <span className="shrink-0 text-sm text-muted-foreground tabular-nums sm:w-36">{formatWhen(e.createdAt, now, t)}</span>
+                <span className="shrink-0 text-sm text-muted-foreground tabular-nums sm:w-36">{formatWhen(e.createdAt, now, t, { locale })}</span>
                 <div className="min-w-0 text-sm">
                   <p className="font-medium">
                     {auditLabel(e, t)}
@@ -433,11 +435,12 @@ async function DemoScreens({ ctx }: { ctx: AuthContext }) {
 
 export default async function DashboardPage() {
   const ctx = await requireAuth();
-  const t = await getTranslations("cabinet");
+  const [t, locale] = await Promise.all([getTranslations("cabinet"), getAppLocale()]);
   // Одно «сейчас» на запрос: секции и кэш напоминаний используют один и тот же объект.
   const now = new Date();
   const childCount = await countChildren(ctx);
-  const day = dayFmt.format(now);
+  // «вторник, 8 декабря» / «8 желтоқсан, сейсенбі» / «Tuesday 8 December»
+  const day = dateFormatter(locale, { weekday: "long", day: "numeric", month: "long" }).format(now);
   const name = ctx.user.name.trim() || ctx.user.email;
 
   return (
@@ -471,17 +474,17 @@ export default async function DashboardPage() {
           </Suspense>
           <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
             <Suspense fallback={<CardSkeleton rows={2} />}>
-              <TodaySection ctx={ctx} now={now} />
+              <TodaySection ctx={ctx} now={now} locale={locale} />
             </Suspense>
             <Suspense fallback={<CardSkeleton rows={3} />}>
-              <RemindersSection ctx={ctx} now={now} />
+              <RemindersSection ctx={ctx} now={now} locale={locale} />
             </Suspense>
           </div>
         </>
       )}
 
       <Suspense fallback={<CardSkeleton rows={4} />}>
-        <ActivitySection ctx={ctx} now={now} />
+        <ActivitySection ctx={ctx} now={now} locale={locale} />
       </Suspense>
     </div>
   );

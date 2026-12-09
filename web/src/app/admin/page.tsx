@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Building2, CalendarCheck, Inbox, Megaphone, Users } from "lucide-react";
+import { quote } from "@/components/cabinet/when";
 import { AdminRequestActions } from "@/components/team/admin-request-actions";
 import { TeamSection } from "@/components/team/bits";
 import { getTeamT } from "@/components/team/intl";
+import { getAppLocale } from "@/i18n/locale";
 import { requirePlatformAdmin } from "@/lib/auth/admin";
 import {
   isPlanKey,
@@ -11,7 +13,7 @@ import {
   listResolvedPlanRequests,
   platformCounts,
 } from "@/lib/dal/tariff";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -27,9 +29,9 @@ const PILOT_LIMIT = 100;
  */
 export default async function AdminPage() {
   await requirePlatformAdmin();
-  const t = await getTeamT("admin");
-  const tt = await getTeamT("tariff");
+  const [t, tt, locale] = await Promise.all([getTeamT("admin"), getTeamT("tariff"), getAppLocale()]);
   const now = new Date();
+  const dateTime = (d: Date) => formatDateTime(d, { locale, now });
   const [counts, open, resolved, pilot] = await Promise.all([
     platformCounts(),
     listOpenPlanRequests(),
@@ -61,7 +63,7 @@ export default async function AdminPage() {
                 <Icon className="size-4" aria-hidden />
                 {t(`stats.${key}`)}
               </p>
-              <p className="mt-2 font-display text-3xl font-bold tabular-nums">{value.real + value.demo}</p>
+              <p className="mt-2 font-display text-3xl font-bold tabular-nums">{formatNumber(value.real + value.demo, locale)}</p>
               <p className="mt-1 text-sm">
                 <span className="font-medium">{t("real", { count: value.real })}</span>
                 <span className="text-muted-foreground"> · {t("demo", { count: value.demo })}</span>
@@ -112,8 +114,8 @@ export default async function AdminPage() {
                   </p>
                   {r.requester && <p className="break-words">{t("requester", { name: r.requester.name, email: r.requester.email })}</p>}
                   {r.contact && <p className="break-words">{t("contact", { contact: r.contact })}</p>}
-                  {r.comment && <p className="rounded-lg bg-secondary/50 px-3 py-2 break-words">«{r.comment}»</p>}
-                  <p className="text-muted-foreground">{t("received", { date: formatDateTime(r.createdAt, now) })}</p>
+                  {r.comment && <p className="rounded-lg bg-secondary/50 px-3 py-2 break-words">{quote(r.comment, locale)}</p>}
+                  <p className="text-muted-foreground">{t("received", { date: dateTime(r.createdAt) })}</p>
                 </div>
                 <AdminRequestActions requestId={r.id} orgName={r.organization.name} planLabel={planName(r.plan)} />
               </li>
@@ -128,7 +130,7 @@ export default async function AdminPage() {
               {resolved.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="font-medium">{r.organization.name}</span>
-                  <span className="text-muted-foreground">· «{planName(r.plan)}» ·</span>
+                  <span className="text-muted-foreground">· {quote(planName(r.plan), locale)} ·</span>
                   <span
                     className={cn(
                       "rounded-full border px-2 py-0.5 text-xs font-semibold",
@@ -137,7 +139,7 @@ export default async function AdminPage() {
                   >
                     {tt(`requestStatus.${r.status}`)}
                   </span>
-                  {r.resolvedAt && <span className="text-muted-foreground">{formatDateTime(r.resolvedAt, now)}</span>}
+                  {r.resolvedAt && <span className="text-muted-foreground">{dateTime(r.resolvedAt)}</span>}
                 </li>
               ))}
             </ul>
@@ -172,7 +174,7 @@ export default async function AdminPage() {
                 {p.role && <p>{t("pilotRole", { value: p.role })}</p>}
                 <p className="break-words">{t("pilotContact", { value: p.contact })}</p>
                 {p.message && <p className="rounded-lg bg-secondary/50 px-3 py-2 break-words whitespace-pre-line">{p.message}</p>}
-                <p className="text-muted-foreground">{formatDateTime(p.createdAt, now)}</p>
+                <p className="text-muted-foreground">{dateTime(p.createdAt)}</p>
               </li>
             ))}
           </ul>

@@ -81,7 +81,8 @@ export function Section({
   );
 }
 
-/** Округление для специалиста: «2,3». */
-export function formatDecimal(x: number, digits = 1): string {
-  return x.toFixed(digits).replace(".", ",");
+/** Округление для специалиста: «2,3» (ru, kk), «2.3» (en). Без разделителя тысяч — как раньше. */
+export function formatDecimal(x: number, digits = 1, locale: string = "ru"): string {
+  const fixed = x.toFixed(digits);
+  return locale === "en" ? fixed : fixed.replace(".", ",");
 }

@@ -4,8 +4,7 @@ import { getExercise } from "@nuks/engine";
 import { childScope, type AuthContext } from "@/lib/auth/context";
 import { prisma } from "@/lib/db";
 import { exerciseName, safeModel } from "@/lib/dal/children";
-import { kzDayBounds } from "@/lib/format";
-import { formatAge } from "@/lib/utils";
+import { formatAgeText, kzDayBounds } from "@/lib/format";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Повторная оценка: прошло больше 30 дней или проведено ≥ 6 занятий с последней оценки. */
@@ -32,7 +31,8 @@ export interface TodayLesson {
   child: { id: string; displayName: string; coach: string; ageText: string };
 }
 
-export async function getTodayLessons(ctx: AuthContext, now: Date): Promise<TodayLesson[]> {
+/** Занятия на сегодня; возраст ребёнка — на языке интерфейса (locale из getAppLocale()). */
+export async function getTodayLessons(ctx: AuthContext, now: Date, locale: string = "ru"): Promise<TodayLesson[]> {
   const { start, end } = kzDayBounds(now);
   const rows = await prisma.lesson.findMany({
     where: {
@@ -56,7 +56,7 @@ export async function getTodayLessons(ctx: AuthContext, now: Date): Promise<Toda
       id: l.child.id,
       displayName: l.child.displayName,
       coach: l.child.coach,
-      ageText: formatAge(l.child.birthYear, l.child.birthMonth, now),
+      ageText: formatAgeText(l.child.birthYear, l.child.birthMonth, now, locale),
     },
   }));
 }

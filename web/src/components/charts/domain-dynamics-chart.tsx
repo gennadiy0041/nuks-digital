@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   CartesianGrid,
   Line,
@@ -15,7 +15,7 @@ import {
   type TooltipContentProps,
 } from "recharts";
 import type { DomainCode } from "@nuks/engine";
-import { TIME_ZONE } from "@/i18n/config";
+import { dateFormatter, formatNumber, intlTag } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /**
@@ -55,12 +55,6 @@ export const DOMAIN_SHAPES: Record<DomainCode, Shape> = {
 
 type Row = { t: number; kind: DynamicsChartPoint["kind"]; avgQ: number | null } & Record<DomainCode, number>;
 
-const tickFmt = new Intl.DateTimeFormat("ru-RU", { timeZone: TIME_ZONE, day: "numeric", month: "short" });
-const longFmt = new Intl.DateTimeFormat("ru-RU", { timeZone: TIME_ZONE, day: "numeric", month: "long" });
-
-function fmtDecimal(x: number): string {
-  return x.toFixed(1).replace(".", ",");
-}
 
 export function DomainSymbol({ code, color, size = 22 }: { code: DomainCode; color: string; size?: number }) {
   return (
@@ -84,6 +78,11 @@ export function DomainDynamicsChart({
   caption?: string;
 }) {
   const t = useTranslations("lesson.dynamics");
+  const locale = useLocale();
+  // Подписи оси «8 дек.» / «8 жел.» / «8 Dec» и даты в подсказке — на языке интерфейса, по времени Казахстана.
+  const tickFmt = dateFormatter(locale, { day: "numeric", month: "short" });
+  const longFmt = dateFormatter(locale, { day: "numeric", month: "long" });
+  const fmtDecimal = (x: number) => formatNumber(x, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const [focus, setFocus] = useState<DomainCode | null>(null);
   const [hover, setHover] = useState<DomainCode | null>(null);
   const emphasized = hover ?? focus;
@@ -195,7 +194,7 @@ export function DomainDynamicsChart({
                 stroke="var(--input)"
                 strokeWidth={1}
                 label={{
-                  value: t("chart.assessment").toLowerCase(),
+                  value: t("chart.assessment").toLocaleLowerCase(intlTag(locale)),
                   position: labelPosition(ts),
                   fill: "var(--muted-foreground)",
                   fontSize: 11,

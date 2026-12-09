@@ -5,8 +5,9 @@ import { Clock3, Compass, MonitorSmartphone, UsersRound } from "lucide-react";
 import { DEMO_CHILDREN, type CoachKey } from "@nuks/engine";
 import { CoachImage } from "@/components/coach-image";
 import { Container, Eyebrow, IconBadge, textLink } from "@/components/marketing/ui";
+import { getAppLocale } from "@/i18n/locale";
 import { getAuthContext } from "@/lib/auth/context";
-import { formatAge } from "@/lib/utils";
+import { formatAgeText } from "@/lib/format";
 import { DemoButton } from "./demo-button";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -26,14 +27,15 @@ const POINTS = [
 
 /** Вход в демо: объясняем песочницу и даём одну главную кнопку. Логика — ./actions.ts (createDemoAccount). */
 export default async function DemoPage() {
-  const t = await getTranslations("marketing.demo");
+  const [t, locale] = await Promise.all([getTranslations("marketing.demo"), getAppLocale()]);
+  const now = new Date();
   const ctx = await getAuthContext().catch(() => null);
   const children = DEMO_CHILDREN.map((c) => {
     const [year, month] = c.birth.split("-").map(Number) as [number, number];
     return {
       id: c.id,
       name: c.name,
-      age: formatAge(year, month),
+      age: formatAgeText(year, month, now, locale),
       status: c.sessionDaysAgo.length > 0 ? t("childSessions", { count: c.sessionDaysAgo.length }) : t("childAssessed"),
       coach: DEMO_COACH[c.id] ?? "bear",
     };

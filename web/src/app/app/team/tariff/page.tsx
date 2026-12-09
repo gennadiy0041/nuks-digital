@@ -4,17 +4,16 @@ import { TeamSection } from "@/components/team/bits";
 import { getTeamT } from "@/components/team/intl";
 import { PlanRequestForm } from "@/components/team/plan-request-form";
 import { TeamHeader } from "@/components/team/team-header";
+import { getAppLocale } from "@/i18n/locale";
 import { requireHead } from "@/lib/auth/context";
 import { PLAN_PRICES, REQUESTABLE_PLANS, getTariffOverview, type RequestablePlan } from "@/lib/dal/tariff";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTeamT("meta");
   return { title: t("tariff") };
 }
-
-const numberFmt = new Intl.NumberFormat("ru-RU");
 
 const STATUS_TONE: Record<string, string> = {
   open: "border-warning/40 bg-warning-soft text-warning",
@@ -26,11 +25,12 @@ const STATUS_TONE: Record<string, string> = {
 export default async function TariffPage() {
   const ctx = await requireHead();
   const t = await getTeamT("tariff");
-  const ta = await getTeamT();
+  const [ta, locale] = await Promise.all([getTeamT(), getAppLocale()]);
   const now = new Date();
   const overview = await getTariffOverview(ctx);
   const price = (p: RequestablePlan) => {
-    const v = numberFmt.format(PLAN_PRICES[p].amount);
+    // «19 900» (ru, kk) / «19,900» (en)
+    const v = formatNumber(PLAN_PRICES[p].amount, locale);
     return PLAN_PRICES[p].from ? t("priceFrom", { price: v }) : t("price", { price: v });
   };
   const prices = { center: price("center"), private: price("private") };
@@ -122,7 +122,7 @@ export default async function TariffPage() {
               <p>
                 {t("openText", {
                   plan: t(`plans.${overview.open.plan}`),
-                  date: formatDate(overview.open.createdAt, now),
+                  date: formatDate(overview.open.createdAt, { locale, now }),
                   contact: overview.open.contact ?? "—",
                 })}
               </p>
@@ -143,9 +143,9 @@ export default async function TariffPage() {
                 <li key={r.id} className="flex flex-col gap-1.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
                     <p className="font-medium">
-                      {t("historyItem", { plan: t(`plans.${r.plan}`), date: formatDate(r.createdAt, now) })}
+                      {t("historyItem", { plan: t(`plans.${r.plan}`), date: formatDate(r.createdAt, { locale, now }) })}
                     </p>
-                    {r.resolvedAt && <p className="text-sm text-muted-foreground">{t("resolved", { date: formatDate(r.resolvedAt, now) })}</p>}
+                    {r.resolvedAt && <p className="text-sm text-muted-foreground">{t("resolved", { date: formatDate(r.resolvedAt, { locale, now }) })}</p>}
                   </div>
                   <span className={cn("w-fit rounded-full border px-2.5 py-0.5 text-sm font-semibold", STATUS_TONE[r.status])}>
                     {t(`requestStatus.${r.status}`)}

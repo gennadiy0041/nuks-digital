@@ -38,7 +38,7 @@
   "nav": {
     "dashboard": "Home",
     "children": "Children",
-    "journal": "Journal",
+    "journal": "Activity log",
     "settings": "Settings",
     "menu": "Menu",
     "sections": "Workspace sections",

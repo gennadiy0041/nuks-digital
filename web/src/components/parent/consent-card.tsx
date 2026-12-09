@@ -3,6 +3,7 @@ import { ConsentControls } from "@/components/parent/consent-controls";
 import { getParentT } from "@/components/parent/intl";
 import { ParentSection, type HeadingBase } from "@/components/parent/section";
 import type { ParentConsentView } from "@/lib/dal/parents";
+import { getAppLocale } from "@/i18n/locale";
 import { DEMO_CONSENT_VERSION } from "@/lib/consent";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -27,8 +28,7 @@ export async function ConsentCard({
   preview: boolean;
   now: Date;
 }) {
-  const t = await getParentT("view.consent");
-  const tr = await getParentT("common.relations");
+  const [t, tr, locale] = await Promise.all([getParentT("view.consent"), getParentT("common.relations"), getAppLocale()]);
   const active = !!consent && !consent.revokedAt;
   const signerLine = signer
     ? t("signer", { name: signer.name, relation: tr(relationKey(signer.relation)) })
@@ -57,7 +57,7 @@ export async function ConsentCard({
             <div>
               <dt className="text-sm text-muted-foreground">{active ? t("sinceLabel") : t("revokedLabel")}</dt>
               <dd className="font-medium">
-                {active ? formatDate(consent.grantedAt, now) : formatDate(consent.revokedAt ?? consent.grantedAt, now)}
+                {formatDate(active ? consent.grantedAt : (consent.revokedAt ?? consent.grantedAt), { locale, now })}
               </dd>
             </div>
             <div>

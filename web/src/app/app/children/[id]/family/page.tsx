@@ -13,7 +13,6 @@ import {
   Trash2,
   UserRound,
 } from "lucide-react";
-import { getLocale } from "next-intl/server";
 import { revokeGuardianAction, revokeParentInviteAction, removeHomeTaskAction } from "./actions";
 import { DemoBadge } from "@/components/cabinet/demo-badge";
 import { EmptyState, Section } from "@/components/cabinet/ui";
@@ -26,6 +25,7 @@ import { RequestActions } from "@/components/parent/family/request-actions";
 import { getParentT, ParentIntlScope } from "@/components/parent/intl";
 import { relationKey } from "@/components/parent/relation";
 import { Button } from "@/components/ui/button";
+import { getAppLocale } from "@/i18n/locale";
 import { requireAuth } from "@/lib/auth/context";
 import { COACHES } from "@/lib/coaches";
 import { listDataRequests } from "@/lib/dal/data-requests";
@@ -68,7 +68,9 @@ export default async function FamilyPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const now = new Date();
   const { child, guardians, invites } = await getFamilyAccess(ctx, id, now);
-  const lang = toLang(await getLocale());
+  const locale = await getAppLocale();
+  const lang = toLang(locale);
+  const date = (d: Date) => formatDate(d, { locale, now });
   const [options, tasks, requests, t, tr] = await Promise.all([
     homeworkOptions(child, now, lang),
     listHomeTasks(child, now, lang),
@@ -116,7 +118,7 @@ export default async function FamilyPage({ params }: { params: Promise<{ id: str
                               {g.name} <span className="font-normal text-muted-foreground">· {relation(g.relation)}</span>
                             </p>
                             <p className="text-sm break-all text-muted-foreground">{g.email}</p>
-                            <p className="text-sm text-muted-foreground">{t("access.since", { date: formatDate(g.since, now) })}</p>
+                            <p className="text-sm text-muted-foreground">{t("access.since", { date: date(g.since) })}</p>
                           </div>
                         </div>
                         <ConfirmAction
@@ -151,8 +153,8 @@ export default async function FamilyPage({ params }: { params: Promise<{ id: str
                           <div className="min-w-0">
                             <p className="font-medium">{t("access.pendingItem", { relation: relation(inv.relation) })}</p>
                             <p className="text-sm text-muted-foreground">
-                              {t("access.createdOn", { date: formatDate(inv.createdAt, now) })} ·{" "}
-                              {inv.expired ? t("access.expired") : t("access.validUntil", { date: formatDate(inv.expiresAt, now) })}
+                              {t("access.createdOn", { date: date(inv.createdAt) })} ·{" "}
+                              {inv.expired ? t("access.expired") : t("access.validUntil", { date: date(inv.expiresAt) })}
                             </p>
                           </div>
                         </div>
@@ -238,9 +240,11 @@ export default async function FamilyPage({ params }: { params: Promise<{ id: str
                               {task.demo && <DemoBadge />}
                             </p>
                             <p className="text-sm text-muted-foreground">
-                              {t("homework.assignedOn", { date: formatDate(task.createdAt, now) })}
+                              {t("homework.assignedOn", { date: date(task.createdAt) })}
                             </p>
-                            {task.note && <p className="text-sm leading-relaxed whitespace-pre-line">«{task.note}»</p>}
+                            {task.note && (
+                              <p className="text-sm leading-relaxed whitespace-pre-line">{t("homework.noteQuoted", { note: task.note })}</p>
+                            )}
                           </div>
                           <ConfirmAction
                             action={removeHomeTaskAction.bind(null, child.id, task.taskId)}
@@ -273,7 +277,7 @@ export default async function FamilyPage({ params }: { params: Promise<{ id: str
                           </span>
                           {task.marks.map((m) => (
                             <span key={m.id} className="rounded-full bg-success-soft px-2.5 py-0.5 font-medium">
-                              {formatDate(m.at, now)}
+                              {date(m.at)}
                             </span>
                           ))}
                           {more > 0 && <span className="text-muted-foreground">{t("homework.marksMore", { count: more })}</span>}
@@ -315,9 +319,9 @@ export default async function FamilyPage({ params }: { params: Promise<{ id: str
                               ? t("requests.from", {
                                   name: r.requestedBy.name,
                                   relation: r.requestedBy.relation ? relation(r.requestedBy.relation) : t("requests.formerGuardian"),
-                                  date: formatDate(r.createdAt, now),
+                                  date: date(r.createdAt),
                                 })
-                              : t("requests.fromUnknown", { date: formatDate(r.createdAt, now) })}
+                              : t("requests.fromUnknown", { date: date(r.createdAt) })}
                           </p>
                         </div>
                       </div>
@@ -336,7 +340,7 @@ export default async function FamilyPage({ params }: { params: Promise<{ id: str
                         )}
                         {open
                           ? t("requests.status.open")
-                          : t(`requests.status.${r.status}`, { date: formatDate(r.resolvedAt ?? r.createdAt, now) })}
+                          : t(`requests.status.${r.status}`, { date: date(r.resolvedAt ?? r.createdAt) })}
                       </span>
                     </div>
                     {!open && r.comment && <p className="text-sm leading-relaxed">{t("requests.answer", { comment: r.comment })}</p>}

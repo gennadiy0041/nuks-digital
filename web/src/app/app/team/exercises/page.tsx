@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { House, Info, ShieldAlert } from "lucide-react";
-import { getLocale } from "next-intl/server";
 import { exerciseText, type Category } from "@nuks/engine";
 import { DemoBadge } from "@/components/cabinet/demo-badge";
 import { ChildAvatar } from "@/components/cabinet/child-avatar";
 import { toLang } from "@/components/lesson/format";
 import { HomeSafeSwitch } from "@/components/team/home-safe-switch";
 import { getTeamT } from "@/components/team/intl";
+import { getAppLocale } from "@/i18n/locale";
 import { TeamHeader } from "@/components/team/team-header";
 import { requireHead } from "@/lib/auth/context";
 import { coachForExercise } from "@/lib/coaches";
@@ -30,7 +30,8 @@ const NO_EQUIPMENT = new Set(["Не требуется", "—", ""]);
 export default async function HomeExercisesPage() {
   const ctx = await requireHead();
   const t = await getTeamT();
-  const lang = toLang(await getLocale());
+  const locale = await getAppLocale();
+  const lang = toLang(locale);
   const now = new Date();
   const states = await listHomeSafeSettings(ctx);
   const allowed = [...states.values()].filter((s) => s.homeSafe).length;
@@ -125,7 +126,7 @@ export default async function HomeExercisesPage() {
                             {meta.activeTasks > 0 && meta.updatedAt && " · "}
                             {meta.updatedAt &&
                               t("exercises.changed", {
-                                date: formatDate(meta.updatedAt, now),
+                                date: formatDate(meta.updatedAt, { locale, now }),
                                 name: meta.updatedByName ?? t("common.unknownPerson"),
                               })}
                           </p>

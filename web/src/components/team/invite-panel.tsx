@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { Check, Copy, Link2, Loader2, Plus, Share2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
 import { createStaffInviteAction } from "@/app/app/team/actions";
 import { Button } from "@/components/ui/button";
+import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type InviteRole = "member" | "admin";
@@ -14,8 +15,6 @@ type InviteRole = "member" | "admin";
 const noop = () => () => {};
 const getOrigin = () => window.location.origin;
 const canShareNow = () => typeof navigator !== "undefined" && typeof navigator.share === "function";
-
-const dateFmt = new Intl.DateTimeFormat("ru-RU", { timeZone: "Asia/Almaty", day: "numeric", month: "long" });
 
 interface CreatedInvite {
   link: string;
@@ -30,6 +29,7 @@ interface CreatedInvite {
  */
 export function InvitePanel({ orgName, isDemo }: { orgName: string; isDemo: boolean }) {
   const t = useTranslations("team");
+  const locale = useLocale();
   const origin = useSyncExternalStore(noop, getOrigin, () => "");
   const canShare = useSyncExternalStore(noop, canShareNow, () => false);
   const [role, setRole] = useState<InviteRole>("member");
@@ -139,7 +139,7 @@ export function InvitePanel({ orgName, isDemo }: { orgName: string; isDemo: bool
           </div>
           <div className="space-y-2 text-sm">
             <p className="font-medium">{t("invite.qrHint")}</p>
-            <p className="text-muted-foreground">{t("invite.expires", { date: dateFmt.format(new Date(created.expiresAt)) })}</p>
+            <p className="text-muted-foreground">{t("invite.expires", { date: formatDate(created.expiresAt, { locale }) })}</p>
             <p className="font-medium text-warning">{t("invite.onceNote")}</p>
             {isDemo && <p className="text-muted-foreground">{t("invite.demoNote")}</p>}
           </div>

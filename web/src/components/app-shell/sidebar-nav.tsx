@@ -52,7 +52,8 @@ export function MobileNav({ isHead = false }: { isHead?: boolean }) {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium",
+                  // Длинная подпись («Activity log», «Басты бет») переносится по центру, а не выходит за колонку.
+                  "flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-center text-xs font-medium",
                   active ? "text-primary" : "text-muted-foreground",
                 )}
               >

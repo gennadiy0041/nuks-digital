@@ -1,29 +1,28 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { Download, FileChartColumn, Footprints, Home, Leaf, PauseCircle, Sprout, Sun } from "lucide-react";
-import { DEMO_DATA_NOTE } from "@nuks/engine";
+import { demoDataNote } from "@nuks/engine";
 import { CoachImage } from "@/components/coach-image";
 import { toLang } from "@/components/lesson/format";
 import { Notice } from "@/components/lesson/notice";
 import { PrintButton } from "@/components/lesson/print-button";
 import { Button } from "@/components/ui/button";
-import { TIME_ZONE } from "@/i18n/config";
+import { getAppLocale } from "@/i18n/locale";
 import { requireAuth } from "@/lib/auth/context";
 import { COACHES, coachForExercise, isCoachKey } from "@/lib/coaches";
 import { logChildView } from "@/lib/dal/lessons";
 import { getParentReport, parseReportPeriod, REPORT_PERIODS, type ReportPeriod } from "@/lib/dal/reports";
-import { DOMAIN_PARENT_TEXT } from "@/lib/domains";
+import { domainBetterItem, domainWorkingItem } from "@/lib/domains";
+import { dateFormatter } from "@/lib/format";
 import { pdfTranslator } from "@/lib/pdf/messages";
-import { reportPdfHref, resolvePdfLocale } from "@/lib/pdf/params";
+import { reportPdfHref } from "@/lib/pdf/params";
 import { cn } from "@/lib/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("lesson.report");
   return { title: t("title") };
 }
-
-const dateFmt = new Intl.DateTimeFormat("ru-RU", { timeZone: TIME_ZONE, day: "numeric", month: "long", year: "numeric" });
 
 /**
  * Печать: скрывается всё, кроме отчёта и его предков (:has), у предков снимаются отступы и рамки.
@@ -77,10 +76,6 @@ function Bullets({ items }: { items: string[] }) {
   );
 }
 
-function capitalize(s: string): string {
-  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
-}
-
 export default async function ParentReportPage({
   params,
   searchParams,
@@ -91,18 +86,19 @@ export default async function ParentReportPage({
   const ctx = await requireAuth();
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const period = parseReportPeriod(sp.days);
-  const { child, report } = await getParentReport(ctx, id, period, toLang(await getLocale()));
+  const locale = await getAppLocale();
+  const lang = toLang(locale);
+  const { child, report } = await getParentReport(ctx, id, period, lang);
   await logChildView(ctx, child.id, "report", { period: String(period) });
   if (child.status === "stopped") {
     // Отзыв согласия останавливает обработку: новый документ для родителей не формируем.
     const tp = await getTranslations("lesson.plan.stopped");
     return <Notice coach="turtle" headingLevel={2} title={tp("title")} text={tp("text")} />;
   }
-  const [t, tp] = await Promise.all([
-    getTranslations("lesson.report"),
-    getLocale().then((locale) => pdfTranslator(resolvePdfLocale(null, locale))),
-  ]);
+  const [t, tp] = await Promise.all([getTranslations("lesson.report"), pdfTranslator(locale)]);
 
+  // Дата с годом: документ для родителей печатают и хранят.
+  const dateFmt = dateFormatter(locale, { day: "numeric", month: "long", year: "numeric" });
   const to = dateFmt.format(new Date(report.to));
   const range = report.from ? t("period.range", { from: dateFmt.format(new Date(report.from)), to }) : t("period.allRange", { to });
   const periods: { key: ReportPeriod; label: string }[] = [
@@ -155,7 +151,7 @@ export default async function ParentReportPage({
           {/* PDF той же версии, что на экране (для родителя), за выбранный период. Обычная ссылка: файл отдаёт сервер. */}
           <Button asChild className="h-11 rounded-xl px-4">
             <a
-              href={reportPdfHref(child.id, "parent", report.period)}
+              href={reportPdfHref(child.id, "parent", report.period, locale)}
               download
               type="application/pdf"
               title={tp("download.buttonHint")}
@@ -221,7 +217,7 @@ export default async function ParentReportPage({
           {report.better.length > 0 ? (
             <>
               <p className="text-muted-foreground">{t("better.note")}</p>
-              <Bullets items={report.better.map((d) => capitalize(DOMAIN_PARENT_TEXT[d].better))} />
+              <Bullets items={report.better.map((d) => domainBetterItem(d, lang))} />
             </>
           ) : (
             <p>{t("better.empty")}</p>
@@ -230,11 +226,7 @@ export default async function ParentReportPage({
 
         {report.working.length > 0 && (
           <ReportSection icon={Sprout} title={neverStarted ? t("working.titleStart") : t("working.title")}>
-            <Bullets
-              items={report.working.map((d) =>
-                capitalize(neverStarted ? DOMAIN_PARENT_TEXT[d].what : DOMAIN_PARENT_TEXT[d].working),
-              )}
-            />
+            <Bullets items={report.working.map((d) => domainWorkingItem(d, lang, neverStarted))} />
           </ReportSection>
         )}
 
@@ -282,7 +274,7 @@ export default async function ParentReportPage({
             <Leaf className="mt-0.5 size-4 shrink-0 text-olive" aria-hidden />
             {t("disclaimer")}
           </p>
-          {child.isDemo && <p className="text-xs text-muted-foreground">{DEMO_DATA_NOTE}</p>}
+          {child.isDemo && <p className="text-xs text-muted-foreground">{demoDataNote(lang)}</p>}
         </footer>
       </article>
 
@@ -301,7 +293,7 @@ export default async function ParentReportPage({
         </div>
         <Button asChild variant="outline" className="h-11 shrink-0 rounded-xl px-4">
           <a
-            href={reportPdfHref(child.id, "specialist", report.period)}
+            href={reportPdfHref(child.id, "specialist", report.period, locale)}
             download
             type="application/pdf"
             data-testid="report-pdf-specialist"

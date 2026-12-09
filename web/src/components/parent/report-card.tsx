@@ -1,22 +1,21 @@
 import Link from "next/link";
 import { FileDown, Footprints, Leaf, MessageCircleHeart, PauseCircle, Sprout, Sun } from "lucide-react";
+import { toLang } from "@/components/lesson/format";
 import { getParentT } from "@/components/parent/intl";
 import { PARENT_PERIODS } from "@/components/parent/rules";
 import { Bullets, ParentSection, ParentSubsection, type HeadingBase } from "@/components/parent/section";
 import { CoachImage } from "@/components/coach-image";
+import { getAppLocale } from "@/i18n/locale";
 import { coachForExercise } from "@/lib/coaches";
 import type { ParentReport } from "@/lib/dal/reports";
-import { DOMAIN_PARENT_TEXT } from "@/lib/domains";
+import { domainBetterItem, domainWorkingItem } from "@/lib/domains";
 import { formatDate } from "@/lib/format";
+import { reportPdfHref } from "@/lib/pdf/params";
 import { cn } from "@/lib/utils";
-
-function capitalize(s: string): string {
-  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
-}
 
 /**
  * «Как дела»: отчёт простым языком (lib/dal/reports.ts → buildParentReport) — без процентов, уровней и терминов.
- * Период 30 / 90 дней / всё время; «Скачать PDF» — /api/reports/<id>?audience=parent&period=<p>.
+ * Период 30 / 90 дней / всё время; «Скачать PDF» — /api/reports/<id>?audience=parent&period=<p>&lang=<язык страницы>.
  */
 export async function ReportCard({
   report,
@@ -34,16 +33,17 @@ export async function ReportCard({
   preview: boolean;
   now: Date;
 }) {
-  const t = await getParentT("view.report");
+  const [t, locale] = await Promise.all([getParentT("view.report"), getAppLocale()]);
+  const lang = toLang(locale);
   const sub = (base + 1) as 3 | 4;
   const period = String(report.period);
-  const to = formatDate(report.to, now);
-  const range = report.from ? t("range", { from: formatDate(report.from, now), to }) : t("allRange", { to });
+  const to = formatDate(report.to, { locale, now });
+  const range = report.from ? t("range", { from: formatDate(report.from, { locale, now }), to }) : t("allRange", { to });
   const neverStarted = report.totalLessons === 0;
   // Пока упражнения не проверены авторами методики, родителю об этом говорится прямо — один раз.
   const demoNote =
     (!neverStarted && report.exercises.some((e) => e.demo)) || report.stops.some((s) => s.demo) ? t("demoExercises") : null;
-  const pdfHref = `/api/reports/${encodeURIComponent(childId)}?audience=parent&period=${encodeURIComponent(period)}`;
+  const pdfHref = reportPdfHref(childId, "parent", report.period, locale);
 
   return (
     <ParentSection id="report" icon={MessageCircleHeart} title={t("title")} base={base}>
@@ -121,7 +121,7 @@ export async function ReportCard({
           {report.better.length > 0 ? (
             <>
               <p className="text-muted-foreground">{t("better.note")}</p>
-              <Bullets items={report.better.map((d) => capitalize(DOMAIN_PARENT_TEXT[d].better))} />
+              <Bullets items={report.better.map((d) => domainBetterItem(d, lang))} />
             </>
           ) : (
             <p>{neverStarted ? t("better.notYet") : t("better.empty")}</p>
@@ -130,11 +130,7 @@ export async function ReportCard({
 
         {report.working.length > 0 && (
           <ParentSubsection icon={Sprout} title={neverStarted ? t("working.titleStart") : t("working.title")} level={sub}>
-            <Bullets
-              items={report.working.map((d) =>
-                capitalize(neverStarted ? DOMAIN_PARENT_TEXT[d].what : DOMAIN_PARENT_TEXT[d].working),
-              )}
-            />
+            <Bullets items={report.working.map((d) => domainWorkingItem(d, lang, neverStarted))} />
           </ParentSubsection>
         )}
 

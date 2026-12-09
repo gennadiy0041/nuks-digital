@@ -2,8 +2,8 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import {
-  DEMO_DATA_NOTE,
   DOMAIN_CODES,
+  demoDataNote,
   domainName,
   exerciseText,
   getExercise,
@@ -13,10 +13,10 @@ import {
 } from "@nuks/engine";
 import type { Locale } from "@/i18n/config";
 import type { AuthContext } from "@/lib/auth/context";
-import { coachForExercise, isCoachKey } from "@/lib/coaches";
-import { buildParentReport, getDynamics, type ReportPeriod } from "@/lib/dal/reports";
+import { coachForExercise, coachName, isCoachKey } from "@/lib/coaches";
+import { buildParentReport, getDynamics, type ReportChild, type ReportPeriod } from "@/lib/dal/reports";
 import { prisma } from "@/lib/db";
-import { DOMAIN_COLORS, DOMAIN_PARENT_TEXT } from "@/lib/domains";
+import { DOMAIN_COLORS, domainParentText } from "@/lib/domains";
 import type { PdfHomeTask, PdfImage, PdfSpecialistData, ReportPdfData } from "./model";
 import type { ReportAudience } from "./params";
 
@@ -25,11 +25,7 @@ import type { ReportAudience } from "./params";
  * проверенному ребёнку (его id; настройки центра — явно по его organizationId).
  */
 
-export interface PdfChild {
-  id: string;
-  displayName: string;
-  specialistId: string | null;
-  organizationId: string;
+export interface PdfChild extends ReportChild {
   coach: string;
   isDemo: boolean;
 }
@@ -68,6 +64,20 @@ function isDemoExercise(ex: { status: string }): boolean {
   return ex.status !== "approved";
 }
 
+/** «Нет» в демо-каталоге (kk «Жоқ», en «None») — «особых мер не нужно»: такой пункт не печатаем. */
+const NONE_ITEM = /^(нет|жоқ|none|—|-)\.?$/i;
+
+/**
+ * Пункты безопасности на языке документа без пустых «Нет». Распознаём и по русскому источнику (он же ключ),
+ * и по переводу — на случай, если перевод пункта ещё не совпадает по смыслу.
+ */
+export function meaningfulItems(source: readonly string[], translated: readonly string[]): string[] {
+  return translated
+    .map((text, i) => ({ text: text.trim(), src: (source.length === translated.length ? source[i] : text)?.trim() ?? "" }))
+    .filter(({ text, src }) => text !== "" && !NONE_ITEM.test(text) && !NONE_ITEM.test(src))
+    .map(({ text }) => text);
+}
+
 export async function loadReportPdfData(input: {
   audience: ReportAudience;
   child: PdfChild;
@@ -83,10 +93,12 @@ export async function loadReportPdfData(input: {
   }
   const lang: Lang = locale;
 
+  // report.home — задания, которые родитель сейчас может делать (те же правила, что в кабинете родителя).
   const report = await buildParentReport(child, centerName, period, lang);
+  const doable = new Set(report.home.map((h) => h.id));
   const from = report.from ? new Date(report.from) : null;
 
-  const [tasks, homeSafe, dynamics, headerImage] = await Promise.all([
+  const [tasks, dynamics, headerImage] = await Promise.all([
     prisma.homeTask.findMany({
       where: { childId: child.id, active: true },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -97,21 +109,15 @@ export async function loadReportPdfData(input: {
         _count: { select: { logs: from ? { where: { doneAt: { gte: from } } } : true } },
       },
     }),
-    // Решение центра «можно давать домой» проверяется и здесь: снятое разрешение убирает задание из документа.
-    prisma.orgExerciseSetting.findMany({
-      where: { organizationId: child.organizationId, homeSafe: true },
-      select: { exerciseId: true },
-    }),
     audience === "specialist" && specialistCtx ? getDynamics(specialistCtx, child.id) : Promise.resolve(null),
     coachPoster(isCoachKey(child.coach) ? child.coach : "bear"),
   ]);
 
-  /* ── задания домой ── */
-  const allowed = new Set(homeSafe.map((r) => r.exerciseId));
+  /* ── задания домой: только те, что родитель сейчас может делать (снятые центром и на паузе — нет) ── */
   const byExercise = new Map<string, PdfHomeTask & { coach: CoachKey }>();
   for (const task of tasks) {
     const ex = getExercise(task.exerciseId);
-    if (!ex || isManual(ex) || !allowed.has(ex.id)) continue;
+    if (!ex || isManual(ex) || !doable.has(ex.id)) continue;
     const note = task.note?.trim() || null;
     const prev = byExercise.get(ex.id);
     if (prev) {
@@ -126,13 +132,13 @@ export async function loadReportPdfData(input: {
       name: text.name,
       demo: isDemoExercise(ex),
       coach: coach.key,
-      coachName: coach.name,
+      coachName: coachName(coach.key, locale),
       minutes: ex.durationMin,
       // «не требуется» распознаётся по русскому тексту каталога, перевод — по тому же полю
       equipment: equipmentOf(ex.equipment) && equipmentOf(text.equipment),
       instructions: text.instructions,
-      safety: text.safety,
-      stopSignals: text.stopSignals,
+      safety: meaningfulItems(ex.safety, text.safety),
+      stopSignals: meaningfulItems(ex.stopSignals, text.stopSignals),
       note,
       doneInPeriod: task._count.logs,
       image: null,
@@ -199,13 +205,16 @@ export async function loadReportPdfData(input: {
     neverStarted,
     lessonsCount: report.lessonsCount,
     exercises,
-    better: report.better.map((d) => DOMAIN_PARENT_TEXT[d].better),
-    working: report.working.map((d) => (neverStarted ? DOMAIN_PARENT_TEXT[d].what : DOMAIN_PARENT_TEXT[d].working)),
+    better: report.better.map((d) => domainParentText(d, lang).better),
+    working: report.working.map((d) => {
+      const text = domainParentText(d, lang);
+      return neverStarted ? text.what : text.working;
+    }),
     stops: report.stops.map((s) => ({ exercise: s.exercise, reason: s.reason, demo: s.demo })),
     home,
     demoNoteIn,
     headerImage,
-    demoDataNote: child.isDemo ? DEMO_DATA_NOTE : null,
+    demoDataNote: child.isDemo ? demoDataNote(lang) : null,
     specialistData,
   };
 }

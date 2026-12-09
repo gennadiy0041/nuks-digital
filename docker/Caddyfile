@@ -1,5 +1,15 @@
 {$DOMAIN} {
 	encode zstd gzip
+
+	# Service worker и манифесты экрана ребёнка (ru, kk, en): браузер должен каждый раз сверяться с сервером,
+	# иначе новая версия sw.js (смена VERSION) доезжает до планшетов с опозданием.
+	# defer — заменить заголовок ответа приложения (Next отдаёт файлы public/ с «public, max-age=0»), а не дописать второй.
+	@pwa path /sw.js /kid*.webmanifest
+	header @pwa {
+		Cache-Control "no-cache"
+		defer
+	}
+
 	reverse_proxy app:3000 {
 		header_up X-Real-IP {remote_host}
 	}

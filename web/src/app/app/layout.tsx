@@ -84,14 +84,19 @@ export default async function CabinetLayout({ children }: { children: React.Reac
               <span className="size-8 overflow-hidden rounded-full bg-peach">
                 <CoachImage coach="bear" variant="avatar" sizes="32px" alt="" />
               </span>
-              <span className="font-display text-base font-bold">NUKS Digital</span>
+              {/* До 480 px — только медвежонок: посередине шапки встаёт свёрнутый демо-тур (demo-tour.tsx). */}
+              <span className="hidden font-display text-base font-bold min-[480px]:inline">NUKS Digital</span>
             </Link>
             <div className="flex items-center gap-1">
               <LocaleSwitcher compact />
               <form action={logout}>
-                <button type="submit" className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium hover:bg-secondary">
+                <button
+                  type="submit"
+                  aria-label={t("actions.logout")}
+                  className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl px-2 text-sm font-medium hover:bg-secondary sm:px-3"
+                >
                   <LogOut className="size-4" aria-hidden />
-                  {t("actions.logout")}
+                  <span className="hidden sm:inline">{t("actions.logout")}</span>
                 </button>
               </form>
             </div>

@@ -37,12 +37,12 @@ const BASE_STOP_SIGNALS_I18N: Readonly<Record<TrLang, readonly string[]>> = deep
 
 /** Текст заблокированной карточки КС (§5). */
 export const MANUAL_CARD_TEXT =
-  "Ручные техники выполняются только очно специалистом с соответствующей подготовкой. AI-модуль их не рекомендует, родителям они не выдаются. Доказательная база направления ограничена.";
+  "Ручные техники выполняются только очно специалистом с соответствующей подготовкой. AI-модуль их не рекомендует, родителям они не выдаются. В систематических обзорах 2024 года польза не подтверждена.";
 
 /** Перевод текста карточки КС (черновик, как и переводы каталога). */
 const MANUAL_CARD_TEXT_I18N: Readonly<Record<TrLang, string>> = deepFreeze({
-  kk: "Қолмен орындалатын техникаларды тиісті даярлығы бар маман тек бетпе-бет қолданады. AI-модуль оларды ұсынбайды, ата-аналарға берілмейді. Бұл бағыттың дәлелдік базасы шектеулі.",
-  en: "Manual techniques are performed only in person by a specialist with appropriate training. The AI module does not recommend them, and they are not given to parents. The evidence base for this approach is limited.",
+  kk: "Қолмен орындалатын техникаларды тиісті даярлығы бар маман тек бетпе-бет қолданады. AI-модуль оларды ұсынбайды, ата-аналарға берілмейді. 2024 жылғы жүйелі шолуларда пайдасы расталмаған.",
+  en: "Manual techniques are performed only in person by a specialist with appropriate training. The AI module does not recommend them, and they are not given to parents. Systematic reviews published in 2024 did not confirm a benefit.",
 });
 
 /** Текст заблокированной карточки КС на нужном языке (ru — MANUAL_CARD_TEXT). */

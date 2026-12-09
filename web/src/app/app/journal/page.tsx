@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { auditDetails, auditLabel, isActionGroup } from "@/components/cabinet/audit-format";
 import { JournalFilters } from "@/components/cabinet/journal-filters";
 import { PageHeader } from "@/components/cabinet/ui";
 import { kzDayKey, relativeDay } from "@/components/cabinet/when";
 import { toLang } from "@/components/lesson/format";
+import { getAppLocale } from "@/i18n/locale";
 import { requireAuth } from "@/lib/auth/context";
 import { journalChildren, listJournal, type JournalEntry } from "@/lib/dal/journal";
 import { formatDate, formatTime } from "@/lib/format";
@@ -35,11 +36,12 @@ function pageHref(page: number, childId: string | null, group: string | null) {
 export default async function JournalPage({ searchParams }: { searchParams: SearchParams }) {
   const ctx = await requireAuth();
   const t = await getTranslations("cabinet");
-  const lang = toLang(await getLocale());
+  const locale = await getAppLocale();
+  const lang = toLang(locale);
   const sp = await searchParams;
   const now = new Date();
 
-  const options = await journalChildren(ctx);
+  const options = await journalChildren(ctx, locale);
   const requestedChild = first(sp.child);
   // id ребёнка из адреса принимаем, только если он доступен в контексте
   const childId = requestedChild && options.some((c) => c.id === requestedChild) ? requestedChild : null;
@@ -59,7 +61,7 @@ export default async function JournalPage({ searchParams }: { searchParams: Sear
     let day = days[days.length - 1];
     if (!day || day.key !== key) {
       const rel = relativeDay(e.createdAt, now);
-      day = { key, label: rel ? t(`when.${rel}`) : formatDate(e.createdAt, now), items: [] };
+      day = { key, label: rel ? t(`when.${rel}`) : formatDate(e.createdAt, { locale, now }), items: [] };
       days.push(day);
     }
     day.items.push(e);
@@ -97,10 +99,10 @@ export default async function JournalPage({ searchParams }: { searchParams: Sear
                   return (
                     <li key={e.id} className="grid gap-1 py-3.5 sm:grid-cols-[4rem_minmax(0,1fr)_minmax(0,13rem)] sm:gap-4">
                       <time dateTime={e.createdAt.toISOString()} className="text-sm text-muted-foreground tabular-nums">
-                        {formatTime(e.createdAt)}
+                        {formatTime(e.createdAt, locale)}
                       </time>
                       <div className="min-w-0">
-                        <p className={cn("text-sm font-medium", e.action === "child.view" && "font-normal")}>{auditLabel(e, t)}</p>
+                        <p className={cn("text-sm font-medium", (e.action === "child.view" || e.action === "parent.view") && "font-normal")}>{auditLabel(e, t)}</p>
                         {details.length > 0 && <p className="text-sm text-muted-foreground">{details.join(" · ")}</p>}
                       </div>
                       <div className="flex flex-wrap gap-x-2 text-sm sm:block sm:text-right">

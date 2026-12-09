@@ -3,6 +3,7 @@ import Link from "next/link";
 import { LogOut } from "lucide-react";
 import { logout } from "@/app/app/actions";
 import { CoachImage } from "@/components/coach-image";
+import { LocaleNote, LocaleSwitcher } from "@/components/locale-switcher";
 import { TEAM_CLIENT_BRANCHES, TeamIntlScope, getTeamT } from "@/components/team/intl";
 import { requirePlatformAdmin } from "@/lib/auth/admin";
 import { isMemberOfAny } from "@/lib/dal/team";
@@ -45,6 +46,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                   {t("toCabinet")}
                 </Link>
               )}
+              <LocaleSwitcher compact />
               <form action={logout}>
                 <button type="submit" className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 font-medium hover:bg-secondary">
                   <LogOut className="size-4" aria-hidden />
@@ -55,6 +57,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </div>
         </header>
         <main id="main" tabIndex={-1} className="mx-auto max-w-6xl space-y-6 px-4 py-6 outline-none sm:px-6 lg:py-10">
+          <LocaleNote />
           {children}
         </main>
       </div>

@@ -27,7 +27,7 @@
  * кода не показывать старые файлы.
  */
 
-const VERSION = "2026-12-08.1";
+const VERSION = "2026-12-09.1";
 const DEV = new URL(self.location.href).searchParams.get("dev") === "1";
 
 const CACHE = {

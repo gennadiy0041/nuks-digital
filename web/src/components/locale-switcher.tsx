@@ -73,8 +73,13 @@ export function LocaleSwitcher({
     if (!isLocale(next) || next === selected) return;
     setSelected(next);
     startTransition(async () => {
-      const res = await setLocale(next);
-      if (res.ok) router.refresh();
+      // Без связи (страница /offline, экран ребёнка из кэша) Server Action не дойдёт до сервера:
+      // возвращаем прежний язык, а не роняем страницу в границу ошибки.
+      const ok = await setLocale(next).then(
+        (res) => res.ok,
+        () => false,
+      );
+      if (ok) router.refresh();
       else setSelected(locale);
     });
   }

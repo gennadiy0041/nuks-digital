@@ -9,6 +9,8 @@ import {
   ChevronRight,
   ClipboardCheck,
   ClipboardList,
+  Gamepad2,
+  HeartHandshake,
   PauseCircle,
   ShieldOff,
   Sparkles,
@@ -27,7 +29,14 @@ import { exerciseName, toLang } from "@/components/lesson/format";
 import { Button } from "@/components/ui/button";
 import { TIME_ZONE } from "@/i18n/config";
 import { requireAuth, type AuthContext } from "@/lib/auth/context";
-import { countChildren, getDashboardStats, getReminders, getTodayLessons, type Reminder } from "@/lib/dal/dashboard";
+import {
+  countChildren,
+  getDashboardStats,
+  getDemoFamilyChildId,
+  getReminders,
+  getTodayLessons,
+  type Reminder,
+} from "@/lib/dal/dashboard";
 import { getRecentActivity } from "@/lib/dal/journal";
 import { formatDate, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -377,6 +386,51 @@ async function Welcome() {
 
 /* ───────────────────────── Страница ───────────────────────── */
 
+/* ───────────────────────── Демо: три экрана ───────────────────────── */
+
+/** Только в демо: специалист, ребёнок и родитель — каждый экран в один клик (для жюри и первого знакомства). */
+async function DemoScreens({ ctx }: { ctx: AuthContext }) {
+  const t = await getTranslations("cabinet");
+  const familyChildId = await getDemoFamilyChildId(ctx);
+  const tiles = [
+    { key: "specialist", icon: ClipboardCheck, href: "/app?tour=1", tint: "bg-denim/10 text-denim" },
+    { key: "kid", icon: Gamepad2, href: "/kid/play", tint: "bg-[#2f7f76]/10 text-[#2f7f76]" },
+    ...(familyChildId
+      ? [{ key: "parent", icon: HeartHandshake, href: `/app/children/${familyChildId}/family/preview`, tint: "bg-[#a8533a]/10 text-[#8f4430]" }]
+      : []),
+  ] as const;
+  return (
+    <section aria-labelledby="demo-screens-title" data-testid="demo-screens" className="rounded-3xl border bg-card p-4 shadow-sm sm:p-5">
+      <h2 id="demo-screens-title" className="font-display text-lg font-bold">
+        {t("dashboard.demoScreens.title")}
+      </h2>
+      <p className="mt-1 text-sm text-muted-foreground">{t("dashboard.demoScreens.lead")}</p>
+      <ul className="mt-4 grid gap-3 md:grid-cols-3">
+        {tiles.map(({ key, icon: Icon, href, tint }) => (
+          <li key={key}>
+            <Link
+              href={href}
+              data-testid={`demo-screen-${key}`}
+              className="group flex h-full min-h-24 items-start gap-3 rounded-2xl border bg-background p-4 transition-colors hover:border-foreground/25 hover:bg-secondary/60"
+            >
+              <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl", tint)}>
+                <Icon className="size-5" aria-hidden />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1 font-semibold">
+                  {t(`dashboard.demoScreens.${key}.title`)}
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
+                </span>
+                <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">{t(`dashboard.demoScreens.${key}.text`)}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default async function DashboardPage() {
   const ctx = await requireAuth();
   const t = await getTranslations("cabinet");
@@ -401,6 +455,12 @@ export default async function DashboardPage() {
           <CoachImage coach="bear" alt="" breathe priority sizes="112px" />
         </div>
       </section>
+
+      {ctx.org.isDemo && childCount > 0 && (
+        <Suspense fallback={<CardSkeleton rows={1} />}>
+          <DemoScreens ctx={ctx} />
+        </Suspense>
+      )}
 
       {childCount === 0 ? (
         <Welcome />

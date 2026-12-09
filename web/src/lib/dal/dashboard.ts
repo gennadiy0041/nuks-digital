@@ -167,3 +167,19 @@ export async function getDashboardStats(ctx: AuthContext, now: Date): Promise<Da
 export async function countChildren(ctx: AuthContext): Promise<number> {
   return prisma.child.count({ where: { ...childScope(ctx) } });
 }
+
+/* ───────────────────────── Демо: три экрана ───────────────────────── */
+
+/**
+ * Демо-ребёнок с законным представителем (Амир) — для ссылки «Экран родителя» на главной демо-кабинета.
+ * Только в демо-организации и в пределах childScope(ctx).
+ */
+export async function getDemoFamilyChildId(ctx: AuthContext): Promise<string | null> {
+  if (!ctx.org.isDemo) return null;
+  const child = await prisma.child.findFirst({
+    where: { ...childScope(ctx), isDemo: true, guardians: { some: {} } },
+    orderBy: { createdAt: "asc" },
+    select: { id: true },
+  });
+  return child?.id ?? null;
+}

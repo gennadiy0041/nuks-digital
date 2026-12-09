@@ -115,6 +115,22 @@
       "step3Title": "AI session plan",
       "step3Text": "The AI module suggests exercises and explains each one; you accept, replace or remove them.",
       "action": "Add your first child"
+    },
+    "demoScreens": {
+      "title": "Three screens of NUKS Digital",
+      "lead": "Demo: the children are fictional and the exercises are for demonstration. Each screen opens in one click.",
+      "specialist": {
+        "title": "Specialist",
+        "text": "You are here: assessment, an AI plan with explanations, the session and progress. The tour walks you through."
+      },
+      "kid": {
+        "title": "Child",
+        "text": "Big buttons, voice-over and the mini-games “Fireflies” and “Sharp Eye”."
+      },
+      "parent": {
+        "title": "Parent",
+        "text": "How a parent sees Amir’s progress: plain language, no percentages, with home tasks."
+      }
     }
   },
   "children": {

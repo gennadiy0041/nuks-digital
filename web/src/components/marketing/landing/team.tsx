@@ -3,22 +3,23 @@ import { cn } from "@/lib/utils";
 import { Container, Section, SectionHeading } from "../ui";
 
 const MEMBERS = [
-  { key: "ulan", tint: "bg-[#a8533a] text-[#fff8f0]" },
   { key: "gennadiy", tint: "bg-[#3f5875] text-[#fff8f0]" },
+  { key: "ulan", tint: "bg-[#a8533a] text-[#fff8f0]" },
+  { key: "aida", tint: "bg-[#8a6a2f] text-[#fff8f0]" },
   { key: "zakhlebaeva", tint: "bg-[#5f6b2b] text-[#fff8f0]" },
   { key: "panchuk", tint: "bg-[#7e5a8c] text-[#fff8f0]" },
 ] as const;
 
-/** Команда — имена и роли дословно из NUKS_SPEC.md §9. Без фотографий: монограммы-«пуговицы». */
+/** Команда (состав и роли — от владельца проекта, декабрь 2026). Без фотографий: монограммы-«пуговицы». */
 export async function Team() {
   const t = await getTranslations("marketing.team");
   return (
     <Section id="team" labelledBy="team-title">
       <Container>
         <SectionHeading id="team-title" eyebrow={t("eyebrow")} title={t("title")} />
-        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {MEMBERS.map(({ key, tint }) => (
-            <li key={key} className="flex items-center gap-4 rounded-3xl border border-border bg-card p-5 lg:flex-col lg:items-start">
+            <li key={key} className="flex items-center gap-4 rounded-3xl border border-border bg-card p-5 xl:flex-col xl:items-start">
               <span
                 aria-hidden
                 className={cn(

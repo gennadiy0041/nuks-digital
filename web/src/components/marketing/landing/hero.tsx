@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { ArrowRight, UserCheck } from "lucide-react";
+import { UserCheck } from "lucide-react";
 import { CoachShelf } from "../coach-shelf";
-import { ACCENT_TEXT, buttonPrimary, buttonSecondary, Container } from "../ui";
+import { ACCENT_TEXT, buttonSecondary, Container } from "../ui";
+import { HeroDemoButton } from "./hero-demo-button";
 
 /** Первый экран: что это одним предложением, для кого, и полка с восемью войлочными тренерами. */
 export async function Hero() {
@@ -32,10 +33,7 @@ export async function Hero() {
             {t("decides")}
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <Link href="/demo" className={buttonPrimary}>
-              {t("ctaDemo")}
-              <ArrowRight className="size-5" aria-hidden />
-            </Link>
+            <HeroDemoButton label={t("ctaDemo")} />
             <Link href="#pilot" className={buttonSecondary}>
               {t("ctaPilot")}
             </Link>

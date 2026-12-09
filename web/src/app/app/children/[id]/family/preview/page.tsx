@@ -50,6 +50,7 @@ export default async function FamilyPreviewPage({
         <section
           aria-labelledby="parent-preview-title"
           data-testid="family-preview"
+          data-tour="parent-view"
           className="mx-auto max-w-3xl rounded-[2rem] border-2 border-dashed border-ai/40 bg-ai-soft/40 p-2 sm:p-4"
         >
           <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 px-2 pt-1">

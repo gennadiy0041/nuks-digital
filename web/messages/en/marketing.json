@@ -145,7 +145,8 @@
     "previewListen": "Listen again",
     "previewDone": "Done",
     "previewMirror": "like a mirror",
-    "previewNote": "Sample screen: the demo child is fictional and the exercise is for demonstration only."
+    "previewNote": "Sample screen: the demo child is fictional and the exercise is for demonstration only.",
+    "playCta": "Play a mini-game — no sign-in"
   },
   "safety": {
     "eyebrow": "Safety and ethics",
@@ -225,24 +226,29 @@
     "eyebrow": "Team",
     "title": "Who builds NUKS Digital",
     "members": {
-      "ulan": {
-        "name": "Ulan Zhazitov",
-        "role": "Team captain, project lead",
-        "initials": "UZ"
-      },
       "gennadiy": {
         "name": "Gennadiy Kozlov",
-        "role": "Project mentor",
+        "role": "Team captain, platform and AI module development",
         "initials": "GK"
+      },
+      "ulan": {
+        "name": "Ulan Zhazitov",
+        "role": "Team member: testing and pilot preparation",
+        "initials": "UZ"
+      },
+      "aida": {
+        "name": "Aida Aleksandrovna",
+        "role": "Project lead: vision and strategy",
+        "initials": "AA"
       },
       "zakhlebaeva": {
         "name": "V. V. Zakhlebaeva",
-        "role": "Author of the NUKS method, consultant",
+        "role": "Author of the NUKS method, psychology consultant",
         "initials": "VZ"
       },
       "panchuk": {
         "name": "Yu. I. Panchuk",
-        "role": "Author of the NUKS method, consultant",
+        "role": "Author of the NUKS method, psychology consultant",
         "initials": "YP"
       }
     },
@@ -561,7 +567,11 @@
       },
       "report": {
         "title": "Parent report",
-        "text": "In plain language, with no percentages or jargon: what we did, what is going well and what we are working on. This is the last step — explore the rest on your own."
+        "text": "In plain language, with no percentages or jargon: what we did, what is going well and what we are working on. It can be downloaded as a PDF."
+      },
+      "parent": {
+        "title": "The parent’s screen",
+        "text": "This is how the family sees progress: what we did, what is going well and what we are working on — in plain language, with home tasks. Parents sign in by the specialist’s invitation. This is the last step of the tour."
       }
     }
   }

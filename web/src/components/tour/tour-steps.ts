@@ -11,7 +11,8 @@ export type TourStepId =
   | "lesson"
   | "kid"
   | "dynamics"
-  | "report";
+  | "report"
+  | "parent";
 
 export interface TourStep {
   id: TourStepId;
@@ -46,6 +47,7 @@ export function buildTourSteps(childId?: string, lessonId?: string): TourStep[] 
     steps.push(
       { id: "dynamics", route: `${child}/dynamics`, anchor: "dynamics-chart" },
       { id: "report", route: `${child}/report`, anchor: "parent-report" },
+      { id: "parent", route: `${child}/family/preview`, anchor: "parent-view" },
     );
   }
   return steps;

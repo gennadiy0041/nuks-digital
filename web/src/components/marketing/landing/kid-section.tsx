@@ -1,7 +1,8 @@
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { Gamepad2, Heart } from "lucide-react";
+import { ArrowRight, Gamepad2, Heart } from "lucide-react";
 import { KidPreview, type KidPreviewLabels } from "../kid-preview";
-import { Container, Section, SectionHeading } from "../ui";
+import { buttonSecondary, Container, Section, SectionHeading } from "../ui";
 
 /** Что видит ребёнок: превью детского экрана из настоящих данных + принципы детского режима (PROMPT §8). */
 export async function KidSection() {
@@ -31,6 +32,10 @@ export async function KidSection() {
             <Gamepad2 className="mt-0.5 size-5 shrink-0 text-[#3f5875]" aria-hidden />
             {t("games")}
           </p>
+          <Link href="/kid/play" data-testid="landing-kid-play" className={`${buttonSecondary} mt-5`}>
+            {t("playCta")}
+            <ArrowRight className="size-5" aria-hidden />
+          </Link>
         </div>
         <figure className="lg:order-1">
           {/* Портрет на телефоне и ноутбуке, альбом на планшете: детский режим работает в обеих ориентациях. */}

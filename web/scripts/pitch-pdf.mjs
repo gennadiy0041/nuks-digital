@@ -13,6 +13,8 @@ const browser = await chromium.launch({ channel: "msedge", headless: true });
 
 async function ready(page) {
   await page.goto(`${BASE}/pitch`, { waitUntil: "networkidle" });
+  // На next dev в углу висит значок Next.js (nextjs-portal) — в PDF и скриншотах он не нужен.
+  await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(async () => {
     await Promise.all(

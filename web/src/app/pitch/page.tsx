@@ -91,7 +91,7 @@ export default function PitchPage() {
       <section className="slide" aria-label="Слайд 2: проблема">
         <div className="slide-in">
           <Eyebrow n={2}>Проблема</Eyebrow>
-          <h2 className="title">Детей с особыми потребностями всё больше, а специалистов не хватает</h2>
+          <h2 className="title">Детей с особыми потребностями много, а специалистов не хватает</h2>
           <div className="body">
             <div className="cols cols-4" style={{ height: "auto" }}>
               <div className="card stat">
@@ -101,12 +101,12 @@ export default function PitchPage() {
               </div>
               <div className="card stat">
                 <span className="value">3 408</span>
-                <span className="label">специальных педагогов нужно дополнительно</span>
+                <span className="label">специалистов нужно дополнительно</span>
                 <span className="src">Правительство РК, 21.04.2026 [1]</span>
               </div>
               <div className="card stat">
-                <span className="value">10 000</span>
-                <span className="label">детей с ООП стоят в очереди и ещё не получили помощь</span>
+                <span className="value">≈10 000</span>
+                <span className="label">детей с ООП в ноябре 2026 года стояли в очереди за помощью</span>
                 <span className="src">Nur.kz, 16.11.2026 [2]</span>
               </div>
               <div className="card stat">
@@ -389,9 +389,9 @@ export default function PitchPage() {
             </ol>
             <div className="card" style={{ marginTop: "calc(var(--u) * 30)", display: "flex", gap: "calc(var(--u) * 24)", alignItems: "center" }}>
               <p style={{ fontSize: "calc(var(--u) * 17)", lineHeight: 1.45 }}>
-                <b>Основа — проверенная бумажная методика.</b> Апробация НУКС: ОШ № 14 г. Кокшетау (2023–2024) и ОШ с. Родина; свидетельство об
-                авторском праве № 57538; письменное согласие обоих авторов на перенос в цифру. Апробация бумажной версии — не доказательство эффекта
-                платформы: его проверит пилот.
+                <b>Основа — авторская методика, апробированная на малой группе.</b> Апробация НУКС: ОШ № 14 г. Кокшетау (2023–2024) и ОШ
+                с. Родина; свидетельства об авторском праве № 48866 (метод) и № 57538 (программа занятий); письменное согласие обоих авторов
+                на перенос в цифру. Апробация бумажной версии — не доказательство эффекта платформы: его проверит пилот.
               </p>
             </div>
             <div className="facts" style={{ marginTop: "calc(var(--u) * 22)" }}>

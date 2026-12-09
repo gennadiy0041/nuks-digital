@@ -46,13 +46,14 @@
   "problem": {
     "eyebrow": "Why it matters",
     "title": "Many children need support, and there are not enough specialists",
-    "children": "children with special educational needs in Kazakhstan",
+    "children": "children with special educational needs in Kazakhstan, aged 0–18",
     "childrenValue": "237 217",
-    "childrenSource": "PMPC data",
-    "zpr": "the largest group — children with developmental delay (DD)",
+    "childrenSource": "PMPC data, start of the 2025/26 school year",
+    "zpr": "one of eight categories in PMPC conclusions — the platform is built for it",
     "zprValue": "DD",
-    "teachers": "shortage of special education teachers",
+    "teachers": "more specialists needed",
     "teachersValue": "3 408",
+    "teachersSource": "Government of Kazakhstan, April 2026",
     "answer": "NUKS Digital does not replace the specialist. It takes over preparation and record-keeping — choosing exercises with explanations, recording results, tracking progress and reporting to parents — so the specialist can focus on the child."
   },
   "how": {
@@ -194,7 +195,7 @@
     "docs": {
       "directors": "Letters from school principals",
       "reviews": "3 expert reviews",
-      "copyright": "Copyright certificate No. 57538",
+      "copyright": "Copyright certificates No. 48866 (the method) and No. 57538 (the session programme)",
       "consent": "Written consent from both authors of the method"
     }
   },

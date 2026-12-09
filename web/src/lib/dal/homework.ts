@@ -181,6 +181,14 @@ export async function listHomeTasks(child: HomeworkChild, now: Date, lang: Lang 
   return out;
 }
 
+/**
+ * Задание, которое родитель сейчас видит как «можно делать»: центр всё ещё разрешает упражнение дома и оно не на паузе
+ * после стоп-сигнала, нового ограничения или ручного исключения. Одно правило для кабинета родителя, отчёта и PDF.
+ */
+export function isDoableAtHome(task: Pick<HomeTaskView, "allowed" | "pausedReasons">): boolean {
+  return task.allowed && task.pausedReasons.length === 0;
+}
+
 /* ───────────────────────── Специалист ───────────────────────── */
 
 const assignSchema = z.object({

@@ -5,6 +5,8 @@ import { AuthShell } from "@/components/marketing/auth-shell";
 import { buttonPrimary, buttonSecondary } from "@/components/marketing/ui";
 import { getTeamT, type TeamT } from "@/components/team/intl";
 import { JoinAuthForms, JoinSignedInForm } from "@/components/team/staff-invite-forms";
+import type { Locale } from "@/i18n/config";
+import { getAppLocale } from "@/i18n/locale";
 import { auth } from "@/lib/auth";
 import { findStaffInvite, isInviteUsable, isMemberOf, type StaffInviteRow } from "@/lib/dal/team";
 import { formatDate } from "@/lib/format";
@@ -18,8 +20,7 @@ import { openInvitedCabinetAction, signOutForInviteAction } from "./actions";
  */
 export default async function StaffInvitePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const t = await getTeamT("join");
-  const tt = await getTeamT();
+  const [t, tt, locale] = await Promise.all([getTeamT("join"), getTeamT(), getAppLocale()]);
   const now = new Date();
   const [invite, session] = await Promise.all([
     findStaffInvite(token),
@@ -56,7 +57,7 @@ export default async function StaffInvitePage({ params }: { params: Promise<{ to
   return (
     <AuthShell coach="fox" width="lg" title={t("title")} subtitle={t("lead")}>
       <div className="space-y-6">
-        <InviteSummary invite={invite} t={t} tt={tt} now={now} />
+        <InviteSummary invite={invite} t={t} tt={tt} now={now} locale={locale} />
 
         {session ? (
           <div className="space-y-4">
@@ -83,7 +84,19 @@ export default async function StaffInvitePage({ params }: { params: Promise<{ to
 }
 
 /** Центр, роль, должность и срок приглашения. */
-function InviteSummary({ invite, t, tt, now }: { invite: StaffInviteRow; t: TeamT; tt: TeamT; now: Date }) {
+function InviteSummary({
+  invite,
+  t,
+  tt,
+  now,
+  locale,
+}: {
+  invite: StaffInviteRow;
+  t: TeamT;
+  tt: TeamT;
+  now: Date;
+  locale: Locale;
+}) {
   const role = invite.role === "admin" ? "admin" : "member";
   return (
     <div className="space-y-3">
@@ -111,7 +124,7 @@ function InviteSummary({ invite, t, tt, now }: { invite: StaffInviteRow; t: Team
       </div>
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
         <CalendarClock className="size-4 shrink-0" aria-hidden />
-        {t("expires", { date: formatDate(invite.expiresAt, now) })}
+        {t("expires", { date: formatDate(invite.expiresAt, { locale, now }) })}
       </p>
       {invite.organization.isDemo && (
         <p className="flex items-start gap-2 rounded-xl bg-warning-soft px-3.5 py-2.5 text-sm text-foreground">

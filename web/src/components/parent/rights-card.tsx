@@ -3,6 +3,7 @@ import { DataRequestButton } from "@/components/parent/data-request-button";
 import { getParentT } from "@/components/parent/intl";
 import { DATA_REQUEST_TYPES } from "@/components/parent/rules";
 import { Heading, ParentSection, type HeadingBase } from "@/components/parent/section";
+import { getAppLocale } from "@/i18n/locale";
 import type { DataRequestView } from "@/lib/dal/data-requests";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -25,7 +26,7 @@ export async function RightsCard({
   preview: boolean;
   now: Date;
 }) {
-  const t = await getParentT("view.rights");
+  const [t, locale] = await Promise.all([getParentT("view.rights"), getAppLocale()]);
   const sub = (base + 1) as 3 | 4;
 
   return (
@@ -56,7 +57,7 @@ export async function RightsCard({
               {open ? (
                 <p className="mt-auto flex items-start gap-2 rounded-xl bg-secondary/80 px-3 py-2.5 text-sm font-medium">
                   <Hourglass className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-                  {t("openNote", { date: formatDate(open.createdAt, now) })}
+                  {t("openNote", { date: formatDate(open.createdAt, { locale, now }) })}
                 </p>
               ) : (
                 <DataRequestButton childId={childId} childName={childName} type={type} preview={preview} />
@@ -84,12 +85,12 @@ export async function RightsCard({
                 <div className="min-w-0 space-y-0.5 text-[15px]">
                   <p className="font-medium">
                     {t(`type.${r.type}`)}
-                    <span className="font-normal text-muted-foreground"> · {formatDate(r.createdAt, now)}</span>
+                    <span className="font-normal text-muted-foreground"> · {formatDate(r.createdAt, { locale, now })}</span>
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {r.status === "open"
                       ? t("status.open")
-                      : t(`status.${r.status}`, { date: formatDate(r.resolvedAt ?? r.createdAt, now) })}
+                      : t(`status.${r.status}`, { date: formatDate(r.resolvedAt ?? r.createdAt, { locale, now }) })}
                   </p>
                   {r.comment && r.status !== "open" && (
                     <p className="text-sm leading-relaxed">{t("answer", { comment: r.comment })}</p>

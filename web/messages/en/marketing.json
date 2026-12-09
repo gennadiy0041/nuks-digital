@@ -426,7 +426,7 @@
       "We do not collect IINs, diagnoses, photos, videos or geolocation; we never turn on the camera or microphone.",
       "Data on real children is stored only on servers in Kazakhstan.",
       "No ads, analytics or trackers — only technical cookies.",
-      "The legal guardian’s consent can be withdrawn at any time — processing stops."
+      "The legal guardian’s consent can be withdrawn at any time — in the parent portal or through the specialist; processing stops."
     ],
     "tocTitle": "Contents",
     "sections": {
@@ -444,8 +444,10 @@
         "consent": "The version of the consent text, who gave consent and who entered it into the system, when and to what it was given, and any withdrawal of consent.",
         "staffTitle": "About specialists",
         "staff": "Name, email and password — stored as an argon2id hash; we never store the password itself.",
+        "parentsTitle": "About parents",
+        "parents": "If the specialist has invited you to the parent portal: your name, email and password (as an argon2id hash), your relationship to the child, your “We did it” marks on home tasks, and your requests to export or delete data.",
         "journalTitle": "Activity log",
-        "journal": "Who did what in the system and when, including every view of a child’s profile.",
+        "journal": "Who did what in the system and when, including every view of a child’s profile by a specialist or a parent and every PDF report download.",
         "requestsTitle": "Requests from the website",
         "requests": "Name, organization, city, role, contact details and message — only to reply to you. We do not store IP addresses: to protect against spam, we use an anonymized hash instead."
       },
@@ -465,20 +467,26 @@
         "title": "Where the data is stored",
         "text": [
           "Data on real children — only on a server in Kazakhstan, as required by Article 12 of the Law of the Republic of Kazakhstan “On Personal Data and Their Protection”. Backups and application logs are kept there too.",
-          "The public demo is hosted outside Kazakhstan and contains only fictional children. Each visitor’s sandbox is deleted after 24 hours."
+          "The public demo is hosted outside Kazakhstan and contains only fictional children. Each visitor’s sandbox is deleted after 24 hours.",
+          "On devices — only what is needed for a session to continue without the internet: the child’s screen is kept on the tablet for no more than 12 hours, unsent scores on the specialist’s device for no more than 3 days. The parent portal stores nothing on your phone except the sign-in and language cookies."
         ]
       },
       "access": {
         "title": "Who can see the data",
         "text": [
           "A specialist sees only their own children; a center head sees the children of their center. Staff of other centers see nothing.",
+          "A parent sees only their own child — in the parent portal, which opens with an invitation link from the specialist. It has no point scores or working notes of the specialist — only a plain-language account of the sessions, home tasks, consent and requests.",
+          "Platform administrators see only centers’ plan requests and overall numbers (how many centers, children and sessions) — no children’s data.",
           "Access rights are checked on the server with every request. Every view of a child’s profile is recorded in the log."
         ]
       },
       "retention": {
         "title": "How long we keep data",
         "text": [
-          "The child’s data — while consent is in effect and sessions continue. On request, we delete it completely.",
+          "The child’s data — while consent is in effect and sessions continue. On request, we delete it completely, together with parents’ access, home tasks and marks.",
+          "An invitation link to the parent portal is valid for 7 days and can be used once. Only its hash is stored in the database.",
+          "PDF reports are not stored on the server: the file is created at the moment of download, and the log records who downloaded it and when.",
+          "Your parent portal account remains even if access is closed or the child’s data is deleted; we will delete it too at your request.",
           "Backups — 14 days, after which they are deleted automatically.",
           "Demo sandboxes — 24 hours.",
           "Requests from the website — while we discuss the pilot; we will delete them sooner if you ask."
@@ -487,12 +495,13 @@
       "rights": {
         "title": "Your rights",
         "text": [
-          "Withdraw consent at any time. The child’s profile will switch to the “processing stopped” status: the system will not allow new assessments, plans or sessions.",
-          "Get an export of the child’s data.",
+          "Withdraw consent at any time — in the parent portal or through the specialist. Processing stops immediately: sessions, scores, home tasks and reports can no longer be recorded in the system. Everything saved earlier can still be viewed.",
+          "See the consent in effect — the version of the text, on whose behalf, since when and to what it was given — and give it again.",
+          "Get an export of the child’s data as a single file.",
           "Delete the child’s data completely.",
           "Give or refuse separate consent to the use of anonymized data to improve the rules. It is optional and does not affect the sessions."
         ],
-        "how": "How to do this: ask the specialist or the center where the child has sessions — they will file the request in the system. A parent portal where you can do this yourself will be available later."
+        "how": "How to do this: in the parent portal — the “Consent” and “My data” sections. You open the portal with an invitation link sent by the child’s specialist. Export and deletion requests go to the center: the specialist prepares the file, the center deletes the data, and you will see the reply in the portal. If you don’t have a portal account, ask the specialist or the center — they will file the request in the system."
       },
       "cookies": {
         "title": "Cookies and third-party services",

@@ -39,6 +39,10 @@ RUN groupadd --system nuks && useradd --system --gid nuks nuks
 COPY --from=build --chown=nuks:nuks /app/web/.next/standalone ./
 COPY --from=build --chown=nuks:nuks /app/web/.next/static ./web/.next/static
 COPY --from=build --chown=nuks:nuks /app/web/public ./web/public
+# Шрифты PDF-отчётов (Noto Sans с казахскими буквами): lib/pdf/fonts.ts читает их с диска от process.cwd()
+# (server.js делает chdir в /app/web). В standalone они попадают через outputFileTracingIncludes в next.config.ts;
+# копируем явно, чтобы /api/reports не сломался, если трассировка их не подхватит.
+COPY --from=build --chown=nuks:nuks /app/web/assets/fonts ./web/assets/fonts
 USER nuks
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \

@@ -481,11 +481,13 @@
     "groups": {
       "all": "All actions",
       "children": "Children’s profiles",
-      "views": "Data views",
+      "views": "Views and PDF reports",
       "consent": "Consents",
       "assessment": "Assessments",
       "plan": "AI plan",
       "lesson": "Sessions",
+      "family": "Family",
+      "team": "Team and plan",
       "system": "Settings and access"
     },
     "actions": {
@@ -515,7 +517,9 @@
         "replace": "Specialist replaced an exercise",
         "remove": "Specialist removed an exercise from the plan",
         "restore": "Specialist returned an exercise to the plan",
-        "reset": "Plan reset to the AI module’s version"
+        "reset": "Plan reset to the AI module’s version",
+        "request": "Plan request",
+        "activate": "Plan activated"
       },
       "lesson": {
         "start": "Session started",
@@ -532,7 +536,32 @@
       },
       "data": {
         "export": "Child’s data exported",
-        "delete": "Child’s data deleted on request"
+        "delete": "Child’s data deleted on request",
+        "request": "Parent requested data export or deletion",
+        "request_resolve": "Parent’s request handled"
+      },
+      "parent": {
+        "invite": "Parent invitation created",
+        "accept": "Parent accepted the invitation",
+        "revoke": "Parent access closed or invitation revoked",
+        "view": "Parent opened the child’s page"
+      },
+      "homework": {
+        "assign": "Home task assigned",
+        "remove": "Home task removed",
+        "done": "Parent marked “We did it”"
+      },
+      "report": {
+        "pdf": "PDF report downloaded"
+      },
+      "staff": {
+        "invite": "Specialist invited to the team",
+        "join": "Specialist joined the team",
+        "role": "Specialist’s role changed",
+        "remove": "Specialist removed from the team"
+      },
+      "exercise": {
+        "homeSafe": "“Can be given for home” decision changed"
       }
     },
     "special": {
@@ -541,7 +570,12 @@
       "blocked": "List of excluded exercises changed",
       "assessmentInitial": "Initial assessment saved",
       "assessmentRepeat": "Reassessment saved (50/50 merge)",
-      "consentRenewed": "New legal guardian’s consent recorded"
+      "consentRenewed": "New legal guardian’s consent recorded",
+      "parentInviteRevoked": "Parent invitation revoked",
+      "parentAccessClosed": "Parent access closed",
+      "staffInviteRevoked": "Specialist invitation revoked",
+      "planRequestRejected": "Plan request rejected",
+      "byParent": "{label} (by parent)"
     },
     "fields": {
       "displayName": "name",
@@ -580,7 +614,27 @@
       "page": "section: {page}",
       "exportJson": "JSON file",
       "deleted": "deleted consents — {consents}, assessments — {assessments}, sessions — {lessons}",
-      "journalCleared": "details removed from log records about the child — {count}"
+      "journalCleared": "details removed from log records about the child — {count}",
+      "pair_tablet_code": "code entered on the child’s tablet",
+      "periodDays": "last {count, plural, one {# day} other {# days}}",
+      "periodAll": "all time",
+      "relation": "relation: {relation}",
+      "newAccount": "new account",
+      "alreadyGuardian": "already had access",
+      "withNote": "with a note for the parent",
+      "homeSafeOff": "exercise is no longer given for home",
+      "language": "language: {language}",
+      "role": "role: {role}",
+      "roleChange": "{from} → {to}",
+      "roleChangeNamed": "{name}: {from} → {to}",
+      "homeSafeYes": "can be given for home",
+      "homeSafeNo": "no longer given for home",
+      "tasksDeactivated": "home tasks withdrawn: {count}",
+      "plan": "plan “{plan}”",
+      "planChange": "“{from}” → “{to}”",
+      "transfer": "{from} → {to}",
+      "noLead": "no lead specialist",
+      "lessonsMoved": "planned sessions moved: {count}"
     },
     "pages": {
       "profile": "profile",
@@ -591,6 +645,44 @@
       "lesson_summary": "session summary",
       "assessment": "assessment",
       "edit": "profile editing"
+    },
+    "actors": {
+      "platformAdmin": "Platform administrator",
+      "parent": "Parent",
+      "parentNamed": "{name} (parent)",
+      "former": "{name} (no longer on the team)"
+    },
+    "relations": {
+      "mother": "mother",
+      "father": "father",
+      "guardian": "legal guardian"
+    },
+    "roles": {
+      "owner": "head",
+      "admin": "senior specialist",
+      "member": "specialist"
+    },
+    "plans": {
+      "pilot": "Pilot",
+      "center": "Center",
+      "private": "Independent specialist"
+    },
+    "requestTypes": {
+      "export": "data export",
+      "delete": "data deletion"
+    },
+    "requestStatus": {
+      "done": "request completed",
+      "rejected": "request rejected"
+    },
+    "audiences": {
+      "parent": "for parents",
+      "specialist": "for the specialist"
+    },
+    "languages": {
+      "ru": "Russian",
+      "kk": "Kazakh",
+      "en": "English"
     }
   },
   "loading": "Loading…"

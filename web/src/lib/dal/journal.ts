@@ -1,6 +1,8 @@
 import "server-only";
+import { getTranslations } from "next-intl/server";
 import type { Prisma } from "@/generated/prisma/client";
-import { groupFilter, type ActionGroupKey } from "@/components/cabinet/audit-format";
+import { actorHint, actorLabel, groupFilter, type ActionGroupKey, type ActorKind } from "@/components/cabinet/audit-format";
+import { intlTag } from "@/lib/format";
 import { childScope, type AuthContext } from "@/lib/auth/context";
 import { prisma } from "@/lib/db";
 
@@ -12,7 +14,12 @@ export interface JournalEntry {
   action: string;
   payload: unknown;
   isMe: boolean;
+  /**
+   * Автор для показа на языке запроса: имя участника команды, «Айгерим (родитель)», «Администратор платформы»,
+   * «Бекзат (не в команде)», «Пользователь» (аккаунта больше нет). null — запись без автора (система, планшет ребёнка).
+   */
   actorName: string | null;
+  actorKind: ActorKind;
   /** Ребёнок, если он доступен в контексте (иначе запись показывается без ссылки). */
   child: { id: string; displayName: string } | null;
   hadChild: boolean;
@@ -30,24 +37,69 @@ async function journalScope(ctx: AuthContext): Promise<Prisma.AuditLogWhereInput
   return { organizationId: ctx.org.id, OR: [{ actorId: ctx.user.id }, { childId: { in: ids } }] };
 }
 
-async function decorate(
-  ctx: AuthContext,
-  rows: { id: string; createdAt: Date; action: string; payload: unknown; actorId: string | null; childId: string | null }[],
-): Promise<JournalEntry[]> {
+type AuditRow = { id: string; createdAt: Date; action: string; payload: unknown; actorId: string | null; childId: string | null };
+
+/**
+ * Кто автор каждой записи. Участники команды — по членству в центре; остальные (родители, бывшие сотрудники,
+ * администратор платформы) — по аккаунту и смыслу действия, чтобы живой человек не показывался как «Система».
+ * Можно переиспользовать и вне журнала (например, в выгрузке данных ребёнка).
+ */
+export async function journalActors(
+  organizationId: string,
+  rows: Pick<AuditRow, "id" | "action" | "payload" | "actorId">[],
+): Promise<Map<string, { kind: ActorKind; name: string | null }>> {
   const actorIds = [...new Set(rows.map((r) => r.actorId).filter((x): x is string => !!x))];
+  const members = actorIds.length
+    ? await prisma.member.findMany({
+        where: { organizationId, userId: { in: actorIds } },
+        select: { userId: true, user: { select: { name: true } } },
+      })
+    : [];
+  const memberName = new Map(members.map((m) => [m.userId, m.user.name]));
+  const others = actorIds.filter((id) => !memberName.has(id));
+  const [users, guardians] = others.length
+    ? await Promise.all([
+        prisma.user.findMany({ where: { id: { in: others } }, select: { id: true, name: true } }),
+        prisma.childGuardian.findMany({
+          where: { userId: { in: others }, child: { organizationId } },
+          select: { userId: true },
+        }),
+      ])
+    : [[], []];
+  const userName = new Map(users.map((u) => [u.id, u.name]));
+  const guardianIds = new Set(guardians.map((g) => g.userId));
+
+  const out = new Map<string, { kind: ActorKind; name: string | null }>();
+  for (const r of rows) {
+    if (!r.actorId) {
+      out.set(r.id, { kind: "system", name: null });
+      continue;
+    }
+    const hint = actorHint(r);
+    if (hint === "platformAdmin") {
+      out.set(r.id, { kind: "platformAdmin", name: memberName.get(r.actorId) ?? userName.get(r.actorId) ?? null });
+    } else if (memberName.has(r.actorId)) {
+      out.set(r.id, { kind: "member", name: memberName.get(r.actorId) ?? null });
+    } else if (!userName.has(r.actorId)) {
+      out.set(r.id, { kind: "unknown", name: null });
+    } else if (hint === "parent" || guardianIds.has(r.actorId)) {
+      out.set(r.id, { kind: "parent", name: userName.get(r.actorId) ?? null });
+    } else {
+      out.set(r.id, { kind: "former", name: userName.get(r.actorId) ?? null });
+    }
+  }
+  return out;
+}
+
+async function decorate(ctx: AuthContext, rows: AuditRow[]): Promise<JournalEntry[]> {
   const childIds = [...new Set(rows.map((r) => r.childId).filter((x): x is string => !!x))];
-  const [actors, children] = await Promise.all([
-    actorIds.length
-      ? prisma.member.findMany({
-          where: { organizationId: ctx.org.id, userId: { in: actorIds } },
-          select: { userId: true, user: { select: { name: true } } },
-        })
-      : Promise.resolve([]),
+  const [t, actors, children] = await Promise.all([
+    getTranslations("cabinet"),
+    journalActors(ctx.org.id, rows),
     childIds.length
       ? prisma.child.findMany({ where: { id: { in: childIds }, ...childScope(ctx) }, select: { id: true, displayName: true } })
       : Promise.resolve([]),
   ]);
-  const actorName = new Map(actors.map((a) => [a.userId, a.user.name]));
   const childById = new Map(children.map((c) => [c.id, c]));
   // Ребёнка нет в выборке: либо он недоступен в контексте, либо его данные удалены по запросу.
   const missing = childIds.filter((id) => !childById.has(id));
@@ -61,24 +113,28 @@ async function decorate(
         ).map((r) => r.childId)
       : [],
   );
-  return rows.map((r) => ({
-    id: r.id,
-    createdAt: r.createdAt,
-    action: r.action,
-    payload: r.payload,
-    isMe: r.actorId === ctx.user.id,
-    actorName: r.actorId ? (actorName.get(r.actorId) ?? null) : null,
-    child: r.childId ? (childById.get(r.childId) ?? null) : null,
-    hadChild: !!r.childId,
-    childDeleted: !!r.childId && !childById.has(r.childId) && deleted.has(r.childId),
-  }));
+  return rows.map((r) => {
+    const actor = actors.get(r.id) ?? { kind: "system" as const, name: null };
+    return {
+      id: r.id,
+      createdAt: r.createdAt,
+      action: r.action,
+      payload: r.payload,
+      isMe: r.actorId === ctx.user.id,
+      actorName: actor.kind === "system" ? null : actorLabel(actor.kind, actor.name, t),
+      actorKind: actor.kind,
+      child: r.childId ? (childById.get(r.childId) ?? null) : null,
+      hadChild: !!r.childId,
+      childDeleted: !!r.childId && !childById.has(r.childId) && deleted.has(r.childId),
+    };
+  });
 }
 
-/** Последние действия для главной: без просмотров профиля и поштучных результатов (они есть в журнале). */
+/** Последние действия для главной: без просмотров (кабинета и родителя) и поштучных результатов (они есть в журнале). */
 export async function getRecentActivity(ctx: AuthContext, limit = 6): Promise<JournalEntry[]> {
   const scope = await journalScope(ctx);
   const rows = await prisma.auditLog.findMany({
-    where: { AND: [scope, { action: { notIn: ["child.view", "lesson.result"] } }] },
+    where: { AND: [scope, { action: { notIn: ["child.view", "parent.view", "lesson.result"] } }] },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: limit,
   });
@@ -118,11 +174,12 @@ export async function listJournal(ctx: AuthContext, query: JournalQuery) {
   return { entries: await decorate(ctx, rows), total, page, pageCount };
 }
 
-/** Дети для фильтра журнала (включая архив). */
-export async function journalChildren(ctx: AuthContext) {
+/** Дети для фильтра журнала (включая архив), по алфавиту языка интерфейса. */
+export async function journalChildren(ctx: AuthContext, locale: string = "ru") {
   const rows = await prisma.child.findMany({
     where: { ...childScope(ctx) },
     select: { id: true, displayName: true },
   });
-  return rows.sort((a, b) => a.displayName.localeCompare(b.displayName, "ru"));
+  const collator = new Intl.Collator(intlTag(locale));
+  return rows.sort((a, b) => collator.compare(a.displayName, b.displayName));
 }

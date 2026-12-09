@@ -451,9 +451,11 @@ export async function loadParentChildView(
   now = new Date(),
   lang: Lang = "ru",
 ): Promise<ParentChildViewData> {
+  // Задания читаются один раз: и для карточек «Задания домой», и для раздела отчёта «Что делать дома».
+  const homeTasks = listHomeTasks(child, now, lang);
   const [report, tasks, consent, requests] = await Promise.all([
-    buildParentReport(child, centerName, period, lang),
-    listHomeTasks(child, now, lang),
+    buildParentReport(child, centerName, period, lang, { now, homeTasks }),
+    homeTasks,
     // Новое согласие закрывает прежние, поэтому последнее по дате — текущее (действующее или отозванное).
     prisma.consent.findFirst({
       where: { childId: child.id },

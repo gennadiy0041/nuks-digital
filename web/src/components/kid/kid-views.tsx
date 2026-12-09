@@ -1,10 +1,10 @@
 "use client";
 
 import type { CoachKey } from "@nuks/engine";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { CoachImage } from "@/components/coach-image";
-import { COACHES } from "@/lib/coaches";
+import { coachName } from "@/lib/coaches";
 import { sounds } from "@/lib/kid/sounds";
 import type { KidLang, KidReward } from "@/lib/kid/types";
 import { voice } from "@/lib/voice";
@@ -15,12 +15,13 @@ import { useFocusOnMount } from "./use-kid-focus";
 /** Стартовый экран: любимый тренер мягко подпрыгивает, «Привет, <имя>!» и одна огромная кнопка «Начать». */
 export function KidStart({ name, coach, onStart }: { name: string; coach: CoachKey; onStart: () => void }) {
   const t = useTranslations("kid.start");
+  const locale = useLocale();
   return (
     <div className="kid-fade absolute inset-0 flex flex-col items-center justify-center gap-[3vh] px-6 pt-[calc(max(env(safe-area-inset-top),12px)+56px)] pb-[max(env(safe-area-inset-bottom),24px)] landscape:flex-row landscape:gap-[6vw]">
       <div
         className="animate-coach-hop relative w-[min(58vw,38vh,340px)] landscape:w-[min(30vw,58vh,400px)]"
         role="img"
-        aria-label={t("coachLabel", { coach: COACHES[coach].name })}
+        aria-label={t("coachLabel", { coach: coachName(coach, locale) })}
       >
         <div aria-hidden className="absolute inset-x-[8%] bottom-0 h-[16%] rounded-[50%] bg-[#e9bd95]/60 blur-md" />
         <CoachImage coach={coach} breathe priority alt="" sizes="(orientation: landscape) 30vw, 58vw" className="relative" />
@@ -45,6 +46,7 @@ export function KidStart({ name, coach, onStart }: { name: string; coach: CoachK
 
 /** Похвала после «Готово!»: тренер радуется, звёздочка и короткая фраза (без оценок). */
 export function KidCheer({ coach, text, voiceKey, lang }: { coach: CoachKey; text: string; voiceKey: string; lang: KidLang }) {
+  const locale = useLocale();
   useEffect(() => {
     void voice.speak(text, { lang, key: voiceKey });
   }, [text, voiceKey, lang]);
@@ -56,7 +58,7 @@ export function KidCheer({ coach, text, voiceKey, lang }: { coach: CoachKey; tex
       <div className="relative w-[min(52vw,36vh,320px)] landscape:w-[min(28vw,54vh,360px)]">
         <div aria-hidden className="kid-halo absolute -inset-[10%] rounded-full bg-[radial-gradient(closest-side,#fff3dc,rgba(255,243,220,0))]" />
         <div className="animate-coach-hop relative">
-          <CoachImage coach={coach} alt={COACHES[coach].name} sizes="(orientation: landscape) 28vw, 52vw" />
+          <CoachImage coach={coach} alt={coachName(coach, locale)} sizes="(orientation: landscape) 28vw, 52vw" />
         </div>
       </div>
       <div className="flex flex-col items-center gap-3">
@@ -154,6 +156,7 @@ export function KidFinish({
 }) {
   const t = useTranslations("kid.finish");
   const tv = useTranslations("kid.voice");
+  const locale = useLocale();
   const phrase = tv("finish");
   // Награды пришли позже (специалист завершил занятие) — отдельный мягкий звоночек.
   const [rewardAtStart] = useState(reward !== null);
@@ -168,7 +171,7 @@ export function KidFinish({
         <div className="relative w-[min(50vw,32vh,300px)] shrink-0 landscape:w-[min(26vw,50vh,360px)] [@media(max-height:500px)]:w-[min(22vw,40vh)]">
           <div aria-hidden className="kid-halo absolute -inset-[8%] rounded-full bg-[radial-gradient(closest-side,#fff3dc,rgba(255,243,220,0))]" />
           <div className="animate-coach-hop relative">
-            <CoachImage coach={coach} priority alt={COACHES[coach].name} sizes="(orientation: landscape) 26vw, 50vw" />
+            <CoachImage coach={coach} priority alt={coachName(coach, locale)} sizes="(orientation: landscape) 26vw, 50vw" />
           </div>
         </div>
         <div className="flex w-full max-w-[600px] flex-col items-center gap-4 text-center landscape:items-start landscape:text-left [@media(max-height:500px)]:gap-2">
@@ -185,12 +188,13 @@ export function KidFinish({
 /** Ссылка устарела: занятие закончилось или отменено. Взрослый может ввести новый код. */
 export function KidClosed({ onEnterCode }: { onEnterCode: () => void }) {
   const t = useTranslations("kid.closed");
+  const locale = useLocale();
   const buttonRef = useRef<HTMLButtonElement>(null);
   useFocusOnMount(buttonRef);
   return (
     <div className="kid-fade absolute inset-0 flex flex-col items-center justify-center gap-6 px-6 text-center">
       <div className={cn("w-[min(46vw,30vh,240px)]")}>
-        <CoachImage coach="owl" alt={COACHES.owl.name} priority sizes="240px" />
+        <CoachImage coach="owl" alt={coachName("owl", locale)} priority sizes="240px" />
       </div>
       <h1 className="font-display text-[clamp(1.8rem,3vw+1rem,3rem)] leading-tight font-bold text-balance">{t("title")}</h1>
       <p className="max-w-md text-xl text-kid-ink/75">{t("text")}</p>

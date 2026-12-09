@@ -1,5 +1,5 @@
 /**
- * Шаги демо-тура: маршрут + якорь data-tour="…" на странице. Тексты — messages/ru/marketing.json → tour.steps.<id>.
+ * Шаги демо-тура: маршрут + якорь data-tour="…" на странице. Тексты — messages/<locale>/marketing.json → tour.steps.<id>.
  * Шаги без нужного id (нет ребёнка или занятия) просто пропускаются.
  */
 export type TourStepId =
@@ -17,6 +17,7 @@ export type TourStepId =
 export interface TourStep {
   id: TourStepId;
   route: string;
+  /** Значение data-tour="…": по нему тур понимает, что страница шага открыта. */
   anchor: string;
   /**
    * С какой стороны держать карточку тура на планшете и ноутбуке (по умолчанию справа).

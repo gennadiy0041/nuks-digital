@@ -1,13 +1,15 @@
 import { defineConfig, devices } from "@playwright/test";
+import { E2E_ADMIN_EMAIL, e2eDatabaseUrl } from "./e2e/env";
 
 /**
  * E2E. Локально — установленный Microsoft Edge (браузеры не скачиваем), отдельная база nuks_e2e и свой dist-каталог.
  * В CI — Chromium из Playwright и `next start` после сборки.
- *   pnpm --filter web test:e2e
+ *   pnpm --filter web test:e2e                      — все проекты (laptop, tablet, phone)
+ *   pnpm --filter web exec playwright test parent.spec.ts --project=laptop
+ * Service worker регистрируется только в production-сборке, поэтому офлайн-сценарии здесь не проверяются (e2e/README.md).
  */
 const PORT = Number(process.env.E2E_PORT || 3200);
 const CI = !!process.env.CI;
-const E2E_DB = process.env.E2E_DATABASE_URL || "postgresql://postgres:postgres@localhost:54329/nuks_e2e";
 const channel = CI ? undefined : "msedge";
 
 export default defineConfig({
@@ -34,9 +36,10 @@ export default defineConfig({
       testMatch: /kid|a11y/,
     },
     {
+      // Родители открывают кабинет с телефона: сценарий родителя и языковая проверка — и на 390 px.
       name: "phone",
       use: { ...devices["Desktop Chrome"], channel, viewport: { width: 390, height: 844 }, hasTouch: true },
-      testMatch: /a11y|landing/,
+      testMatch: /a11y|landing|parent|i18n/,
     },
   ],
   webServer: {
@@ -45,11 +48,13 @@ export default defineConfig({
     reuseExistingServer: !CI,
     timeout: 240_000,
     env: {
-      DATABASE_URL: CI ? (process.env.DATABASE_URL ?? E2E_DB) : E2E_DB,
+      DATABASE_URL: e2eDatabaseUrl(),
       BETTER_AUTH_URL: `http://localhost:${PORT}`,
       BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET ?? "e2e-only-secret-0123456789-abcdefghij",
       NEXT_DIST_DIR: CI ? ".next" : ".next-e2e",
+      NEXT_TELEMETRY_DISABLED: "1",
       DEMO_ENABLED: "true",
+      ADMIN_EMAILS: E2E_ADMIN_EMAIL,
     },
   },
 });

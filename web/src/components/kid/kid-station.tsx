@@ -1,10 +1,10 @@
 "use client";
 
 import { Volume2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { DemoContentBadge } from "@/components/ai-badge";
-import { COACHES } from "@/lib/coaches";
+import { coachName } from "@/lib/coaches";
 import type { KidLang, KidStation as Station } from "@/lib/kid/types";
 import { voice } from "@/lib/voice";
 import { useSpeaking, useVoiceSource } from "@/lib/voice/use-voice";
@@ -37,6 +37,7 @@ export function KidStationView({
   busy: boolean;
 }) {
   const t = useTranslations("kid.station");
+  const locale = useLocale();
   const speaking = useSpeaking();
   const hint = t("hint");
   const phrases = useMemo<Phrase[]>(
@@ -91,14 +92,13 @@ export function KidStationView({
     };
   }, [narrate, clearTimers]);
 
-  const coachName = COACHES[station.coach].name;
 
   return (
     <div className="kid-fade absolute inset-0 flex flex-col gap-3 px-4 pt-[calc(max(env(safe-area-inset-top),12px)+60px)] [@media(max-height:500px)]:pt-[calc(max(env(safe-area-inset-top),8px)+58px)] [@media(max-height:500px)]:pb-2 pb-[max(env(safe-area-inset-bottom),14px)] sm:gap-4 sm:px-6 landscape:flex-row landscape:gap-6 landscape:pt-[calc(max(env(safe-area-inset-top),12px)+64px)] landscape:pb-[max(env(safe-area-inset-bottom),20px)] lg:landscape:gap-10 lg:landscape:px-10">
       <KidCoachStage
         coach={station.coach}
         media={station.media}
-        label={t("coachLabel", { coach: coachName })}
+        label={t("coachLabel", { coach: coachName(station.coach, locale) })}
         priority
         className="min-h-[22vh] flex-1 p-[4%] pb-[3%] landscape:min-h-0 landscape:flex-none landscape:basis-[44%] landscape:self-stretch"
       >

@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Bar,
   BarChart,
@@ -12,7 +12,7 @@ import {
   YAxis,
   type TooltipContentProps,
 } from "recharts";
-import { TIME_ZONE } from "@/i18n/config";
+import { dateFormatter, formatNumber } from "@/lib/format";
 
 /**
  * Средняя оценка (0–3) по каждому занятию. Один ряд — один цвет, без легенды (заголовок называет ряд).
@@ -27,16 +27,15 @@ export interface LessonQPoint {
   stopped: number;
 }
 
-const tickFmt = new Intl.DateTimeFormat("ru-RU", { timeZone: TIME_ZONE, day: "numeric", month: "short" });
-const longFmt = new Intl.DateTimeFormat("ru-RU", { timeZone: TIME_ZONE, day: "numeric", month: "long" });
 const BAR = "#3f5875"; // --denim-dark: 7,3:1 на белом
-
-function fmt(x: number): string {
-  return x.toFixed(1).replace(".", ",");
-}
 
 export function LessonQChart({ points }: { points: LessonQPoint[] }) {
   const t = useTranslations("lesson.dynamics.q");
+  const locale = useLocale();
+  // Даты и оценки — на языке интерфейса: «8 дек.» / «8 жел.» / «8 Dec», «2,1» / «2.1».
+  const tickFmt = dateFormatter(locale, { day: "numeric", month: "short" });
+  const longFmt = dateFormatter(locale, { day: "numeric", month: "long" });
+  const fmt = (x: number) => formatNumber(x, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const data = points.map((p, i) => ({ ...p, label: tickFmt.format(Date.parse(p.at)), last: i === points.length - 1 }));
 
   function renderTooltip(props: TooltipContentProps) {

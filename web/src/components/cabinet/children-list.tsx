@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, ChevronRight, ClipboardList, PauseCircle, Search, UserPlus, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { DomainLevels } from "@nuks/engine";
 import { ChildAvatar } from "@/components/cabinet/child-avatar";
 import { DomainMiniBars } from "@/components/cabinet/domain-bars";
@@ -89,15 +89,16 @@ function ChildCard({ child }: { child: ChildCardData }) {
 /** Список детей с поиском по имени (на клиенте: данных немного, всё уже на странице). */
 export function ChildrenList({ items }: { items: ChildCardData[] }) {
   const t = useTranslations("cabinet");
+  const locale = useLocale();
   const [query, setQuery] = useState("");
-  const q = query.trim().toLocaleLowerCase("ru");
+  const q = query.trim().toLocaleLowerCase(locale);
   const { current, archived } = useMemo(() => {
-    const match = (c: ChildCardData) => !q || c.displayName.toLocaleLowerCase("ru").includes(q);
+    const match = (c: ChildCardData) => !q || c.displayName.toLocaleLowerCase(locale).includes(q);
     return {
       current: items.filter((c) => c.status !== "archived" && match(c)),
       archived: items.filter((c) => c.status === "archived" && match(c)),
     };
-  }, [items, q]);
+  }, [items, q, locale]);
 
   if (items.length === 0) {
     return (

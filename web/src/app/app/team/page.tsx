@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, FileDown, FileX2, Inbox, MailPlus, TriangleAlert, Users } from "lucide-react";
+import { getRelationLabels, relationLabel } from "@/components/cabinet/relation-labels";
+import { quote } from "@/components/cabinet/when";
 import { PersonAvatar, RoleBadge, TeamSection } from "@/components/team/bits";
 import { getTeamT } from "@/components/team/intl";
 import { InvitePanel } from "@/components/team/invite-panel";
@@ -9,6 +11,7 @@ import { RevokeInviteButton } from "@/components/team/revoke-invite-button";
 import { TeamHeader } from "@/components/team/team-header";
 import { inviteDaysLeft, manageableRoles } from "@/components/team/team-rules";
 import { Button } from "@/components/ui/button";
+import { getAppLocale } from "@/i18n/locale";
 import { requireHead } from "@/lib/auth/context";
 import { countUnassignedChildren, listOpenDataRequests, listPendingInvites, listTeam } from "@/lib/dal/team";
 import { formatDate } from "@/lib/format";
@@ -21,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** «Команда центра»: специалисты и роли, приглашения, открытые запросы семей. Только руководитель и старший специалист. */
 export default async function TeamPage() {
   const ctx = await requireHead();
-  const t = await getTeamT();
+  const [t, locale, relationLabels] = await Promise.all([getTeamT(), getAppLocale(), getRelationLabels()]);
   const now = new Date();
   const [members, invites, requests, unassigned] = await Promise.all([
     listTeam(ctx),
@@ -98,7 +101,7 @@ export default async function TeamPage() {
                       <span className="text-foreground/80">: {m.children.map((c) => c.displayName).join(", ")}</span>
                     )}
                   </p>
-                  <p className="text-xs text-muted-foreground">{t("members.joined", { date: formatDate(m.joinedAt, now) })}</p>
+                  <p className="text-xs text-muted-foreground">{t("members.joined", { date: formatDate(m.joinedAt, { locale, now }) })}</p>
                 </div>
               </div>
               {m.canManage ? (
@@ -148,7 +151,7 @@ export default async function TeamPage() {
                         </p>
                         <p className="text-sm text-muted-foreground">
                           {t("pending.created", {
-                            date: formatDate(inv.createdAt, now),
+                            date: formatDate(inv.createdAt, { locale, now }),
                             name: inv.createdByName ?? t("common.unknownPerson"),
                           })}
                           {" · "}
@@ -187,7 +190,7 @@ export default async function TeamPage() {
               const Icon = r.type === "delete" ? FileX2 : FileDown;
               const from = r.requester.name
                 ? r.requester.relation
-                  ? `${r.requester.name} (${r.requester.relation})`
+                  ? `${r.requester.name} (${relationLabel(relationLabels, r.requester.relation)})`
                   : r.requester.name
                 : t("common.unknownPerson");
               return (
@@ -201,9 +204,9 @@ export default async function TeamPage() {
                         {r.child.displayName} · <span className="font-medium">{t(`requests.type.${r.type}`)}</span>
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        {t("requests.from", { name: from })} · {t("requests.since", { date: formatDate(r.createdAt, now) })}
+                        {t("requests.from", { name: from })} · {t("requests.since", { date: formatDate(r.createdAt, { locale, now }) })}
                       </p>
-                      {r.comment && <p className="mt-1 text-sm">«{r.comment}»</p>}
+                      {r.comment && <p className="mt-1 text-sm">{quote(r.comment, locale)}</p>}
                     </div>
                   </div>
                   <Button asChild variant="outline" className="h-11 shrink-0 rounded-xl px-4">

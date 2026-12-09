@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { ChildrenList, type ChildCardData } from "@/components/cabinet/children-list";
 import { PageHeader } from "@/components/cabinet/ui";
 import { Button } from "@/components/ui/button";
+import { getAppLocale } from "@/i18n/locale";
 import { requireAuth } from "@/lib/auth/context";
 import { listChildren } from "@/lib/dal/children";
 import { formatDate } from "@/lib/format";
@@ -16,11 +17,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ChildrenPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const ctx = await requireAuth();
-  const t = await getTranslations("cabinet");
+  const [t, locale] = await Promise.all([getTranslations("cabinet"), getAppLocale()]);
   const now = new Date();
   // Сюда переводит удаление данных ребёнка по запросу (edit/actions.ts); в адресе — только флаг, без данных.
   const deleted = (await searchParams).deleted === "1";
-  const children = await listChildren(ctx, now);
+  const children = await listChildren(ctx, now, locale);
   const items: ChildCardData[] = children.map((c) => ({
     id: c.id,
     displayName: c.displayName,
@@ -30,7 +31,7 @@ export default async function ChildrenPage({ searchParams }: { searchParams: Pro
     constraints: c.constraints,
     status: c.status,
     levels: c.levels,
-    lastLessonText: c.lastLessonAt ? formatDate(c.lastLessonAt, now) : null,
+    lastLessonText: c.lastLessonAt ? formatDate(c.lastLessonAt, { locale, now }) : null,
     pausedCount: c.pausedCount,
   }));
   // «В работе» — только с действующим согласием: при остановленной обработке занятия не проводятся (как на главной).

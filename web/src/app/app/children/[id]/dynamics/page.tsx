@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { ArrowDown, ArrowUp, ChevronDown, Minus, OctagonPause } from "lucide-react";
-import { DEMO_DATA_NOTE, DOMAIN_CODES, domainName } from "@nuks/engine";
+import { DOMAIN_CODES, demoDataNote, domainName, stopReasonText } from "@nuks/engine";
 import { DomainDynamicsChart, DomainSymbol, type DynamicsDomain } from "@/components/charts/domain-dynamics-chart";
 import { LessonQChart } from "@/components/charts/lesson-q-chart";
 import { levelRange } from "@/components/charts/level-range";
 import { Sparkline } from "@/components/charts/sparkline";
-import { formatDecimal, Section } from "@/components/lesson/bits";
+import { formatScore } from "@/components/cabinet/when";
+import { Section } from "@/components/lesson/bits";
 import { exerciseName, toLang } from "@/components/lesson/format";
 import { Notice } from "@/components/lesson/notice";
+import { getAppLocale } from "@/i18n/locale";
 import { requireAuth } from "@/lib/auth/context";
 import { logChildView } from "@/lib/dal/lessons";
 import { getDynamics } from "@/lib/dal/reports";
@@ -45,7 +47,7 @@ export default async function DynamicsPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   const { child, dynamics } = await getDynamics(ctx, id);
   await logChildView(ctx, child.id, "dynamics");
-  const [t, locale] = await Promise.all([getTranslations("lesson"), getLocale()]);
+  const [t, locale] = await Promise.all([getTranslations("lesson"), getAppLocale()]);
   const lang = toLang(locale);
 
   if (dynamics.points.length === 0) {
@@ -69,7 +71,7 @@ export default async function DynamicsPage({ params }: { params: Promise<{ id: s
   const first = points[0]!;
   const last = points[points.length - 1]!;
   const lessons = points.filter((p) => p.kind === "lesson");
-  const caption = child.isDemo ? DEMO_DATA_NOTE : undefined;
+  const caption = child.isDemo ? demoDataNote(lang) : undefined;
   const range = levelRange(points.flatMap((p) => DOMAIN_CODES.map((d) => p.levels[d])));
   const kindLabel = (kind: (typeof points)[number]["kind"]) =>
     kind === "lesson"
@@ -118,8 +120,8 @@ export default async function DynamicsPage({ params }: { params: Promise<{ id: s
                   )}
                   <span>
                     {points.length === 1
-                      ? t("dynamics.tiles.fromAssessment", { date: formatDate(first.at) })
-                      : t("dynamics.tiles.since", { date: formatDate(first.at) })}
+                      ? t("dynamics.tiles.fromAssessment", { date: formatDate(first.at, { locale }) })
+                      : t("dynamics.tiles.since", { date: formatDate(first.at, { locale }) })}
                   </span>
                 </p>
                 {points.length > 1 && (
@@ -175,7 +177,7 @@ export default async function DynamicsPage({ params }: { params: Promise<{ id: s
               {points.map((p) => (
                 <tr key={p.id} className="border-t">
                   <th scope="row" className="px-3 py-2 text-left font-medium whitespace-nowrap tabular-nums">
-                    {formatDateShort(p.at)}
+                    {formatDateShort(p.at, locale)}
                   </th>
                   <td className="px-3 py-2 whitespace-nowrap">{kindLabel(p.kind)}</td>
                   {domains.map((d) => (
@@ -221,10 +223,10 @@ export default async function DynamicsPage({ params }: { params: Promise<{ id: s
                 {lessons.map((p) => (
                   <tr key={p.id} className="border-t">
                     <th scope="row" className="px-3 py-2 text-left font-medium tabular-nums">
-                      {formatDateShort(p.at)}
+                      {formatDateShort(p.at, locale)}
                     </th>
                     <td className="px-3 py-2 text-right tabular-nums">
-                      {p.avgQ === null ? "—" : t("dynamics.q.value", { value: formatDecimal(p.avgQ) })}
+                      {p.avgQ === null ? "—" : t("dynamics.q.value", { value: formatScore(p.avgQ, locale) })}
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">{p.rated}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{p.stopped}</td>
@@ -244,8 +246,8 @@ export default async function DynamicsPage({ params }: { params: Promise<{ id: s
                 <OctagonPause className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
                 <span>
                   <span className="font-semibold">{exerciseName(s.exerciseId, lang)}</span>
-                  <span className="text-muted-foreground"> · {formatDate(s.at)}</span>
-                  {s.reason && <span className="block">{s.reason}</span>}
+                  <span className="text-muted-foreground"> · {formatDate(s.at, { locale })}</span>
+                  {s.reason && <span className="block">{stopReasonText(s.reason, lang)}</span>}
                 </span>
               </li>
             ))}

@@ -25,7 +25,7 @@ export function ChildSwitcher({ items }: { items: { id: string; name: string; co
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="inline-flex min-h-11 max-w-[11rem] items-center gap-2 rounded-xl border bg-card px-3 text-[15px] font-medium shadow-xs transition-colors hover:bg-secondary sm:max-w-[16rem]"
+          className="inline-flex min-h-11 max-w-[8.5rem] items-center gap-2 rounded-xl border bg-card px-3 text-[15px] font-medium shadow-xs transition-colors hover:bg-secondary min-[420px]:max-w-[11rem] sm:max-w-[16rem]"
           aria-label={current ? t("switchCurrent", { name: current.name }) : t("switchLabel")}
         >
           <span className="truncate">{current ? current.name : t("switchLabel")}</span>

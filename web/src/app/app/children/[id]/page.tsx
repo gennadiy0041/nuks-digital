@@ -15,16 +15,17 @@ import {
   ShieldOff,
   Sparkles,
 } from "lucide-react";
-import { getLocale, getTranslations } from "next-intl/server";
-import { DEMO_DATA_NOTE, averageLevel, domainName } from "@nuks/engine";
+import { getTranslations } from "next-intl/server";
+import { averageLevel, demoDataNote, domainName, stopReasonText } from "@nuks/engine";
 import { DemoBadge } from "@/components/cabinet/demo-badge";
 import { DomainLevelBars } from "@/components/cabinet/domain-bars";
 import { DomainRadarLazy } from "@/components/cabinet/domain-radar-lazy";
 import { ReleasePauseButton } from "@/components/cabinet/release-pause-button";
 import { ConstraintChips, EmptyState, GoalChips, Section } from "@/components/cabinet/ui";
-import { formatScore, formatWhen } from "@/components/cabinet/when";
+import { formatScore, formatWhen, quote } from "@/components/cabinet/when";
 import { toLang } from "@/components/lesson/format";
 import { Button } from "@/components/ui/button";
+import { getAppLocale } from "@/i18n/locale";
 import { logAudit } from "@/lib/audit";
 import { requireAuth } from "@/lib/auth/context";
 import { getChildProfile } from "@/lib/dal/children";
@@ -82,7 +83,8 @@ function ActionLink({ item }: { item: ActionItem }) {
 export default async function ChildProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const ctx = await requireAuth();
-  const lang = toLang(await getLocale());
+  const locale = await getAppLocale();
+  const lang = toLang(locale);
   const data = await getChildProfile(ctx, id, lang);
   // Доступ к данным ребёнка пишется в журнал (требование к работе с данными детей).
   await logAudit(ctx, "child.view", { childId: data.child.id, payload: { page: "profile" } });
@@ -160,7 +162,7 @@ export default async function ChildProfilePage({ params }: { params: Promise<{ i
                 <div className="grid gap-3 rounded-xl bg-secondary/50 p-4 text-sm sm:grid-cols-2">
                   <p>
                     <span className="font-semibold">{t("profile.priorities")}: </span>
-                    {priorities.map((d) => `«${domainName(d, lang, true)}»`).join(t("profile.and"))}
+                    {priorities.map((d) => quote(domainName(d, lang, true), locale)).join(t("profile.and"))}
                     <span className="text-muted-foreground"> — {t("profile.prioritiesHint")}</span>
                   </p>
                   <p>
@@ -169,12 +171,12 @@ export default async function ChildProfilePage({ params }: { params: Promise<{ i
                     {firstAssessment && (
                       <span className="text-muted-foreground">
                         {" "}
-                        · {t("profile.changeSince", { date: formatDate(firstAssessment.createdAt, now) })}
+                        · {t("profile.changeSince", { date: formatDate(firstAssessment.createdAt, { locale, now }) })}
                       </span>
                     )}
                   </p>
                 </div>
-                {child.isDemo && <p className="text-xs text-muted-foreground italic">{DEMO_DATA_NOTE}.</p>}
+                {child.isDemo && <p className="text-xs text-muted-foreground italic">{demoDataNote(lang)}.</p>}
               </div>
             ) : (
               <EmptyState
@@ -211,8 +213,8 @@ export default async function ChildProfilePage({ params }: { params: Promise<{ i
                         {p.name} <DemoBadge />
                       </p>
                       <p className="text-sm text-foreground/80">
-                        {t("pauses.stopOn", { date: formatDate(new Date(`${p.date}T12:00:00+05:00`), now) })}
-                        {p.reason && <>: {p.reason}</>}
+                        {t("pauses.stopOn", { date: formatDate(new Date(`${p.date}T12:00:00+05:00`), { locale, now }) })}
+                        {p.reason && <>: {stopReasonText(p.reason, lang)}</>}
                       </p>
                       <p className="text-sm font-medium">{t("pauses.remaining", { count: p.remaining })}</p>
                     </div>
@@ -247,7 +249,7 @@ export default async function ChildProfilePage({ params }: { params: Promise<{ i
                       className="group -mx-2 flex min-h-14 items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-secondary/50"
                     >
                       <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-3">
-                        <span className="shrink-0 text-sm font-medium sm:w-36">{formatDate(l.completedAt ?? l.plannedFor, now)}</span>
+                        <span className="shrink-0 text-sm font-medium sm:w-36">{formatDate(l.completedAt ?? l.plannedFor, { locale, now })}</span>
                         <span className="min-w-0 text-sm text-muted-foreground">
                           {t("common.exercises", { count: l.exerciseCount })}
                           {l.stoppedCount > 0 && <> · {t("profile.stoppedCount", { count: l.stoppedCount })}</>}
@@ -256,7 +258,7 @@ export default async function ChildProfilePage({ params }: { params: Promise<{ i
                       <span className="shrink-0 text-sm">
                         {l.avgQ !== null ? (
                           <>
-                            <span className="font-semibold tabular-nums">{formatScore(l.avgQ)}</span>
+                            <span className="font-semibold tabular-nums">{formatScore(l.avgQ, locale)}</span>
                             <span className="text-muted-foreground"> {t("profile.ofThree")}</span>
                           </>
                         ) : (
@@ -279,7 +281,7 @@ export default async function ChildProfilePage({ params }: { params: Promise<{ i
               <ol className="space-y-2">
                 {[...assessments].reverse().map((a) => (
                   <li key={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-4 py-3">
-                    <span className="text-sm font-medium">{formatDate(a.createdAt, now)}</span>
+                    <span className="text-sm font-medium">{formatDate(a.createdAt, { locale, now })}</span>
                     <span
                       className={cn(
                         "rounded-full px-2 py-0.5 text-xs font-medium",
@@ -316,7 +318,7 @@ export default async function ChildProfilePage({ params }: { params: Promise<{ i
                     {upcoming.status === "active" ? t("profile.upcomingActive") : t("profile.upcomingPlanned")}
                   </span>
                   <span className="block text-foreground/80">
-                    {formatWhen(upcoming.plannedFor, now, t)} · {t("common.exercises", { count: upcoming.exerciseCount })}
+                    {formatWhen(upcoming.plannedFor, now, t, { locale })} · {t("common.exercises", { count: upcoming.exerciseCount })}
                   </span>
                 </span>
                 <ChevronRight className="size-4 shrink-0" aria-hidden />

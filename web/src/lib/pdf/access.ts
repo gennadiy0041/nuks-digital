@@ -21,6 +21,12 @@ const childSelect = {
   coach: true,
   isDemo: true,
   status: true,
+  // Фильтры безопасности заданий домой (возраст, ограничения, ручное исключение) — как в кабинете родителя.
+  birthYear: true,
+  birthMonth: true,
+  goals: true,
+  constraints: true,
+  blocked: true,
 } as const;
 
 export interface ReportChild {
@@ -32,6 +38,11 @@ export interface ReportChild {
   isDemo: boolean;
   /** active | archived | stopped */
   status: string;
+  birthYear: number;
+  birthMonth: number;
+  goals: string[];
+  constraints: string[];
+  blocked: string[];
 }
 
 export type ReportAccess =

@@ -295,7 +295,8 @@
       "remove": "Remove",
       "removeTitle": "Remove the task “{name}”?",
       "removeText": "The parent will no longer see the task. The “we did it” check-ins will stay in the history.",
-      "removed": "Task removed."
+      "removed": "Task removed.",
+      "noteQuoted": "“{note}”"
     },
     "requests": {
       "title": "Parent requests",

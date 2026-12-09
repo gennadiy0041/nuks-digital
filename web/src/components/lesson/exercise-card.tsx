@@ -1,13 +1,13 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { AlertTriangle, CheckCircle2, Hand, Package, ShieldCheck } from "lucide-react";
 import { DemoContentBadge } from "@/components/ai-badge";
 import { CoachImage } from "@/components/coach-image";
 import { DifficultyDots, RoleBadge } from "@/components/lesson/bits";
 import { CountdownTimer } from "@/components/lesson/lesson-timer";
 import type { RunnerItem } from "@/components/lesson/runner-types";
-import { COACHES } from "@/lib/coaches";
+import { COACHES, coachName } from "@/lib/coaches";
 import { formatPercent } from "@/lib/format";
 
 /**
@@ -28,6 +28,7 @@ export function ExerciseCard({
   timerEnabled: boolean;
 }) {
   const t = useTranslations("lesson");
+  const locale = useLocale();
   const coach = COACHES[item.coach];
 
   return (
@@ -38,7 +39,7 @@ export function ExerciseCard({
             className="w-20 shrink-0 self-start overflow-hidden rounded-2xl p-1 sm:w-28"
             style={{ backgroundColor: coach.soft }}
           >
-            <CoachImage coach={item.coach} sizes="112px" alt={coach.name} />
+            <CoachImage coach={item.coach} sizes="112px" alt={coachName(item.coach, locale)} />
           </div>
           <div className="min-w-0 space-y-2">
             <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">

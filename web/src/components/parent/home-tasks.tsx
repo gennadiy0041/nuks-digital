@@ -1,6 +1,5 @@
 import { exerciseText, getExercise } from "@nuks/engine";
 import { CalendarCheck, Clock, Hand, House, MessageSquareText, Package, ShieldCheck, TriangleAlert } from "lucide-react";
-import { getLocale } from "next-intl/server";
 import { DemoBadge } from "@/components/cabinet/demo-badge";
 import { CoachImage } from "@/components/coach-image";
 import { toLang } from "@/components/lesson/format";
@@ -9,7 +8,8 @@ import { DoneButton } from "@/components/parent/done-button";
 import { getParentT } from "@/components/parent/intl";
 import { exerciseVideo } from "@/components/parent/media";
 import { Bullets, Heading, ParentSection, type HeadingBase } from "@/components/parent/section";
-import { COACHES } from "@/lib/coaches";
+import { getAppLocale } from "@/i18n/locale";
+import { COACHES, coachName } from "@/lib/coaches";
 import type { HomeTaskView } from "@/lib/dal/homework";
 import { formatDate } from "@/lib/format";
 
@@ -102,11 +102,11 @@ async function TaskCard({
   disabledReason?: string;
   now: Date;
 }) {
-  const [t, locale] = await Promise.all([getParentT("view.home"), getLocale()]);
+  const [t, locale] = await Promise.all([getParentT("view.home"), getAppLocale()]);
   const ex = getExercise(task.exerciseId);
   if (!ex) return null;
   const text = exerciseText(ex, toLang(locale));
-  const coach = COACHES[task.coach];
+  const coach = coachName(task.coach, locale);
   const video = exerciseVideo(task.coach, task.exerciseId);
   const h3 = (base + 1) as 3 | 4;
   const h4 = (base + 2) as 4 | 5;
@@ -122,12 +122,12 @@ async function TaskCard({
               mp4={video.mp4}
               webm={video.webm}
               poster={video.poster}
-              label={t("video.label", { coach: coach.name, name: text.name })}
+              label={t("video.label", { coach, name: text.name })}
               className="mx-auto max-w-[22rem] @2xl:max-w-none"
             />
           ) : (
             <div className="mx-auto max-w-[16rem] rounded-2xl bg-kid-card p-4">
-              <CoachImage coach={task.coach} sizes="256px" alt={t("video.still", { coach: coach.name })} />
+              <CoachImage coach={task.coach} sizes="256px" alt={t("video.still", { coach })} />
             </div>
           )}
           {video?.mirrored && <p className="px-1 text-center text-sm text-muted-foreground">{t("mirror")}</p>}
@@ -150,7 +150,7 @@ async function TaskCard({
                 <Package className="size-4" aria-hidden />
                 {t("equipment", { value: text.equipment })}
               </span>
-              <span>{t("coach", { coach: coach.name })}</span>
+              <span>{t("coach", { coach })}</span>
             </p>
           </header>
 
@@ -219,7 +219,7 @@ async function TaskCard({
                 <ul className="flex flex-wrap gap-1.5">
                   {task.marks.map((m) => (
                     <li key={m.id} className="rounded-full bg-success-soft px-2.5 py-0.5 font-medium">
-                      {formatDate(m.at, now)}
+                      {formatDate(m.at, { locale, now })}
                     </li>
                   ))}
                   {more > 0 && <li className="px-1 py-0.5 text-muted-foreground">{t("marksMore", { count: more })}</li>}

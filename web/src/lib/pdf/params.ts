@@ -70,9 +70,13 @@ export function isValidChildId(id: string): boolean {
   return /^[A-Za-z0-9_-]{1,64}$/.test(id);
 }
 
-/** Ссылка на PDF для страниц кабинета (специалиста и родителя). */
-export function reportPdfHref(childId: string, audience: ReportAudience, period: ReportPeriod): string {
+/**
+ * Ссылка на PDF для страниц кабинета (специалиста и родителя). lang — язык интерфейса страницы: документ будет на нём,
+ * даже если файл откроют по ссылке в другом браузере (без cookie языка).
+ */
+export function reportPdfHref(childId: string, audience: ReportAudience, period: ReportPeriod, lang?: Locale | null): string {
   const q = new URLSearchParams({ audience, period: String(period) });
+  if (lang && isLocale(lang)) q.set("lang", lang);
   return `/api/reports/${encodeURIComponent(childId)}?${q.toString()}`;
 }
 

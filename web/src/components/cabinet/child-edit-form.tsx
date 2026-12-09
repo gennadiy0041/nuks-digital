@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { Loader2, Lock } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { CATALOG, MANUAL_CARD_TEXT, domainName, domainsByWeight, exerciseText, type Category } from "@nuks/engine";
+import { CATALOG, domainName, domainsByWeight, exerciseText, manualCardText, type Category } from "@nuks/engine";
 import { updateChildAction } from "@/app/app/children/[id]/edit/actions";
 import { DemoBadge } from "@/components/cabinet/demo-badge";
 import { CheckCard, ProfileFields, clearProfileErrors, type ProfileErrors, type ProfileValue } from "@/components/cabinet/child-fields";
@@ -156,7 +156,7 @@ export function ChildEditForm({
                     {t("edit.manualTitle")}
                   </span>
                 </p>
-                <p className="text-sm text-muted-foreground">{MANUAL_CARD_TEXT}</p>
+                <p className="text-sm text-muted-foreground">{manualCardText(lang)}</p>
                 <p className="text-xs font-medium text-muted-foreground">{t("edit.manualLocked")}</p>
               </div>
             </div>

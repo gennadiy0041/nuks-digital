@@ -73,6 +73,9 @@ describe("isValidChildId / reportPdfHref", () => {
   it("ссылка на PDF с параметрами", () => {
     expect(reportPdfHref("ck1", "parent", 30)).toBe("/api/reports/ck1?audience=parent&period=30");
     expect(reportPdfHref("ck 1", "specialist", "all")).toBe("/api/reports/ck%201?audience=specialist&period=all");
+    expect(reportPdfHref("ck1", "parent", 90, "kk")).toBe("/api/reports/ck1?audience=parent&period=90&lang=kk");
+    expect(reportPdfHref("ck1", "specialist", 14, "en")).toBe("/api/reports/ck1?audience=specialist&period=14&lang=en");
+    expect(reportPdfHref("ck1", "parent", 30, null)).toBe("/api/reports/ck1?audience=parent&period=30");
   });
 });
 

@@ -1,6 +1,6 @@
 // Image из @react-pdf — не DOM-<img>: alt у него нет, а PDF без тегов. Псевдоним, чтобы jsx-a11y/alt-text не путал их.
 import { Document, Image as PdfPicture, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
-import { TIME_ZONE } from "@/i18n/config";
+import { dateFormatter, intlTag } from "@/lib/format";
 import { PDF_FONT_FAMILY } from "./fonts";
 import { PdfIcon, type PdfIconName } from "./icons";
 import type { PdfTranslate } from "./messages";
@@ -259,9 +259,9 @@ function cardFitsPage(task: PdfHomeTask): boolean {
   return text <= 1200 && task.instructions.length <= 8;
 }
 
-/** Полезные пункты безопасности: «Нет» в демо-каталоге означает «особых мер не нужно» — не печатаем. */
+/** Полезные пункты безопасности: «Нет» (kk «Жоқ», en «None») в демо-каталоге — «особых мер не нужно», не печатаем. */
 function meaningful(items: string[]): string[] {
-  return items.map((x) => x.trim()).filter((x) => x !== "" && !/^нет\.?$/i.test(x));
+  return items.map((x) => x.trim()).filter((x) => x !== "" && !/^(нет|жоқ|none)\.?$/i.test(x));
 }
 
 function HomeTaskCard({ task, t, demoLabel }: { task: PdfHomeTask; t: PdfTranslate; demoLabel: string }) {
@@ -445,14 +445,10 @@ function SpecialistPart({
 }
 
 export function ReportDocument({ data, t }: { data: ReportPdfData; t: PdfTranslate }) {
-  const dateFmt = new Intl.DateTimeFormat(data.locale, {
-    timeZone: TIME_ZONE,
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+  // Даты и числа — на языке документа (ru-RU, kk-KZ, en-GB «8 December 2026») по времени Казахстана.
+  const dateFmt = dateFormatter(data.locale, { day: "numeric", month: "long", year: "numeric" });
   const fmtDate = (iso: string) => dateFmt.format(new Date(iso));
-  const scoreFmt = new Intl.NumberFormat(data.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const scoreFmt = new Intl.NumberFormat(intlTag(data.locale), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const fmtScore = (n: number) => scoreFmt.format(n);
   const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "0");
 

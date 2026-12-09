@@ -6,6 +6,7 @@ import { getTeamT } from "@/components/team/intl";
 import { TeamHeader } from "@/components/team/team-header";
 import { TransferForm } from "@/components/team/transfer-form";
 import { Button } from "@/components/ui/button";
+import { getAppLocale } from "@/i18n/locale";
 import { requireHead } from "@/lib/auth/context";
 import { listTeam, listTransferChildren, recentTransfers } from "@/lib/dal/team";
 import { formatDate } from "@/lib/format";
@@ -20,7 +21,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 /** Передача ребёнка другому специалисту центра: вся история остаётся при ребёнке, событие — в журнале. */
 export default async function TransferPage({ searchParams }: { searchParams: SearchParams }) {
   const ctx = await requireHead();
-  const t = await getTeamT();
+  const [t, locale] = await Promise.all([getTeamT(), getAppLocale()]);
   const now = new Date();
   const sp = await searchParams;
   const [items, members, history] = await Promise.all([listTransferChildren(ctx), listTeam(ctx), recentTransfers(ctx)]);
@@ -125,7 +126,7 @@ export default async function TransferPage({ searchParams }: { searchParams: Sea
                   <span className="font-medium">{h.toName ?? t("common.unknownPerson")}</span>
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {t("transfer.historyBy", { date: formatDate(h.at, now), name: h.actorName ?? t("common.unknownPerson") })}
+                  {t("transfer.historyBy", { date: formatDate(h.at, { locale, now }), name: h.actorName ?? t("common.unknownPerson") })}
                 </p>
               </li>
             ))}

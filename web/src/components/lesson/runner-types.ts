@@ -1,4 +1,5 @@
 import type { CoachKey, GameKind, GameMetrics, PlanRole } from "@nuks/engine";
+import type { StopReasonLabels, StopReasonOption } from "./stop-reason";
 
 /** Изменяемая часть пункта занятия (её же отдаёт опрос /api/lessons/[id]/state). */
 export interface RunnerItemState {
@@ -70,7 +71,11 @@ export interface LessonStateDto {
 /** Справочники движка, нужные экрану (передаются с сервера, чтобы не тянуть движок в клиент). */
 export interface RunnerRefs {
   scoreLabels: [string, string, string, string];
-  stopReasons: string[];
+  /** Причины в окне «Стоп»: value — русский канонический текст (его пишем в БД), label — на языке интерфейса. */
+  stopReasons: StopReasonOption[];
+  /** Переводы записанных причин остановки (displayStopReason): stopReason в состоянии пункта — русский текст из БД. */
+  stopReasonLabels: StopReasonLabels;
+  /** Подпись под мини-игрой для специалиста (gameSpecialistNote) на языке интерфейса. */
   gameNote: string;
   thresholds: {
     gonogo: [number, number, number];

@@ -1,19 +1,27 @@
 import type { Metadata, Viewport } from "next";
+import { getTranslations } from "next-intl/server";
 import { KidGuards } from "@/components/kid/kid-guards";
 import { RegisterServiceWorker } from "@/components/pwa/register-sw";
+import { getAppLocale } from "@/i18n/locale";
 import { IntlScope } from "@/i18n/scope";
 import { COACHES } from "@/lib/coaches";
+import { kidManifestPath } from "@/lib/kid/manifest";
 import { getPwaTranslations } from "@/lib/offline/messages";
 import "./kid.css";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getPwaTranslations("kidApp");
+  const [t, tMeta, locale] = await Promise.all([
+    getPwaTranslations("kidApp"),
+    getTranslations("kid.meta"),
+    getAppLocale(),
+  ]);
   return {
-    title: "Занятие",
+    title: tMeta("title"),
     robots: { index: false, follow: false },
     referrer: "no-referrer",
     // Экран ребёнка — отдельное устанавливаемое приложение (полный экран, старт с /kid), не кабинет.
-    manifest: "/kid.webmanifest",
+    // Манифест браузер запрашивает без cookie — файл на языке интерфейса выбираем здесь (lib/kid/manifest.ts).
+    manifest: kidManifestPath(locale),
     appleWebApp: { capable: true, title: t("name"), statusBarStyle: "black-translucent" },
     icons: { apple: "/icons/kid-apple-180.png" },
   };

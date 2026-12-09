@@ -143,6 +143,18 @@
   --font-display: var(--font-unbounded), var(--font-golos), ui-sans-serif, sans-serif;
 }
 
+/*
+ * Казахский интерфейс: в Unbounded нет букв Ә Ғ Қ Ң Ө Ұ Ү Һ, и они посреди слова подставлялись из Golos — другой,
+ * более крупной гарнитуры («қалай құрды» читалось как «Қалай Құрды»). При <html lang="kk"> заголовки целиком
+ * набираются Golos Text (жирность задают сами заголовки: font-bold).
+ * Подменяем саму переменную next/font, а не --font-display: @theme inline встраивает значение --font-display прямо
+ * в утилиту .font-display, а Unbounded берут ещё и кнопки детского режима (kid.css). Правило вне слоёв и
+ * специфичнее класса next/font на <html> (html:lang(kk) — 0,1,1 против 0,1,0). ru и en не меняются.
+ */
+html:lang(kk) {
+  --font-unbounded: var(--font-golos);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

@@ -108,7 +108,7 @@ export default async function PrivacyPage() {
                   <>
                     <h3 className="font-semibold">{t(`${s(key)}.childTitle`)}</h3>
                     <Bullets items={t.raw(`${s(key)}.child`) as string[]} />
-                    {(["consent", "staff", "journal", "requests"] as const).map((sub) => (
+                    {(["consent", "staff", "parents", "journal", "requests"] as const).map((sub) => (
                       <div key={sub}>
                         <h3 className="font-semibold">{t(`${s(key)}.${sub}Title`)}</h3>
                         <p className="mt-1 text-foreground/85">{t(`${s(key)}.${sub}`)}</p>

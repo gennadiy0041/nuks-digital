@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Clock, Gamepad2, KeyRound, Loader2, RotateCcw, Scale, Target } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { saveSettingsAction } from "@/app/app/settings/actions";
 import { LabeledSlider } from "@/components/cabinet/labeled-slider";
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type WeightKey = "need" | "diff" | "var" | "eng";
@@ -32,8 +33,9 @@ export interface SettingsValue {
   kidExitPin: string;
 }
 
-function decimal(x: number, digits = 2): string {
-  return x.toFixed(digits).replace(".", ",");
+/** Вес с двумя знаками: «0,40» (ru, kk), «0.40» (en). */
+function decimal(x: number, locale: string, digits = 2): string {
+  return formatNumber(x, locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
 function Card({
@@ -70,6 +72,7 @@ function Card({
 /** Настройки подбора AI-модуля, детского режима и отображения. Сохраняются в lib/dal/settings.ts. */
 export function SettingsForm({ initial, defaults }: { initial: SettingsValue; defaults: Omit<SettingsValue, "kidExitPin"> }) {
   const t = useTranslations("cabinet");
+  const locale = useLocale();
   const [value, setValue] = useState<SettingsValue>(initial);
   const [pinError, setPinError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -128,7 +131,7 @@ export function SettingsForm({ initial, defaults }: { initial: SettingsValue; de
                 </div>
                 <p className="shrink-0 text-right text-sm tabular-nums">
                   <span className="block text-base font-semibold">{t("settings.share", { value: share(k) })}</span>
-                  <span className="block text-muted-foreground">{t("settings.weightValue", { value: decimal(value.weights[k]) })}</span>
+                  <span className="block text-muted-foreground">{t("settings.weightValue", { value: decimal(value.weights[k], locale) })}</span>
                 </p>
               </div>
               <LabeledSlider

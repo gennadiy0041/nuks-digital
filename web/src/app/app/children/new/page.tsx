@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { kzYearMonth } from "@/components/cabinet/child-rules";
 import { NewChildForm } from "@/components/cabinet/new-child-form";
+import { getRelationLabels } from "@/components/cabinet/relation-labels";
 import { PageHeader } from "@/components/cabinet/ui";
 import { requireAuth } from "@/lib/auth/context";
 
@@ -14,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function NewChildPage() {
   await requireAuth();
-  const t = await getTranslations("cabinet");
+  const [t, relationLabels] = await Promise.all([getTranslations("cabinet"), getRelationLabels()]);
   // «Сегодня» считается на сервере: в клиентском рендере new Date() недопустим.
   const today = kzYearMonth(new Date());
 
@@ -36,7 +37,7 @@ export default async function NewChildPage() {
         </ol>
       </nav>
       <PageHeader title={t("newChild.title")} description={t("newChild.subtitle")} />
-      <NewChildForm today={today} />
+      <NewChildForm today={today} relationLabels={relationLabels} />
     </div>
   );
 }

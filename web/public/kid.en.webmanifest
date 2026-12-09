@@ -1,0 +1,23 @@
+{
+  "id": "/kid",
+  "name": "NUKS — session",
+  "short_name": "NUKS session",
+  "description": "The child’s screen for a session based on the NUKS method. Connects with a code from the specialist’s screen.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/kid",
+  "scope": "/kid",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#f7dcc1",
+  "theme_color": "#f7dcc1",
+  "categories": ["education", "kids"],
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "/icons/kid-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/kid-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/kid-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/kid-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

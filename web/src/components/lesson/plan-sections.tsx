@@ -3,6 +3,7 @@ import { ChevronDown, Database, Gauge, ListChecks, Lock, ShieldCheck, Target } f
 import type { DomainCode } from "@nuks/engine";
 import { DemoContentBadge } from "@/components/ai-badge";
 import { formatDecimal, Section } from "@/components/lesson/bits";
+import { getAppLocale } from "@/i18n/locale";
 import { DOMAIN_COLORS } from "@/lib/domains";
 import { formatPercent, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -202,8 +203,8 @@ export async function PlanCandidates({
   rows: CandidateRow[];
   weights: { need: number; diff: number; var: number; eng: number };
 }) {
-  const t = await getTranslations("lesson.plan.candidates");
-  const num = (x: number) => formatDecimal(x, 2);
+  const [t, locale] = await Promise.all([getTranslations("lesson.plan.candidates"), getAppLocale()]);
+  const num = (x: number) => formatDecimal(x, 2, locale);
   return (
     <section className="rounded-2xl border bg-card shadow-xs">
       <details className="group">
@@ -214,10 +215,10 @@ export async function PlanCandidates({
         <div className="space-y-3 px-4 pb-4 sm:px-6 sm:pb-6">
           <p className="text-sm text-muted-foreground">
             {t("subtitle", {
-              need: formatDecimal(weights.need, 2),
-              diff: formatDecimal(weights.diff, 2),
-              variety: formatDecimal(weights.var, 2),
-              eng: formatDecimal(weights.eng, 2),
+              need: num(weights.need),
+              diff: num(weights.diff),
+              variety: num(weights.var),
+              eng: num(weights.eng),
             })}
           </p>
           <div className="overflow-x-auto rounded-xl border">
@@ -277,14 +278,14 @@ export interface DecisionView {
 }
 
 export async function PlanDecisions({ decisions }: { decisions: DecisionView[] }) {
-  const t = await getTranslations("lesson.plan.decisions");
+  const [t, locale] = await Promise.all([getTranslations("lesson.plan.decisions"), getAppLocale()]);
   if (decisions.length === 0) return null;
   return (
     <Section title={t("title")} headingLevel={3}>
       <ol className="space-y-1.5 text-sm">
         {decisions.map((d) => (
           <li key={d.id} className="flex gap-3">
-            <span className="w-12 shrink-0 text-muted-foreground tabular-nums">{formatTime(d.at)}</span>
+            <span className="w-12 shrink-0 text-muted-foreground tabular-nums">{formatTime(d.at, locale)}</span>
             <span>
               {d.type === "reset"
                 ? t("reset")

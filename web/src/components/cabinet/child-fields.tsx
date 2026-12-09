@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { COACHES, COACH_KEYS } from "@/lib/coaches";
+import { COACHES, COACH_KEYS, coachName } from "@/lib/coaches";
 import { cn } from "@/lib/utils";
 
 export interface ProfileValue {
@@ -116,7 +116,8 @@ export function ProfileFields({
   disabled?: boolean;
 }) {
   const t = useTranslations("cabinet");
-  const lang = toLang(useLocale());
+  const locale = useLocale();
+  const lang = toLang(locale);
   const years = birthYearOptions(today);
   // Год рождения из профиля может выйти за список (ребёнок подрос) — показываем его тоже.
   if (value.birthYear !== null && !years.includes(value.birthYear)) years.push(value.birthYear);
@@ -295,8 +296,8 @@ export function ProfileFields({
                 >
                   <CoachImage coach={key} variant="avatar" alt="" sizes="64px" className="h-[115%] w-[115%] max-w-none translate-y-[8%] object-cover object-top" />
                 </span>
-                <span lang="ru" className="max-w-full text-[11px] leading-tight font-medium tracking-tight hyphens-auto sm:text-xs">
-                  {coach.name}
+                <span className="max-w-full text-[11px] leading-tight font-medium tracking-tight hyphens-auto sm:text-xs">
+                  {coachName(key, locale)}
                 </span>
               </label>
             );

@@ -14,6 +14,7 @@ import {
 import { z } from "zod";
 import type { AuthContext } from "@/lib/auth/context";
 import { getAccessibleChild } from "@/lib/dal/access";
+import { isDoableAtHome, listHomeTasks, type HomeTaskView, type HomeworkChild } from "@/lib/dal/homework";
 import { prisma } from "@/lib/db";
 import { modelFromJson } from "@/lib/engine-adapter";
 
@@ -202,8 +203,24 @@ export interface ParentReport {
   better: DomainCode[];
   working: DomainCode[];
   stops: { exercise: string; reason: GentleStopReason; at: string; demo: boolean }[];
-  /** Активные задания домой ребёнка (только упражнения, которые центр разрешил давать домой). */
+  /**
+   * Задания домой, которые родитель сейчас может делать: активные, упражнение центр по-прежнему разрешает дома
+   * и оно не на паузе после стоп-сигнала (listHomeTasks + isDoableAtHome — то же, что в кабинете родителя и PDF).
+   */
   home: { id: string; name: string; demo: boolean }[];
+}
+
+/** Поля ребёнка для отчёта: имя, специалист и всё, что нужно фильтрам безопасности заданий домой. */
+export interface ReportChild extends HomeworkChild {
+  displayName: string;
+  specialistId: string | null;
+}
+
+export interface BuildReportOptions {
+  /** «Сейчас» (конец периода, пауза заданий после стоп-сигнала). */
+  now?: Date;
+  /** Уже загруженные задания (listHomeTasks на том же языке) — чтобы не читать их дважды. */
+  homeTasks?: HomeTaskView[] | Promise<HomeTaskView[]>;
 }
 
 function isDemoExercise(ex: { status: string }): boolean {
@@ -222,12 +239,13 @@ export async function getParentReport(ctx: AuthContext, childId: string, period:
  * кабинет специалиста (getParentReport), кабинет родителя (getGuardedChild), PDF.
  */
 export async function buildParentReport(
-  child: { id: string; displayName: string; specialistId: string | null; organizationId: string },
+  child: ReportChild,
   centerName: string,
   period: ReportPeriod,
   lang: Lang = "ru",
+  options: BuildReportOptions = {},
 ): Promise<ParentReport> {
-  const now = new Date();
+  const now = options.now ?? new Date();
   const from = period === "all" ? null : new Date(now.getTime() - period * 24 * 60 * 60 * 1000);
 
   const [{ points, lessons }, specialistRow, homeTasks] = await Promise.all([
@@ -238,11 +256,7 @@ export async function buildParentReport(
           select: { title: true, user: { select: { name: true } } },
         })
       : Promise.resolve(null),
-    prisma.homeTask.findMany({
-      where: { childId: child.id, active: true },
-      orderBy: { createdAt: "asc" },
-      select: { exerciseId: true },
-    }),
+    options.homeTasks ?? listHomeTasks(child, now, lang),
   ]);
 
   const inPeriod = lessons.filter((l) => {
@@ -300,11 +314,8 @@ export async function buildParentReport(
     better,
     working: last ? priorityDomains(last.levels, 2) : [],
     stops,
-    // Задания домой, которые специалист назначил ребёнку (только упражнения, разрешённые центром для дома).
-    home: homeTasks
-      .map((t) => getExercise(t.exerciseId))
-      .filter((ex): ex is NonNullable<typeof ex> => !!ex && !isManual(ex))
-      .map((ex) => ({ id: ex.id, name: exerciseText(ex, lang).name, demo: isDemoExercise(ex) })),
+    // Только то, что родитель сейчас видит как «можно делать» (без снятых центром и поставленных на паузу).
+    home: homeTasks.filter(isDoableAtHome).map((task) => ({ id: task.exerciseId, name: task.name, demo: task.demo })),
   };
   return report;
 }

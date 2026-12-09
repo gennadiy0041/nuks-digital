@@ -30,7 +30,13 @@ const EMPTY_PROFILE: ProfileValue = {
 };
 
 /** Новый ребёнок в два шага: 1 — профиль (минимум данных), 2 — согласие законного представителя. */
-export function NewChildForm({ today }: { today: { year: number; month: number } }) {
+export function NewChildForm({
+  today,
+  relationLabels,
+}: {
+  today: { year: number; month: number };
+  relationLabels?: Record<string, string>;
+}) {
   const t = useTranslations("cabinet");
   const router = useRouter();
   const [step, setStep] = useState<1 | 2>(1);
@@ -158,6 +164,7 @@ export function NewChildForm({ today }: { today: { year: number; month: number }
               setConsentErrors((e) => clearConsentErrors(e, patch));
             }}
             errors={consentErrors}
+            relationLabels={relationLabels}
           />
         )}
 

@@ -34,7 +34,7 @@ import { CONSENT_VERSION, GUARDIAN_RELATIONS } from "@/lib/consent";
 import { prisma } from "@/lib/db";
 import { assertChildWritable, getAccessibleChild } from "@/lib/dal/access";
 import { constraintKeySchema, goalKeySchema, isoDate, modelFromRow, toJson } from "@/lib/engine-adapter";
-import { formatAge } from "@/lib/utils";
+import { formatAgeText } from "@/lib/format";
 
 /* ───────────────────────── Валидация ───────────────────────── */
 
@@ -131,7 +131,8 @@ export interface ChildListItem {
   pausedCount: number;
 }
 
-export async function listChildren(ctx: AuthContext, now: Date): Promise<ChildListItem[]> {
+/** Дети в контексте; ageText — на языке интерфейса (locale из getAppLocale()). */
+export async function listChildren(ctx: AuthContext, now: Date, locale: string = "ru"): Promise<ChildListItem[]> {
   const rows = await prisma.child.findMany({
     where: { ...childScope(ctx) },
     include: {
@@ -151,7 +152,7 @@ export async function listChildren(ctx: AuthContext, now: Date): Promise<ChildLi
       return {
         id: row.id,
         displayName: row.displayName,
-        ageText: formatAge(row.birthYear, row.birthMonth, now),
+        ageText: formatAgeText(row.birthYear, row.birthMonth, now, locale),
         coach: row.coach,
         goals: row.goals,
         constraints: row.constraints,
@@ -482,6 +483,19 @@ function safeFileName(name: string): string {
 }
 
 /**
+ * Имена авторов записей журнала. Автор — не только сотрудник центра: законный представитель (родитель из
+ * child_guardian) и бывший сотрудник (членства уже нет, учётная запись осталась) тоже пишут в журнал, и у всех них
+ * имя — в учётной записи (user.name). Идентификаторы передаются только из журнала своего центра (organizationId),
+ * поэтому чужих людей здесь нет. Учётная запись удалена — имени в карте нет (вызывающий пишет «Пользователь»).
+ */
+export async function auditActorNames(actorIds: readonly (string | null)[]): Promise<Map<string, string>> {
+  const ids = [...new Set(actorIds.filter((x): x is string => !!x))];
+  if (ids.length === 0) return new Map();
+  const users = await prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } });
+  return new Map(users.filter((u) => u.name.trim()).map((u) => [u.id, u.name.trim()]));
+}
+
+/**
  * Выгрузка всех данных ребёнка одним JSON-файлом по запросу законного представителя (PROMPT §10):
  * профиль, согласия, оценки, цифровой профиль, занятия с результатами и решениями по плану, журнал действий.
  * Без служебных секретов (токен и код детского экрана). Сама выгрузка пишется в журнал.
@@ -547,14 +561,7 @@ export async function exportChildData(
     }),
   ]);
 
-  const actorIds = [...new Set(journal.map((e) => e.actorId).filter((x): x is string => !!x))];
-  const actors = actorIds.length
-    ? await prisma.member.findMany({
-        where: { organizationId: ctx.org.id, userId: { in: actorIds } },
-        select: { userId: true, user: { select: { name: true } } },
-      })
-    : [];
-  const actorName = new Map(actors.map((a) => [a.userId, a.user.name]));
+  const actorName = await auditActorNames(journal.map((e) => e.actorId));
   const model = safeModel(modelRow);
 
   const data = {
